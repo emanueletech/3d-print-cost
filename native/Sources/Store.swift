@@ -241,65 +241,71 @@ enum Store {
         if let d = try? JSONEncoder().encode(s) { try? d.write(to: url) }
     }
 
-    // Materiali di default: palette Bambu con densità PLA e prezzi refill indicativi.
-    static func defaultMaterials() -> [Material] {
-        func m(_ n: String, _ t: String, _ hex: String, _ cost: Double, _ dens: Double = 1.24) -> Material {
-            Material(name: n, type: t, colorHex: hex, costPerKg: cost, densityGcm3: dens)
-        }
-        return [
-            m("Latte Brown", "PLA Matte", "#D3B7A7", 22.99),
-            m("Nardo Gray", "PLA Matte", "#757575", 22.99),
-            m("Ivory White", "PLA Matte", "#FFFFFF", 22.99),
-            m("Scarlet Red", "PLA Matte", "#DE4343", 22.99),
-            m("Charcoal", "PLA Matte", "#000000", 22.99),
-            m("Jade White", "PLA Basic", "#FFFFFF", 22.99),
-            m("Black", "PLA Basic", "#000000", 22.99),
-            m("Red", "PLA Basic", "#C12E1F", 22.99),
-            m("Cobalt Blue", "PLA Basic", "#0056B8", 22.99),
-            m("Gold", "PLA Basic", "#E4BD68", 22.99),
-            m("Cocoa Brown", "PLA Basic", "#6F5034", 22.99),
-            m("Sunflower Yellow", "PLA Basic", "#FEC600", 22.99),
-            m("Purple", "PLA Basic", "#5E43B7", 22.99),
-            m("Mistletoe Green", "PLA Basic", "#3F8E43", 22.99),
-            m("Pink", "PLA Basic", "#F55A74", 22.99),
-        ]
+    // MARK: Dati in data/ (vedi CONTRIBUTING.md)
+    // Stampanti, marche di filamento e materiali di partenza vivono in file JSON, gli
+    // stessi letti dall'app Electron; build.sh li copia in Contents/Resources/data/.
+    // Ordine dei file in una cartella: prima quelli elencati nel suo file d'ordine,
+    // poi gli altri per nome di file. Un file malformato viene saltato (lo segnala
+    // scripts/validate-data.js).
+
+    /// cartella data/: nelle risorse del bundle, oppure accanto all'eseguibile lanciato da native/
+    static var dataDir: URL? {
+        guard let res = Bundle.main.resourceURL else { return nil }
+        let fm = FileManager.default
+        return [res.appendingPathComponent("data"), res.appendingPathComponent("../data").standardizedFileURL]
+            .first { fm.fileExists(atPath: $0.appendingPathComponent("printers").path) }
     }
 
-    // Preset materiali per marca: aggiungendo un materiale si sceglie da qui (dati già compilati).
+    /// i file .json di una sottocartella di data/, ordinati: (nome senza .json, url)
+    static func orderedFiles(_ dir: URL, _ sub: String, order orderFile: String) -> [(id: String, url: URL)] {
+        let order = (try? JSONDecoder().decode([String].self,
+                        from: Data(contentsOf: dir.appendingPathComponent(orderFile)))) ?? []
+        func rank(_ id: String) -> Int { order.firstIndex(of: id) ?? order.count }
+        let folder = dir.appendingPathComponent(sub)
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return files.filter { $0.hasSuffix(".json") }
+            .map { String($0.dropLast(".json".count)) }
+            .sorted { rank($0) != rank($1) ? rank($0) < rank($1) : $0 < $1 }
+            .map { ($0, folder.appendingPathComponent("\($0).json")) }
+    }
+
+    private static func decodeFiles<T: Decodable>(_ type: T.Type, _ sub: String, order: String) -> [T] {
+        guard let dir = dataDir else { return [] }
+        return orderedFiles(dir, sub, order: order).compactMap { f in
+            (try? Data(contentsOf: f.url)).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+        }
+    }
+
+    // Preset materiali per marca (data/filaments/, un file per marca): aggiungendo un
+    // materiale si sceglie da qui, con i dati già compilati. La marca "Generico" resta in fondo.
     struct MaterialPreset: Identifiable {
         let id = UUID()
         let brand: String; let type: String; let colorName: String
         let hex: String; let costPerKg: Double; let density: Double
         func make() -> Material { Material(name: colorName, type: type, colorHex: hex, costPerKg: costPerKg, densityGcm3: density) }
     }
-    static let presetBrandOrder = ["Bambu Lab", "eSun", "Generico"]
-    static func presets() -> [MaterialPreset] {
-        var out: [MaterialPreset] = []
-        // Bambu Lab: tutti i colori PLA Basic e Matte dalla palette ufficiale
-        for (hex, name) in defaultMaterials().map({ ($0.colorHex, $0.name) }) { _ = hex; _ = name } // no-op
-        let basic = ["#FFFFFF":"Jade White","#000000":"Black","#C12E1F":"Red","#0A2989":"Blue","#8E9089":"Gray","#00AE42":"Bambu Green","#3F8E43":"Mistletoe Green","#0086D6":"Cyan","#FEC600":"Sunflower Yellow","#482960":"Indigo Purple","#6F5034":"Cocoa Brown","#F5547C":"Hot Pink","#FF9016":"Pumpkin Orange","#E4BD68":"Gold","#5E43B7":"Purple","#0056B8":"Cobalt Blue","#F55A74":"Pink","#D3B7A7":"Beige"]
-        let matte = ["#FFFFFF":"Ivory White","#CBC6B8":"Bone White","#E8DBB7":"Desert Tan","#D3B7A7":"Latte Brown","#AE835B":"Caramel","#B15533":"Terracotta","#7D6556":"Dark Brown","#4D3324":"Dark Chocolate","#AE96D4":"Lilac Purple","#E8AFCF":"Sakura Pink","#F99963":"Mandarin Orange","#F7D959":"Lemon Yellow","#950051":"Plum","#DE4343":"Scarlet Red","#BB3D43":"Dark Red","#68724D":"Dark Green","#61C680":"Grass Green","#C2E189":"Apple Green","#A3D8E1":"Ice Blue","#56B7E6":"Sky Blue","#0078BF":"Marine Blue","#042F56":"Dark Blue","#9B9EA0":"Ash Gray","#757575":"Nardo Gray","#000000":"Charcoal"]
-        for (h, n) in basic.sorted(by: { $0.value < $1.value }) { out.append(.init(brand:"Bambu Lab", type:"PLA Basic", colorName:n, hex:h, costPerKg:22.99, density:1.24)) }
-        for (h, n) in matte.sorted(by: { $0.value < $1.value }) { out.append(.init(brand:"Bambu Lab", type:"PLA Matte", colorName:n, hex:h, costPerKg:22.99, density:1.24)) }
-        out += [
-            .init(brand:"Bambu Lab", type:"PETG HF", colorName:"Nero", hex:"#000000", costPerKg:22.99, density:1.27),
-            .init(brand:"Bambu Lab", type:"ABS", colorName:"Nero", hex:"#000000", costPerKg:22.99, density:1.04),
-            .init(brand:"Bambu Lab", type:"ASA", colorName:"Nero", hex:"#000000", costPerKg:24.99, density:1.07),
-            .init(brand:"Bambu Lab", type:"PLA Silk", colorName:"Oro", hex:"#E4BD68", costPerKg:29.99, density:1.24),
-            .init(brand:"Bambu Lab", type:"TPU 95A", colorName:"Nero", hex:"#000000", costPerKg:34.99, density:1.21),
-        ]
-        // eSun
-        let esunCols = [("Nero","#1A1A1A"),("Bianco","#F5F5F5"),("Grigio","#808080"),("Rosso","#C0392B"),("Blu","#2049B0"),("Giallo","#F2C200")]
-        for (n,h) in esunCols { out.append(.init(brand:"eSun", type:"PLA+", colorName:n, hex:h, costPerKg:19.99, density:1.24)) }
-        out += [
-            .init(brand:"eSun", type:"PETG", colorName:"Nero", hex:"#1A1A1A", costPerKg:21.99, density:1.27),
-            .init(brand:"eSun", type:"ABS+", colorName:"Nero", hex:"#1A1A1A", costPerKg:20.99, density:1.06),
-        ]
-        // Generico per tipo di materiale (densità corrette, prezzo indicativo)
-        for (t, d) in [("PLA",1.24),("PLA Matte",1.24),("PETG",1.27),("ABS",1.04),("ASA",1.07),("PC",1.2),("TPU 95A",1.21),("Nylon PA",1.14)] {
-            out.append(.init(brand:"Generico", type:t, colorName:"—", hex:"#8E9089", costPerKg:20.0, density:d))
+    private struct FilamentFile: Decodable {
+        struct Item: Decodable { var type: String; var colorName: String; var hex: String; var costPerKg: Double; var density: Double }
+        var brand: String
+        var materials: [Item]
+    }
+    private static let genericBrands: Set<String> = ["Generico", "Generic"]
+
+    private static let presetList: [MaterialPreset] = {
+        let brands = decodeFiles(FilamentFile.self, "filaments", order: "filament-order.json")
+        let sorted = brands.filter { !genericBrands.contains($0.brand) } + brands.filter { genericBrands.contains($0.brand) }
+        return sorted.flatMap { b in
+            b.materials.map { MaterialPreset(brand: b.brand, type: $0.type, colorName: $0.colorName,
+                                             hex: $0.hex.uppercased(), costPerKg: $0.costPerKg, density: $0.density) }
         }
-        return out
+    }()
+
+    static func presets() -> [MaterialPreset] { presetList }
+    /// marche nell'ordine dei preset
+    static var presetBrandOrder: [String] {
+        var seen = Set<String>(); var order: [String] = []
+        for p in presetList where !seen.contains(p.brand) { seen.insert(p.brand); order.append(p.brand) }
+        return order
     }
     static func presetTypes(_ brand: String) -> [String] {
         var seen = Set<String>(); var order: [String] = []
@@ -310,13 +316,22 @@ enum Store {
         presets().filter { $0.brand == brand && $0.type == type }
     }
 
-    // Stampanti di default: vivono fuori dal codice, un file JSON per stampante in
-    // data/printers/ (vedi CONTRIBUTING.md), lo stesso formato letto dall'app Electron.
-    // build.sh li copia in Contents/Resources/data/. Usura oraria stimata =
-    // prezzo macchina / vita utile in ore; "source" dice da dove vengono i watt
-    // e resta nei dati, non entra nello store.
-    // Ordine: prima i file elencati in data/printer-order.json, poi gli altri per
-    // nome di file; in fondo la voce generica "Altra", che non è una stampante vera.
+    // Materiali di partenza: data/default-materials.json rimanda ai preset per marca, tipo e colore.
+    private struct MaterialRef: Decodable { var brand: String; var type: String; var colorName: String }
+    static func defaultMaterials() -> [Material] {
+        guard let dir = dataDir,
+              let d = try? Data(contentsOf: dir.appendingPathComponent("default-materials.json")),
+              let refs = try? JSONDecoder().decode([MaterialRef].self, from: d) else { return [] }
+        // materiali nuovi (id nuovi) a ogni chiamata, come prima
+        return refs.compactMap { r in
+            presetList.first { $0.brand == r.brand && $0.type == r.type && $0.colorName == r.colorName }?.make()
+        }
+    }
+
+    // Stampanti di default: un file JSON per stampante in data/printers/. Usura oraria
+    // stimata = prezzo macchina / vita utile in ore; "source" dice da dove vengono i watt
+    // e resta nei dati, non entra nello store. In fondo la voce generica "Altra",
+    // che non è una stampante vera e resta nel codice.
     private struct PrinterFile: Decodable {
         var name: String
         var watts: Double
@@ -324,35 +339,29 @@ enum Store {
         var setupCost: Double
         var slicing: SlicingSpec?
     }
-
-    /// cartella data/: nelle risorse del bundle, oppure accanto all'eseguibile lanciato da native/
-    private static var dataDir: URL? {
-        guard let res = Bundle.main.resourceURL else { return nil }
-        let fm = FileManager.default
-        return [res.appendingPathComponent("data"), res.appendingPathComponent("../data").standardizedFileURL]
-            .first { fm.fileExists(atPath: $0.appendingPathComponent("printers").path) }
-    }
-
-    /// letti una volta sola; un file malformato viene saltato (lo segnala scripts/validate-data.js)
-    private static let printerFiles: [PrinterFile] = {
-        guard let dir = dataDir else { return [] }
-        let order = (try? JSONDecoder().decode([String].self,
-                        from: Data(contentsOf: dir.appendingPathComponent("printer-order.json")))) ?? []
-        func rank(_ id: String) -> Int { order.firstIndex(of: id) ?? order.count }
-        let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("printers").path)) ?? []
-        let ids = files.filter { $0.hasSuffix(".json") }
-            .map { String($0.dropLast(".json".count)) }
-            .sorted { rank($0) != rank($1) ? rank($0) < rank($1) : $0 < $1 }
-        return ids.compactMap { id in
-            let url = dir.appendingPathComponent("printers").appendingPathComponent("\(id).json")
-            return (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(PrinterFile.self, from: $0) }
-        }
-    }()
+    private static let printerFiles = decodeFiles(PrinterFile.self, "printers", order: "printer-order.json")
 
     static func defaultPrinters() -> [PrinterProfile] {
         // profili nuovi (id nuovi) a ogni chiamata, come prima
         printerFiles.map {
             PrinterProfile(name: $0.name, watts: $0.watts, wearPerHour: $0.wearPerHour, setupCost: $0.setupCost, slicing: $0.slicing)
         } + [PrinterProfile(name: "Altra", watts: 120, wearPerHour: 0.08, setupCost: 0.15)]
+    }
+}
+
+// MARK: - Nomi bobine Bambu (palette ufficiale)
+
+enum FilamentDB {
+    // nomi commerciali per esadecimale, dai preset Bambu Lab (data/filaments/bambu-lab.json)
+    static let basic = table("PLA Basic")
+    static let matte = table("PLA Matte")
+    private static func table(_ type: String) -> [String: String] {
+        var out: [String: String] = [:]
+        for p in Store.presets() where p.brand == "Bambu Lab" && p.type == type && out[p.hex] == nil { out[p.hex] = p.colorName }
+        return out
+    }
+    static func name(hex: String, type: String) -> String {
+        let m = type.contains("Matte") ? matte : basic
+        return m[hex.uppercased()] ?? hex
     }
 }

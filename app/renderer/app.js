@@ -22,27 +22,6 @@
     chf: { symbol: 'CHF', code: 'CHF', locale: 'de-CH', rate: 0.9295 },
   };
 
-  // palette ufficiale Bambu: dà il nome commerciale a partire dall'esadecimale
-  const FILAMENT_NAMES = {
-    'PLA Basic': {
-      '#FFFFFF': 'Jade White', '#000000': 'Black', '#C12E1F': 'Red', '#0A2989': 'Blue',
-      '#8E9089': 'Gray', '#00AE42': 'Bambu Green', '#3F8E43': 'Mistletoe Green', '#0086D6': 'Cyan',
-      '#FEC600': 'Sunflower Yellow', '#482960': 'Indigo Purple', '#6F5034': 'Cocoa Brown',
-      '#F5547C': 'Hot Pink', '#FF9016': 'Pumpkin Orange', '#E4BD68': 'Gold', '#5E43B7': 'Purple',
-      '#0056B8': 'Cobalt Blue', '#F55A74': 'Pink', '#D3B7A7': 'Beige',
-    },
-    'PLA Matte': {
-      '#FFFFFF': 'Ivory White', '#CBC6B8': 'Bone White', '#E8DBB7': 'Desert Tan',
-      '#D3B7A7': 'Latte Brown', '#AE835B': 'Caramel', '#B15533': 'Terracotta',
-      '#7D6556': 'Dark Brown', '#4D3324': 'Dark Chocolate', '#AE96D4': 'Lilac Purple',
-      '#E8AFCF': 'Sakura Pink', '#F99963': 'Mandarin Orange', '#F7D959': 'Lemon Yellow',
-      '#950051': 'Plum', '#DE4343': 'Scarlet Red', '#BB3D43': 'Dark Red', '#68724D': 'Dark Green',
-      '#61C680': 'Grass Green', '#C2E189': 'Apple Green', '#A3D8E1': 'Ice Blue',
-      '#56B7E6': 'Sky Blue', '#0078BF': 'Marine Blue', '#042F56': 'Dark Blue',
-      '#9B9EA0': 'Ash Gray', '#757575': 'Nardo Gray', '#000000': 'Charcoal',
-    },
-  };
-
   const SECTIONS = [
     { id: 'overview', key: 'nOverview', icon: '▦', group: 'project' },
     { id: 'files', key: 'nFiles', icon: '🗂', group: 'project' },
@@ -55,16 +34,6 @@
     { id: 'printers', key: 'nPrinters', icon: '🖨', group: 'settings' },
     { id: 'setup', key: 'nSetup', icon: '⚙️', group: 'settings' },
   ];
-
-  const POSE_LABELS = {
-    orig: { it: 'Originale', en: 'Original', es: 'Original', fr: 'Originale' },
-    xDown: { it: '+X giù', en: '+X down', es: '+X abajo', fr: '+X en bas' },
-    xUp: { it: '−X giù', en: '−X down', es: '−X abajo', fr: '−X en bas' },
-    yDown: { it: '+Y giù', en: '+Y down', es: '+Y abajo', fr: '+Y en bas' },
-    yUp: { it: '−Y giù', en: '−Y down', es: '−Y abajo', fr: '−Y en bas' },
-    headDown: { it: 'Testa giù', en: 'Head down', es: 'Cabeza abajo', fr: 'Tête en bas' },
-    baseDown: { it: 'Base giù', en: 'Base down', es: 'Base abajo', fr: 'Base en bas' },
-  };
 
   const AUTHOR = {
     instagram: 'https://www.instagram.com/emanuele_tech',
@@ -126,9 +95,12 @@
     return Number.isFinite(n) ? n : fallback;
   }
 
+  // palette ufficiale Bambu (data/filaments/bambu-lab.json): dà il nome commerciale a partire dall'esadecimale
   function filamentName(hex, type) {
-    const table = FILAMENT_NAMES[/matte/i.test(type) ? 'PLA Matte' : 'PLA Basic'];
-    return table[String(hex).toUpperCase()] || hex;
+    const kind = /matte/i.test(type) ? 'PLA Matte' : 'PLA Basic';
+    const h = String(hex).toUpperCase();
+    const p = (window.PRESETS || []).find((x) => x.brand === 'Bambu Lab' && x.type === kind && x.hex === h);
+    return p ? p.colorName : hex;
   }
 
   function amazonURL(query) {
@@ -492,8 +464,7 @@
 
   /* ---------- storico & registro costi (v1.3) ---------- */
 
-  const LOCALES = { it: 'it-IT', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
-  const locale = () => LOCALES[M.lang] || 'en-US';
+  const locale = () => (LANGS.find((l) => l.id === M.lang) || {}).locale || 'en-US';
 
   /** salva nel registro i piatti dati (costo con la stampante selezionata) */
   function logEntry(name, plates) {
@@ -1151,7 +1122,7 @@
     const poses = M.poses
       .map(
         (p, i) => `<button class="pose${M.chosenPose === p.id ? ' on' : ''}" data-pose="${i}">
-        <span class="pname">${i === 0 ? `<b class="badge green">${esc(t('poseBest'))}</b>` : ''}${esc(POSE_LABELS[p.id][M.lang] || p.id)}</span>
+        <span class="pname">${i === 0 ? `<b class="badge green">${esc(t('poseBest'))}</b>` : ''}${esc(window.I18N.LOC[`pose.${p.id}`] ? t(`pose.${p.id}`) : p.id)}</span>
         <span class="n">${p.height.toFixed(0)} mm</span>
         <span class="n${p.supportArea < 1 ? ' green' : ''}">${p.supportArea.toFixed(0)} mm²</span></button>`
       )

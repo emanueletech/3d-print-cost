@@ -137,10 +137,13 @@ cd app && npm install && npm run dist:linux   # crea dist/*.AppImage e dist/*.de
 - `index.html` — versione web (lettura dei `.3mf` slicati)
 - `app/` — app desktop Electron (Windows, e utilizzabile anche su macOS/Linux)
   - `lib/` — lettura zip/3mf, rimappaggio griglia, slicing, database, sblocco
-  - `renderer/` — interfaccia, vista 3D WebGL, traduzioni (IT/EN/ES/FR)
+  - `renderer/` — interfaccia e vista 3D WebGL
   - `test/` — test eseguibili con `npm test`
 - `native/` — app nativa macOS (SwiftUI) e script `.dmg`
-- `data/printers/` — stampanti predefinite, un file JSON ciascuna, lette da entrambe le app / built-in printers, one JSON file each, read by both apps
+- `data/` — dati letti da entrambe le app, modificabili senza toccare il codice / data read by both apps, editable without touching the code
+  - `printers/` — stampanti predefinite, un file JSON ciascuna / built-in printers, one JSON file each
+  - `filaments/` — preset dei materiali, un file per marca / material presets, one file per brand
+  - `i18n/` — testi dell'interfaccia, un file per lingua (IT/EN/ES/FR) / interface texts, one file per language
 - `scripts/validate-data.js` — controllo dei file in `data/` (gira in `npm test` e su ogni pull request)
 - `.github/workflows/` — costruzione automatica dei pacchetti (Windows, macOS, Linux)
 
@@ -148,9 +151,9 @@ L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in 
 
 ## Contribuire / Contributing
 
-**IT** — Non serve saper programmare: puoi aggiungere la tua stampante (o correggerne i watt con una misura vera) dal browser, in 5 minuti, senza git. La guida è in [CONTRIBUTING.md](CONTRIBUTING.md#-italiano); per bug, filamenti e lingue ci sono i [modelli di issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+**IT** — Non serve saper programmare: puoi aggiungere la tua stampante (o correggerne i watt con una misura vera), una marca di filamento o una traduzione dal browser, senza git. La guida è in [CONTRIBUTING.md](CONTRIBUTING.md#-italiano); per bug, filamenti e lingue ci sono i [modelli di issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
 
-**EN** — No programming needed: you can add your printer (or fix its wattage with a real measurement) from your browser in 5 minutes, without git. The guide is in [CONTRIBUTING.md](CONTRIBUTING.md#add-your-printer-in-5-minutes); for bugs, filaments and languages there are [issue templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+**EN** — No programming needed: you can add your printer (or fix its wattage with a real measurement), a filament brand or a translation from your browser, without git. The guide is in [CONTRIBUTING.md](CONTRIBUTING.md#add-your-printer-in-5-minutes); for bugs, filaments and languages there are [issue templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
 
 ## Trasparenza / Transparency
 
