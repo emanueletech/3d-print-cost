@@ -262,5 +262,21 @@
   "menu.devtools": "Herramientas de desarrollo",
   "menu.help": "Ayuda",
   "menu.bambu": "Localizar Bambu Studio…",
-  "menu.folder": "Abrir carpeta de datos"
+  "menu.folder": "Abrir carpeta de datos",
+  "askAddPrinter": "¿Falta tu impresora, o mediste sus vatios con un enchufe inteligente? Añádela: la usarán todos.",
+  "askAddBrand": "¿Falta tu marca de filamento? Añádela con sus precios: la usarán todos.",
+  "askTranslate": "¿Falta tu idioma? Ayúdame a traducir la app.",
+  "askMeasure": "Los vatios de la %@ son estimados. Si tienes un enchufe inteligente, mídelos durante una impresión y envíamelos: las cuentas serán más precisas para todos.",
+  "askCustom": "¿Tu impresora no está en la lista? Añádela: la usarán todos.",
+  "measuredBy": "Vatios de la %@ medidos de verdad. ¡Gracias a %@!",
+  "measuredOk": "Vatios de la %@ medidos de verdad.",
+  "btnAdd": "Añadir en GitHub",
+  "btnMeasure": "Enviar la medida",
+  "btnTranslate": "Traducir",
+  "creditsTitle": "Gracias a",
+  "creditsEmpty": "El primer nombre aquí puede ser el tuyo: añade una impresora, una marca de filamento o una traducción.",
+  "creditsHow": "Cómo contribuir",
+  "creditPrinter": "impresora",
+  "creditBrand": "filamentos",
+  "creditLang": "traducción"
 }

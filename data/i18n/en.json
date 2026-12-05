@@ -262,5 +262,21 @@
   "menu.devtools": "Developer tools",
   "menu.help": "Help",
   "menu.bambu": "Locate Bambu Studio…",
-  "menu.folder": "Open data folder"
+  "menu.folder": "Open data folder",
+  "askAddPrinter": "Is your printer missing, or did you measure its watts with a smart plug? Add it: everyone will use it.",
+  "askAddBrand": "Is your filament brand missing? Add it with its prices: everyone will use it.",
+  "askTranslate": "Is your language missing? Help me translate the app.",
+  "askMeasure": "The %@ watts are an estimate. If you have a smart plug, measure them during a print and send them to me: the numbers get more accurate for everyone.",
+  "askCustom": "Your printer isn't on the list? Add it: everyone will use it.",
+  "measuredBy": "%@ watts measured for real. Thanks to %@!",
+  "measuredOk": "%@ watts measured for real.",
+  "btnAdd": "Add on GitHub",
+  "btnMeasure": "Send the measurement",
+  "btnTranslate": "Translate",
+  "creditsTitle": "Thanks to",
+  "creditsEmpty": "The first name here could be yours: add a printer, a filament brand or a translation.",
+  "creditsHow": "How to contribute",
+  "creditPrinter": "printer",
+  "creditBrand": "filaments",
+  "creditLang": "translation"
 }

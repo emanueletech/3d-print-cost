@@ -11,6 +11,7 @@ const path = require('path');
 
 const store = require('./lib/store');
 const i18n = require('./lib/i18n');
+const community = require('./lib/community');
 const threemf = require('./lib/threemf');
 const slicer = require('./lib/slicer');
 const unlock = require('./lib/unlock');
@@ -259,6 +260,10 @@ function registerIPC() {
   // carica i suoi script, per questo la richiesta è sincrona (vedi preload.js)
   ipcMain.on('i18n:data', (e) => {
     e.returnValue = i18n.get();
+  });
+  // contributori e watt misurati/stimati (ringraziamenti e inviti a contribuire)
+  ipcMain.on('community:data', (e) => {
+    e.returnValue = community.get();
   });
 
   ipcMain.handle('menu:lang', (_e, lang) => {

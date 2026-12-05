@@ -1353,6 +1353,9 @@ struct SetupView: View {
                                     }.buttonStyle(.plain)
                                 }
                             }
+                            Button { NSWorkspace.shared.open(Community.langForm) } label: {
+                                Label(m.t("askTranslate"), systemImage: "arrow.up.right").font(.system(size: 11.5))
+                            }.buttonStyle(.link)
                         }
                         Divider().padding(.vertical, 2)
                         Field(m.t("fPrinter")) {
@@ -1362,6 +1365,7 @@ struct SetupView: View {
                                 }
                             }.labelsHidden()
                         }
+                        WattsAsk()
                         Field(m.t("fKwh")) { TextField("", value: $m.kwh, format: .number).textFieldStyle(.roundedBorder) }
                         Field(m.t("fFailure")) {
                             HStack { Slider(value: $m.failurePct, in: 0...30, step: 1); Text("\(Int(m.failurePct)) %").frame(width: 44) }
@@ -1387,6 +1391,7 @@ struct SetupView: View {
                 VStack(spacing: 14) {
                     Label(m.t("fSource"), systemImage: "cylinder.split.1x2.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                     SourcePicker()
+                    CreditsCard()
                 }
             }
         }
@@ -1584,6 +1589,7 @@ struct MaterialsView: View {
                 Image(systemName: "info.circle").font(.system(size: 10)).foregroundStyle(.tertiary)
                 Text(m.t("affiliate")).font(.system(size: 10.5)).foregroundStyle(.tertiary)
             }
+            NozzyAsk(text: m.t("askAddBrand"), button: m.t("btnAdd"), url: Community.brandForm)
         }
     }
     func openURL(_ s: String) { if let u = URL(string: s) { NSWorkspace.shared.open(u) } }
@@ -1640,6 +1646,7 @@ struct PrintersView: View {
                     }
                 }
             }
+            NozzyAsk(text: m.t("askAddPrinter"), button: m.t("btnAdd"), url: Community.printerForm())
         }
     }
 }
