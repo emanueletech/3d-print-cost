@@ -53,7 +53,7 @@ commit restano in italiano.
 
 ## Struttura
 
-- `index.html` — versione web
+- `index.html` — pagina di presentazione (GitHub Pages): download dall'ultima release, Nozzy e loghi presi da `app/renderer/`
 - `app/` — app desktop Electron (Windows/macOS/Linux); `npm test` prima di ogni commit
 - `native/` — app nativa macOS (SwiftUI)
 - `data/` — dati letti da entrambe le app (Electron: `app/lib/data.js`, `app/lib/i18n.js`;
