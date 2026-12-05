@@ -48,27 +48,6 @@ final class LoadedFile: Identifiable, ObservableObject {
     }
 }
 
-// MARK: - Nomi bobine Bambu (palette ufficiale)
-
-enum FilamentDB {
-    static let basic: [String: String] = [
-        "#FFFFFF":"Jade White","#000000":"Black","#C12E1F":"Red","#0A2989":"Blue","#8E9089":"Gray",
-        "#00AE42":"Bambu Green","#3F8E43":"Mistletoe Green","#0086D6":"Cyan","#FEC600":"Sunflower Yellow",
-        "#482960":"Indigo Purple","#6F5034":"Cocoa Brown","#F5547C":"Hot Pink","#FF9016":"Pumpkin Orange",
-        "#E4BD68":"Gold","#5E43B7":"Purple","#0056B8":"Cobalt Blue","#F55A74":"Pink","#D3B7A7":"Beige"]
-    static let matte: [String: String] = [
-        "#FFFFFF":"Ivory White","#CBC6B8":"Bone White","#E8DBB7":"Desert Tan","#D3B7A7":"Latte Brown",
-        "#AE835B":"Caramel","#B15533":"Terracotta","#7D6556":"Dark Brown","#4D3324":"Dark Chocolate",
-        "#AE96D4":"Lilac Purple","#E8AFCF":"Sakura Pink","#F99963":"Mandarin Orange","#F7D959":"Lemon Yellow",
-        "#950051":"Plum","#DE4343":"Scarlet Red","#BB3D43":"Dark Red","#68724D":"Dark Green","#61C680":"Grass Green",
-        "#C2E189":"Apple Green","#A3D8E1":"Ice Blue","#56B7E6":"Sky Blue","#0078BF":"Marine Blue","#042F56":"Dark Blue",
-        "#9B9EA0":"Ash Gray","#757575":"Nardo Gray","#000000":"Charcoal"]
-    static func name(hex: String, type: String) -> String {
-        let m = type.contains("Matte") ? matte : basic
-        return m[hex.uppercased()] ?? hex
-    }
-}
-
 // MARK: - Parsing 3mf + slicing
 
 enum Slicer {

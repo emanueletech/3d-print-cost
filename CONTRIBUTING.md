@@ -54,17 +54,48 @@ Open the printer's file in [data/printers](https://github.com/emanueletech/3d-pr
 
 [Open a "New printer" issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose) with the numbers you have: someone will make the file for you.
 
+### Add or fix a filament brand
+
+Material presets (the list you pick from when adding a material in the app) live in [data/filaments](https://github.com/emanueletech/3d-print-cost/tree/main/data/filaments), one file per brand. Same steps as for a printer: **Add file → Create new file**, name it after the brand (e.g. `sunlu.json`), paste and fill in:
+
+```json
+{
+  "brand": "Sunlu",
+  "source": "Prices from the Sunlu EU store, checked 2026-12-01",
+  "materials": [
+    { "type": "PLA+", "colorName": "Black", "hex": "#1A1A1A", "costPerKg": 18.99, "density": 1.24 },
+    { "type": "PETG", "colorName": "White", "hex": "#F5F5F5", "costPerKg": 19.99, "density": 1.27 }
+  ]
+}
+```
+
+One line per material: `type` and `colorName` as written on the spool, `hex` the color (`#` and 6 digits), `costPerKg` in **EUR** per kg, `density` in g/cm³ (on the label or spec sheet; PLA is about 1.24). `source` says where prices and densities come from. To fix a price, edit the brand's file and update `source`. The new brand shows up after the existing ones and before "Generico".
+
+### Translate the app
+
+All texts of both apps live in [data/i18n](https://github.com/emanueletech/3d-print-cost/tree/main/data/i18n), one file per language: `en.json`, `it.json`, `es.json`, `fr.json`.
+
+- **Fix a translation:** open the language's file, click the pencil ✏️, change the text on the right of the colon, "Propose changes".
+- **Add a language:** open [en.json](https://github.com/emanueletech/3d-print-cost/blob/main/data/i18n/en.json), copy everything, create a new file named after the language code (e.g. `de.json`, `pt-br.json`), paste, then:
+  1. fill in `_language`: `label` (the language's own name, e.g. "Deutsch"), `flag` (an emoji), `currency` (`eur`, `usd`, `gbp` or `chf`), `locale` (e.g. `de-DE`, used for dates);
+  2. translate the **texts**, never the keys on the left;
+  3. keep every `%@` exactly where it makes sense: the app puts numbers and names there.
+
+  The new language appears in both apps automatically. You can send it unfinished: texts you leave out are shown in English, and the automatic check lists them.
+
+Keys ending in `.mac` are a variant used only by the Mac app (e.g. "your Mac" instead of "your computer"): translate them like the others.
+
 ### Rules for data-only contributions
 
 If your pull request only changes files in `data/`:
 
 - commit messages and pull request text can be in **English** (or Italian);
-- you **don't** need to translate anything into the app's 4 languages;
+- you **don't** need to translate anything into the app's other languages;
 - you **don't** need to touch, build or run the code: the automatic check is enough.
 
 ### Other ways to help
 
-- **A filament brand or a language.** Open an issue from the [templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose) ("New filament brand", "New language"): for now these still live in the code, so an issue is the easiest way to send them.
+- **Rather send numbers or a translation by issue?** The [templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose) "New filament brand" and "New language" work too: someone will make the file.
 - **Report a bug.** Use the "Bug" template: what you did, what you expected, what happened, OS and app version (e.g. Windows 11 / v1.3.0), the selected printer and, if slicing is involved, your Bambu Studio version. On macOS the last lines of `~/Library/Logs/3DPrintCost-slicer.log` almost always tell the whole story.
 - **Improve the docs.** If a step cost you time, writing it into the README is as valuable as a code fix.
 
@@ -76,7 +107,7 @@ These rules are unchanged and apply to everything outside `data/`.
 - **One pull request = one change.** A small, clear PR gets merged sooner than a large one touching ten things at once; those will be sent back to be split.
 - **For big changes, issue first.** Open a discussion and wait for its outcome before investing hours in code.
 
-The parts that matter most are slicing (`app/lib/slicer.js` and `native/Sources/Model.swift`) and 3mf reading (`app/lib/threemf.js`). Translated strings live in `app/renderer/i18n.js` and in `Loc` inside `native/Sources/App.swift`. Tests run with `npm test`, Node only, no Electron.
+The parts that matter most are slicing (`app/lib/slicer.js` and `native/Sources/Model.swift`) and 3mf reading (`app/lib/threemf.js`). Printers, filament presets and all texts live in `data/` and are read by both apps (`app/lib/data.js`, `app/lib/i18n.js`, `native/Sources/Store.swift`, `native/Sources/Loc.swift`). Tests run with `npm test`, Node only, no Electron.
 
 #### Development setup
 
@@ -96,7 +127,7 @@ Branch from `main`, keep the change focused on one thing, and make sure that:
 
 - `npm test` passes (from the `app/` folder); it also checks the files in `data/`;
 - any user-visible feature lands in **both** apps (Electron renderer *and* SwiftUI views);
-- every new string exists in all **4 languages**, in both files;
+- every new text is added to **every file** in `data/i18n` (one key, used by both apps);
 - there are **no new dependencies**: the project uses no external libraries and intends to stay that way.
 
 If a check cannot run in your environment, say why in the pull request body.
@@ -157,17 +188,48 @@ Apri il file della stampante in [data/printers](https://github.com/emanueletech/
 
 [Apri una issue "New printer"](https://github.com/emanueletech/3d-print-cost/issues/new/choose) con i numeri che hai: qualcuno preparerà il file per te.
 
+### Aggiungere o correggere una marca di filamento
+
+I preset dei materiali (l'elenco da cui scegli quando aggiungi un materiale nell'app) vivono in [data/filaments](https://github.com/emanueletech/3d-print-cost/tree/main/data/filaments), un file per marca. Stessi passaggi della stampante: **Add file → Create new file**, nome del file come la marca (es. `sunlu.json`), incolla e compila:
+
+```json
+{
+  "brand": "Sunlu",
+  "source": "Prezzi dallo store Sunlu EU, controllati il 2026-12-01",
+  "materials": [
+    { "type": "PLA+", "colorName": "Nero", "hex": "#1A1A1A", "costPerKg": 18.99, "density": 1.24 },
+    { "type": "PETG", "colorName": "Bianco", "hex": "#F5F5F5", "costPerKg": 19.99, "density": 1.27 }
+  ]
+}
+```
+
+Una riga per materiale: `type` e `colorName` come scritti sulla bobina, `hex` il colore (`#` e 6 cifre), `costPerKg` in **euro** al kg, `density` in g/cm³ (sull'etichetta o sulla scheda tecnica; il PLA è circa 1,24). `source` dice da dove vengono prezzi e densità. Per correggere un prezzo modifica il file della marca e aggiorna `source`. La marca nuova compare dopo quelle esistenti e prima di "Generico".
+
+### Tradurre l'app
+
+Tutti i testi delle due app vivono in [data/i18n](https://github.com/emanueletech/3d-print-cost/tree/main/data/i18n), un file per lingua: `en.json`, `it.json`, `es.json`, `fr.json`.
+
+- **Correggere una traduzione:** apri il file della lingua, clicca la matita ✏️, cambia il testo a destra dei due punti, "Propose changes".
+- **Aggiungere una lingua:** apri [en.json](https://github.com/emanueletech/3d-print-cost/blob/main/data/i18n/en.json), copia tutto, crea un file nuovo con il codice della lingua (es. `de.json`, `pt-br.json`), incolla e poi:
+  1. compila `_language`: `label` (il nome della lingua nella lingua stessa, es. "Deutsch"), `flag` (un'emoji), `currency` (`eur`, `usd`, `gbp` o `chf`), `locale` (es. `de-DE`, serve per le date);
+  2. traduci i **testi**, mai le chiavi a sinistra;
+  3. tieni ogni `%@` dove ha senso: l'app ci mette numeri e nomi.
+
+  La lingua nuova compare da sola in entrambe le app. Puoi mandarla anche incompleta: i testi che mancano si vedono in inglese e il controllo automatico li elenca.
+
+Le chiavi che finiscono in `.mac` sono una variante usata solo dall'app Mac (es. "il tuo Mac" invece di "il tuo computer"): traducile come le altre.
+
 ### Regole per i contributi ai soli dati
 
 Se la pull request cambia solo file in `data/`:
 
 - messaggi di commit e testo della pull request possono essere in **inglese** (o in italiano);
-- **non** serve tradurre niente nelle 4 lingue dell'app;
+- **non** serve tradurre niente nelle altre lingue dell'app;
 - **non** serve toccare, compilare o avviare il codice: basta il controllo automatico.
 
 ### Altri modi per aiutare
 
-- **Una marca di filamento o una lingua.** Apri una issue dai [modelli](https://github.com/emanueletech/3d-print-cost/issues/new/choose) ("New filament brand", "New language"): per ora questi dati vivono ancora nel codice, quindi la issue è il modo più semplice per mandarli.
+- **Preferisci mandare numeri o traduzioni con una issue?** Vanno bene anche i [modelli](https://github.com/emanueletech/3d-print-cost/issues/new/choose) "New filament brand" e "New language": qualcuno preparerà il file.
 - **Segnalare un bug.** Usa il modello "Bug": cosa hai fatto, cosa ti aspettavi, cosa è successo, sistema e versione dell'app (es. macOS 26 / v1.3.0), la stampante selezionata e, se c'entra lo slicing, la versione di Bambu Studio. Su macOS le ultime righe di `~/Library/Logs/3DPrintCost-slicer.log` dicono quasi sempre tutto.
 - **Migliorare la documentazione.** Se un passaggio ti ha fatto perdere tempo, scriverlo nel README vale quanto una correzione al codice.
 
@@ -179,7 +241,7 @@ Queste regole restano quelle di sempre e valgono per tutto ciò che sta fuori da
 - **Una pull request = una modifica.** Una PR piccola e chiara si integra prima di una grande che tocca dieci cose insieme; quelle verranno rimandate indietro da dividere.
 - **Per le modifiche grosse, prima l'issue.** Apri una discussione e aspettane l'esito prima di investire ore nel codice.
 
-Le parti che contano di più sono lo slicing (`app/lib/slicer.js` e `native/Sources/Model.swift`) e la lettura dei 3mf (`app/lib/threemf.js`). I testi tradotti vivono in `app/renderer/i18n.js` e in `Loc` dentro `native/Sources/App.swift`. I test girano con `npm test`, solo Node, senza Electron.
+Le parti che contano di più sono lo slicing (`app/lib/slicer.js` e `native/Sources/Model.swift`) e la lettura dei 3mf (`app/lib/threemf.js`). Stampanti, preset dei filamenti e tutti i testi vivono in `data/` e li leggono entrambe le app (`app/lib/data.js`, `app/lib/i18n.js`, `native/Sources/Store.swift`, `native/Sources/Loc.swift`). I test girano con `npm test`, solo Node, senza Electron.
 
 #### Ambiente di sviluppo
 
@@ -199,7 +261,7 @@ Parti da `main`, tieni la modifica concentrata su una cosa sola e assicurati che
 
 - `npm test` passi (dalla cartella `app/`): controlla anche i file in `data/`;
 - una funzione visibile all'utente sia implementata in **entrambe** le app (renderer Electron *e* viste SwiftUI);
-- ogni testo nuovo esista nelle **4 lingue**, in entrambi i file;
+- ogni testo nuovo sia aggiunto a **tutti i file** di `data/i18n` (una chiave, usata da entrambe le app);
 - non ci siano **dipendenze nuove**: il progetto non usa librerie esterne e vuole restare così.
 
 Se un controllo non può girare nel tuo ambiente, spiega perché nel corpo della PR.

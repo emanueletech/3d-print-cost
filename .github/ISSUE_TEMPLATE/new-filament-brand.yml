@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks! Material presets still live in the code for now, so an issue is the easiest way to send them: fill in what you know and the maintainer will add them.
+        Thanks! Fill in what you know and the maintainer will add them. Comfortable editing a file on GitHub? You can also add the brand yourself in `data/filaments/`: see [Add or fix a filament brand](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-or-fix-a-filament-brand).
 
         *Puoi scrivere anche in italiano.*
   - type: input

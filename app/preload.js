@@ -6,6 +6,10 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
+  /* lingue e testi da data/i18n: chiesti subito, in modo sincrono, perché
+     renderer/i18n.js li usa mentre la pagina carica i suoi script */
+  i18n: ipcRenderer.sendSync('i18n:data'),
+
   /* stato & sistema */
   info: () => ipcRenderer.invoke('app:info'),
   ready: () => ipcRenderer.invoke('app:ready'),
