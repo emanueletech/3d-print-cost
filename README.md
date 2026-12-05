@@ -140,9 +140,29 @@ cd app && npm install && npm run dist:linux   # crea dist/*.AppImage e dist/*.de
   - `renderer/` — interfaccia, vista 3D WebGL, traduzioni (IT/EN/ES/FR)
   - `test/` — test eseguibili con `npm test`
 - `native/` — app nativa macOS (SwiftUI) e script `.dmg`
+- `data/printers/` — stampanti predefinite, un file JSON ciascuna, lette da entrambe le app / built-in printers, one JSON file each, read by both apps
+- `scripts/validate-data.js` — controllo dei file in `data/` (gira in `npm test` e su ogni pull request)
 - `.github/workflows/` — costruzione automatica dei pacchetti (Windows, macOS, Linux)
 
 L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in JavaScript, quindi funziona su Windows senza installare nulla.
+
+## Contribuire / Contributing
+
+**IT** — Non serve saper programmare: puoi aggiungere la tua stampante (o correggerne i watt con una misura vera) dal browser, in 5 minuti, senza git. La guida è in [CONTRIBUTING.md](CONTRIBUTING.md#-italiano); per bug, filamenti e lingue ci sono i [modelli di issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+
+**EN** — No programming needed: you can add your printer (or fix its wattage with a real measurement) from your browser in 5 minutes, without git. The guide is in [CONTRIBUTING.md](CONTRIBUTING.md#add-your-printer-in-5-minutes); for bugs, filaments and languages there are [issue templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+
+## Trasparenza / Transparency
+
+**IT**
+
+- **Link Amazon affiliati.** I pulsanti carrello 🛒 accanto ai materiali e quelli delle offerte sui filamenti aprono una ricerca su amazon.it con il codice affiliato dell'autore (`tag=emanueleesp-21`), incorporato nell'app. Per te il prezzo non cambia; se compri, Amazon riconosce all'autore una piccola commissione. L'app non apre niente da sola: il link parte solo se premi uno di quei pulsanti. Per non usarlo basta non premerli, oppure togliere `&tag=emanueleesp-21` dall'indirizzo nel browser prima di comprare.
+- **Sblocco.** Al primo avvio l'app chiede di aprire uno dei profili dell'autore (Instagram, MakerWorld o YouTube) e di sbloccarla con il bot Telegram, che controlla l'iscrizione al canale e manda un codice firmato. L'app verifica il codice da sola, senza connessione, con una chiave pubblica (`app/lib/unlock.js`, `native/Sources/Store.swift`); per lo sblocco non invia dati: il bot vede solo il tuo account Telegram, come qualsiasi bot. Si fa una volta e resta salvato sul computer. Non c'è un'opzione per disattivarlo e la licenza non consente di rimuoverlo o aggirarlo ([LICENSE.md](LICENSE.md), punto 4); la versione web `index.html` non ha lo sblocco.
+
+**EN**
+
+- **Amazon affiliate links.** The cart buttons 🛒 next to materials and the filament-deal buttons open an amazon.it search carrying the author's affiliate code (`tag=emanueleesp-21`), built into the app. Your price doesn't change; if you buy, Amazon pays the author a small commission. The app never opens anything on its own: the link only opens when you press one of those buttons. To avoid it, don't press them, or remove `&tag=emanueleesp-21` from the address in your browser before buying.
+- **Unlock.** On first launch the app asks you to open one of the author's profiles (Instagram, MakerWorld or YouTube) and to unlock it with the Telegram bot, which checks that you joined the channel and sends a signed code. The app checks the code by itself, offline, with a public key (`app/lib/unlock.js`, `native/Sources/Store.swift`); it sends no data for the unlock: the bot only sees your Telegram account, like any bot. You do it once and it stays saved on your computer. There's no setting to turn it off and the license doesn't allow removing or bypassing it ([LICENSE.md](LICENSE.md), point 4); the web version `index.html` has no unlock.
 
 ## Licenza / License
 
