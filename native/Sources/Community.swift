@@ -78,11 +78,15 @@ struct NozzyAsk: View {
     var mood: NozzyMood = .wave
     var compact = false
     var body: some View {
-        HStack(spacing: 12) {
-            NozzyView(mood: mood, size: compact ? 38 : 46)
-            Text(text).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        // nelle colonne strette (compact) il pulsante va sotto il testo, così il testo non si schiaccia
+        let layout = compact ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            HStack(spacing: 12) {
+                NozzyView(mood: mood, size: compact ? 38 : 46)
+                Text(text).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if let button, let url {
                 Button { NSWorkspace.shared.open(url) } label: { Label(button, systemImage: "arrow.up.right") }
                     .buttonStyle(.bordered).controlSize(.small)
