@@ -88,11 +88,17 @@ h1 em { font-style: normal; background: linear-gradient(90deg, #ffb37a, #ff6fa8 
   background: radial-gradient(circle, rgba(143, 123, 255, .45), transparent 65%); filter: blur(10px); }
 .big-nozzy { position: relative; width: 290px; height: 290px; margin-top: 70px; }
 .bubble {
-  position: absolute; top: 0; right: 0; max-width: 230px; padding: 12px 16px; border-radius: 18px 18px 18px 4px;
-  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  font-size: 14px; line-height: 1.4; box-shadow: 0 14px 40px -14px rgba(0, 0, 0, .6);
+  position: absolute; top: 0; right: 0; max-width: 240px; padding: 13px 18px; border-radius: 22px;
+  background: #fff; color: #1b2036; font-size: 14.5px; font-weight: 500; line-height: 1.4;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .55);
+  animation: bubble-in .5s .3s cubic-bezier(.2, 1.4, .4, 1) both;
 }
+/* la punta della nuvoletta, verso la testa di Nozzy */
+.bubble::after {
+  content: ""; position: absolute; left: 34px; bottom: -17px; width: 30px; height: 20px;
+  background: #fff; clip-path: polygon(0 0, 100% 0, 6% 100%);
+}
+@keyframes bubble-in { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
 
 /* screenshot */
 .shot { padding: 10px; border-radius: 22px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line);
@@ -153,7 +159,7 @@ footer a { color: var(--dim); }
 @keyframes nozzy-twinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.6); opacity: .5; } }
 @keyframes nozzy-flow { to { stroke-dashoffset: -13; } }
 @keyframes nozzy-tear { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .nozzy * { animation: none !important; } .btn, .socials a { transition: none; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .nozzy *, .bubble { animation: none !important; } .btn, .socials a { transition: none; } html { scroll-behavior: auto; } }
 
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; padding-top: 10px; gap: 10px; }
@@ -168,7 +174,8 @@ footer a { color: var(--dim); }
   .stage { min-height: 0; padding-top: 74px; margin-bottom: -16px; }
   .glow { width: 240px; height: 240px; top: 60px; }
   .big-nozzy { width: 180px; height: 180px; margin-top: 0; }
-  .bubble { top: 0; left: 0; right: 0; margin: 0 auto; max-width: 300px; text-align: center; border-radius: 18px; }
+  .bubble { top: 0; left: 0; right: 0; margin: 0 auto; max-width: 300px; text-align: center; }
+  .bubble::after { left: calc(50% - 15px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
   .grid { grid-template-columns: 1fr; }
   .moods { grid-template-columns: repeat(2, 1fr); }
   .mood .n { width: 110px; height: 110px; }
