@@ -35,9 +35,15 @@ repository, documenti come il README — vanno scritti **sia in italiano sia in
 inglese** (prima IT, poi EN, come già fa il README). I messaggi di commit
 restano in italiano.
 
+Eccezioni pensate per chi contribuisce da fuori: `CONTRIBUTING.md` ha l'inglese
+per primo e l'italiano sotto; i modelli di issue e di pull request sono in
+inglese; i contributi ai soli dati (`data/`) possono avere commit in inglese.
+
 ## Struttura
 
 - `index.html` — versione web
 - `app/` — app desktop Electron (Windows/macOS/Linux); `npm test` prima di ogni commit
 - `native/` — app nativa macOS (SwiftUI)
-- `.github/workflows/` — costruzione dell'installer Windows
+- `data/printers/` — stampanti predefinite, un JSON ciascuna, lette da entrambe le app
+- `scripts/validate-data.js` — controllo dei file in `data/` (in `npm test` e su ogni PR)
+- `.github/workflows/` — pacchetti Windows/macOS/Linux e controlli delle PR

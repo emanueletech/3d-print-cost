@@ -1,0 +1,32 @@
+name: New language
+description: Offer to translate the app into a new language, or fix an existing translation.
+title: "Language: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The app is available in Italian, English, Spanish and French. Strings still live in the code for now: open this issue and we'll agree on the easiest way for you to send the translation (for example a list of English strings to translate).
+
+        *Puoi scrivere anche in italiano.*
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: German (Deutsch)
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to do?
+      options:
+        - Translate the app into a new language
+        - Fix or improve an existing translation
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details (optional)
+      description: For a fix, the wrong text, where it appears in the app and what it should say.

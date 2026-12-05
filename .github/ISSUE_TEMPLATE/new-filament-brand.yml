@@ -1,0 +1,35 @@
+name: New filament brand
+description: Suggest a filament brand (or new types and colors) for the material presets.
+title: "New filament brand: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Material presets still live in the code for now, so an issue is the easiest way to send them: fill in what you know and the maintainer will add them.
+
+        *Puoi scrivere anche in italiano.*
+  - type: input
+    id: brand
+    attributes:
+      label: Brand
+      placeholder: Sunlu
+    validations:
+      required: true
+  - type: textarea
+    id: materials
+    attributes:
+      label: Types, colors and prices
+      description: One line per material. Type, color name, hex color if you know it, price per kg (with currency) and density if it's on the label or spec sheet.
+      placeholder: |
+        PLA+, Black, #1A1A1A, 18.99 €/kg, 1.24 g/cm³
+        PETG, White, #F5F5F5, 19.99 €/kg, 1.27 g/cm³
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where do these numbers come from?
+      description: Link to the shop or the manufacturer's spec sheet, and the date you checked the price.
+    validations:
+      required: true
