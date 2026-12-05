@@ -28,6 +28,7 @@
   "colors": "colores",
   "refills": "recargas 1 kg",
   "files": "archivos",
+  "fileOne": "archivo",
   "sFiles": "Los 3mf ya laminados (de cualquier laminador) se leen al instante. El laminado desde la app usa siempre Bambu Studio con el perfil H2C: la impresora elegida solo afecta a los costes.",
   "dropHere": "Arrastra .3mf aquí  ·  o haz clic para elegir",
   "noFiles": "Ningún archivo cargado.",

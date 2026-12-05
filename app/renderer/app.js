@@ -819,7 +819,7 @@
     const rows = colorRows();
     const c = costBreakdown();
     const sub = loaded.length
-      ? `${loaded.length} ${t('files')} · ${totalPlates()} ${t('kPlates').toLowerCase()} · ${esc(selectedPrinter().name)}`
+      ? `${loaded.length} ${t(loaded.length === 1 ? 'fileOne' : 'files')} · ${totalPlates()} ${t(totalPlates() === 1 ? 'plateOne' : 'plateMany')} · ${esc(selectedPrinter().name)}`
       : t('dropStart');
     const dash = loaded.length ? null : '—';
     const printDays = () => Math.ceil(totalSeconds() / 86400);

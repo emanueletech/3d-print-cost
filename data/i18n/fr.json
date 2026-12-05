@@ -28,6 +28,7 @@
   "colors": "couleurs",
   "refills": "recharges 1 kg",
   "files": "fichiers",
+  "fileOne": "fichier",
   "sFiles": "Les 3mf déjà découpés (de n'importe quel slicer) sont lus instantanément. La découpe depuis l'app utilise toujours Bambu Studio avec le profil H2C : l'imprimante choisie n'influe que sur les coûts.",
   "dropHere": "Déposez les .3mf ici  ·  ou cliquez pour choisir",
   "noFiles": "Aucun fichier chargé.",
