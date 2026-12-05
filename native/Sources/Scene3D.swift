@@ -16,8 +16,21 @@ struct MeshSceneView: NSViewRepresentable {
         return v
     }
 
+    // ricostruisce la scena solo se cambiano modello o soglia: così ogni altro
+    // aggiornamento dell'app non rimette a posto la camera che l'utente ha girato
+    final class Coordinator { var key: [Float] = [] }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func updateNSView(_ v: SCNView, context: Context) {
-        v.scene = buildScene()
+        let b = mesh.bounds
+        let first: SIMD3<Float> = mesh.verts.first ?? .zero
+        let key: [Float] = [Float(mesh.count), Float(supportThreshold), b.min.x, b.min.y, b.max.x, b.max.y, b.max.z,
+                            first.x, first.y, first.z]
+        if context.coordinator.key == key, v.scene != nil { return }
+        context.coordinator.key = key
+        let scene = buildScene()
+        v.scene = scene
+        v.pointOfView = scene.rootNode.childNode(withName: "camera", recursively: false)
     }
 
     func buildScene() -> SCNScene {
@@ -53,8 +66,14 @@ struct MeshSceneView: NSViewRepresentable {
         scene.rootNode.addChildNode(grid)
 
         // camera
-        let cam = SCNNode(); cam.camera = SCNCamera()
+        let cam = SCNNode(); cam.name = "camera"
         let d: Double = Double(Swift.max(sizeXY, h)) * 2.2 + 30
+        // la camera di SceneKit di default non vede oltre 100 unità (qui mm): con la camera
+        // a qualche centinaio di mm il modello spariva e la vista restava vuota
+        let lens = SCNCamera()
+        lens.zNear = 1
+        lens.zFar = d * 6
+        cam.camera = lens
         let camY: Double = Double(h) * 0.6 + d * 0.5
         cam.position = SCNVector3(d * 0.8, camY, d)
         cam.look(at: SCNVector3(0, Double(h) / 2, 0))

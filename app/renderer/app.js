@@ -43,6 +43,9 @@
   };
   const AMAZON_TAG = 'emanueleesp-21';
   const SETUP_MIN = 8; // minuti di riscaldamento/calibrazione risparmiati per avvio evitato
+  // un piatto accorpato non dovrebbe superare queste soglie (oltre, i pezzi difficilmente ci stanno)
+  const MERGE_MAX_H = 8;
+  const MERGE_MAX_G = 400;
 
   /* ---------- stato ---------- */
 
@@ -116,6 +119,7 @@
     persistTimer = setTimeout(() => api.saveStore(M.store), 250);
   }
 
+  /** avviso in basso; `mood` mette Nozzy accanto al testo (happy, sad...) */
   function toast(msg, spin = false) {
     const el = $('#toast');
     el.innerHTML = (spin ? '<span class="spin"></span>' : '') + esc(msg);
@@ -124,12 +128,48 @@
     if (!spin) toast.timer = setTimeout(() => (el.hidden = true), 4000);
   }
 
+  /* ---------- Nozzy in primo piano ----------
+   * Quando Nozzy fa qualcosa (lavora, festeggia, si rattrista) sale al centro
+   * della finestra e il resto dell'app si sfoca dietro di lui. */
+  const stage = { mood: null, hide: 0, delay: 0 };
+  function showStage(mood, title, sub = '', ms = 0) {
+    const el = $('#stage');
+    if (stage.mood !== mood) el.querySelector('.stage-nozzy').innerHTML = Nozzy.svg(mood);
+    stage.mood = mood;
+    el.querySelector('.stage-title').textContent = title;
+    el.querySelector('.stage-sub').textContent = sub;
+    el.className = `stage stage-${mood}`;
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add('on'));
+    clearTimeout(stage.hide);
+    if (ms) stage.hide = setTimeout(hideStage, ms);
+  }
+  function hideStage() {
+    const el = $('#stage');
+    clearTimeout(stage.hide);
+    stage.mood = null;
+    el.classList.remove('on');
+    setTimeout(() => { if (!stage.mood) el.hidden = true; }, 220);
+  }
+
+  /** lavoro in corso: Nozzy stampa in primo piano (dopo un attimo, così i caricamenti lampo non lampeggiano) */
   function setBusy(text) {
     M.busy = text;
-    const el = $('#busy');
-    el.hidden = !text;
-    if (text) el.innerHTML = `<span class="spin"></span>${esc(text)}`;
+    clearTimeout(stage.delay);
+    if (!text) {
+      if (stage.mood === 'work') hideStage();
+      return;
+    }
+    if (stage.mood === 'work') showStage('work', text);
+    else stage.delay = setTimeout(() => M.busy && showStage('work', M.busy), 250);
   }
+
+  /** errori: Nozzy è triste */
+  const oops = (msg) => showStage('sad', msg, t('nozzyTap'), 4500);
+  /** costo pronto: Nozzy festeggia */
+  const cheer = (what) => showStage('happy', fmt(t('nozzyCost'), eur(costBreakdown().total)), what, 2600);
+  /** schermata vuota con Nozzy */
+  const emptyNozzy = (text) => `<div class="empty"><div class="nozzy-empty">${Nozzy.svg('idle')}</div>${esc(text)}</div>`;
 
   /* ---------- modello di costo ---------- */
 
@@ -253,13 +293,17 @@
       const groups = {};
       for (const p of f.analysis.plates) {
         if (f.excluded.has(p.index)) continue;
-        if (p.seconds > 6 * 3600 && p.grams > 300) continue; // piatto già pieno
+        if (p.seconds > MERGE_MAX_H * 3600 * 0.75 || p.grams > MERGE_MAX_G * 0.75) continue; // piatto già pieno
         const key = Object.keys(p.colorGrams).sort().join('+') || 'x';
         (groups[key] = groups[key] || []).push(p);
       }
       for (const [key, plates] of Object.entries(groups)) {
         if (plates.length < 2) continue;
-        const target = Math.max(1, Math.ceil(plates.length / 3)); // ~3 piatti piccoli per piatto H2C
+        // ~3 piatti piccoli per piatto, ma senza superare tempo e grammi di un piatto pieno
+        const secs = plates.reduce((s, p) => s + p.seconds, 0);
+        const grams = plates.reduce((s, p) => s + p.grams, 0);
+        const target = Math.max(1, Math.ceil(plates.length / 3), Math.ceil(secs / (MERGE_MAX_H * 3600)), Math.ceil(grams / MERGE_MAX_G));
+        if (target >= plates.length) continue;
         out.push({
           file: f.name.replace(/\.3mf$/i, ''),
           colors: key === 'x' ? [] : key.split('+'),
@@ -284,7 +328,7 @@
       }
       const res = await api.analyze(p);
       if (res.error === 'not3mf') {
-        toast(fmt(t('errNot3mf'), name));
+        oops(fmt(t('errNot3mf'), name));
         continue;
       }
       const file = {
@@ -298,6 +342,7 @@
       };
       M.files.push(file);
       if (res.error === 'notSliced') toast(fmt(t('errNotSliced'), name));
+      else cheer(name);
       // un file nuovo porta dritti dove si lavora: File & Slicing
       setSection('files');
       // le anteprime dei piatti arrivano dopo, senza bloccare l'interfaccia
@@ -330,8 +375,8 @@
     const res = await api.slice(file.path, sel);
     M.busyBase = null;
     setBusy(null);
-    if (res.error === 'noBambu') return toast(t('bambuMissing'));
-    if (res.error) return toast(fmt(t('errSliceFail'), file.name));
+    if (res.error === 'noBambu') return oops(t('bambuMissing'));
+    if (res.error) return oops(fmt(t('errSliceFail'), file.name));
     if (incremental) {
       file.toSlice = new Set();
       const cur = file.analysis;
@@ -344,8 +389,8 @@
     } else {
       file.analysis = res;
     }
-    if (res.failed && res.failed.length) toast(fmt(t('platesFailed'), res.failed.join(', ')));
-    else toast(fmt(t('okSliced'), file.name));
+    if (res.failed && res.failed.length) oops(fmt(t('platesFailed'), res.failed.join(', ')));
+    else cheer(fmt(t('okSliced'), file.name));
     render();
   }
 
@@ -390,8 +435,8 @@
     const res = await api.slice(file.path, sel, target.name);
     M.busyBase = null;
     setBusy(null);
-    if (res.error === 'noBambu') return toast(t('bambuMissing'));
-    if (res.error || !res.plates || !res.plates.length) return toast(fmt(t('cmpFail'), target.name));
+    if (res.error === 'noBambu') return oops(t('bambuMissing'));
+    if (res.error || !res.plates || !res.plates.length) return oops(fmt(t('cmpFail'), target.name));
     showCompareResult(file, target, res);
   }
 
@@ -525,7 +570,7 @@
       <button class="btn small" data-act="histExport" ${H.length ? '' : 'disabled'}>⇩ ${esc(t('histExport'))}</button>
     </div>`;
     if (!H.length)
-      return `<div class="sub">${esc(t('sHistory'))}</div>${toolbar}${card(`<div class="empty">${esc(t('histEmpty'))}</div>`)}`;
+      return `<div class="sub">${esc(t('sHistory'))}</div>${toolbar}${card(emptyNozzy(t('histEmpty')))}`;
 
     // totali per mese (chiave AAAA-MM, dal più recente)
     const months = new Map();
@@ -677,7 +722,7 @@
 
     const preview = loadedFiles().length
       ? `<div id="qprev"><style>${QP_CSS}</style>${quoteInner()}</div>`
-      : card(`<div class="empty">${esc(t('qEmpty'))}</div>`);
+      : card(emptyNozzy(t('qEmpty')));
 
     return `<div class="sub">${esc(t('sQuote'))}</div>
       <div class="grid2 gap quotegrid">${form}${preview}</div>`;
@@ -745,7 +790,8 @@
         d: loaded.length ? t('nFiles') : '', goto: loaded.length ? 'files' : null }),
     ].join('');
 
-    if (!loaded.length) return `<div class="sub">${esc(sub)}</div><div class="grid3">${cards}</div>`;
+    if (!loaded.length)
+      return `<button class="nozzy-hero" data-act="pick3mf"><span class="nozzy-box">${Nozzy.svg('wave')}</span><span><b>${esc(t('nozzyHello'))}</b><small>${esc(t('dropHere'))}</small></span></button><div class="grid3">${cards}</div>`;
 
     const total = totalGrams() || 1;
     let acc = 0;
@@ -826,7 +872,7 @@
 
     const cards = M.files.length
       ? M.files.map(fileCard).join('')
-      : card(`<div class="empty">${esc(t('noFiles'))}</div>`);
+      : card(emptyNozzy(t('noFiles')));
 
     // testo e comandi seguono la stampante selezionata (v1.2)
     const spec = selectedPrinter().slicing;
@@ -985,11 +1031,11 @@
             (a) => `<div class="merge">
           <span class="chip">${a.colors.map((k) => `<i class="sw" style="background:${esc(k.split('|')[0])}"></i>`).join('')}${esc(a.file)}</span>
           <span class="chip">${esc(t('thPlates'))} ${a.from.join(', ')}</span><span class="arrow">→</span>
-          <span class="chip green">${a.to} H2C</span><span class="gain">−${a.saved} min</span></div>`
+          <span class="chip green">${a.to} ${esc(t(a.to === 1 ? 'plateOne' : 'plateMany'))}</span><span class="gain">−${a.saved} min</span></div>`
           )
           .join('') +
         `<div class="hint">💡 ${esc(t('rule'))} <b>${(advice.reduce((s, a) => s + a.saved, 0) / 60).toFixed(1)} ${esc(t('hours'))}</b></div>`
-      : `<div class="empty">${esc(t('noPlates'))}</div>`;
+      : emptyNozzy(t(loadedFiles().length ? 'noMerge' : 'noPlates'));
     return `<div class="sub">${esc(t('sPlates'))}</div>${card(body, 'pad0 merges')}`;
   }
 
@@ -1092,9 +1138,14 @@
       <div class="note">${M.bambu ? `✓ ${esc(t('bambuOk'))}<div class="path">${esc(M.bambu)}</div>` : `⚠️ ${esc(t('bambuMissing'))}`}</div>
       <button class="btn small" data-act="locateBambu">${esc(t('locateBambu'))}</button>`);
 
+    // lingua: sta qui nelle impostazioni, non in bella vista nella barra laterale
+    const langs = LANGS.map((l) => `<button class="lang${M.lang === l.id ? ' on' : ''}" data-lang="${l.id}">${l.flag} ${esc(l.label)}</button>`).join('');
+
     return `<div class="sub">${esc(t('sSetup'))}</div>
     <div class="grid2 gap">
       ${card(`
+        <div class="field"><span>${esc(t('fLang'))}</span><div class="langs">${langs}</div></div>
+        <hr>
         <label class="field"><span>${esc(t('fPrinter'))}</span><select data-act="selPrinter">${printers}</select></label>
         <label class="field"><span>${esc(t('fKwh'))}</span><input type="number" step="0.001" data-store="kwh" data-num="1" value="${esc(s.kwh)}"></label>
         <label class="field"><span>${esc(t('fFailure'))}</span>
@@ -1118,7 +1169,7 @@
       <div class="toolbar"><button class="btn primary" data-act="pickModel">⬇︎ ${esc(t('loadModel'))}</button>
       ${M.meshName ? `<span class="note">${esc(M.meshName)}</span>` : ''}</div>`;
 
-    if (!M.mesh) return `${head}${card(`<div class="empty">${esc(t('noModel'))}</div>`)}`;
+    if (!M.mesh) return `${head}${card(emptyNozzy(t('noModel')))}`;
 
     const poses = M.poses
       .map(
@@ -1157,7 +1208,7 @@
     const followed = !!M.store.followClicked;
     const dis = followed ? '' : 'disabled';
     gate.innerHTML = `<div class="gatebox">
-      <div class="lock">🔓</div>
+      <div class="nozzy-gate">${Nozzy.svg('wave')}</div>
       <h1>${esc(t('gateTitle'))}</h1>
       <p>${esc(t('gateBody'))}</p>
       <div class="socials">
@@ -1189,7 +1240,6 @@
 
     $('#sidebar').innerHTML = `
       <div class="brand">${esc(t('brand'))}</div>
-      <div class="langs">${LANGS.map((l) => `<button class="lang${M.lang === l.id ? ' on' : ''}" data-lang="${l.id}" title="${esc(l.label)}">${l.flag}</button>`).join('')}</div>
       ${group(t('grpProject'), SECTIONS.filter((s) => s.group === 'project'))}
       ${group(t('grpSettings'), SECTIONS.filter((s) => s.group === 'settings'))}
       <div class="spacer"></div>
@@ -1278,12 +1328,12 @@
     setBusy(fmt(t('loadingMesh'), path.split(/[\\/]/).pop()));
     const res = await api.readMesh(path);
     setBusy(null);
-    if (res.error === 'noBambu') return toast(t('bambuMissing'));
-    if (res.error === 'stepFail') return toast(t('errStep'));
-    if (res.error) return toast(t('errMesh'));
+    if (res.error === 'noBambu') return oops(t('bambuMissing'));
+    if (res.error === 'stepFail') return oops(t('errStep'));
+    if (res.error) return oops(t('errMesh'));
 
     const verts = window.MeshLib.parse(res.buffer, res.ext);
-    if (!verts) return toast(t('errMesh'));
+    if (!verts) return oops(t('errMesh'));
     M.baseMesh = verts;
     M.meshName = res.name;
     M.mesh = window.MeshLib.place(verts, null);
@@ -1298,8 +1348,8 @@
     const stl = window.MeshLib.exportSTL(M.mesh);
     const res = await api.sliceSTL(M.meshName.replace(/\.[^.]+$/, ''), stl);
     setBusy(null);
-    if (res.error === 'noBambu') return toast(t('bambuMissing'));
-    if (res.error) return toast(fmt(t('errSliceFail'), M.meshName));
+    if (res.error === 'noBambu') return oops(t('bambuMissing'));
+    if (res.error) return oops(fmt(t('errSliceFail'), M.meshName));
     M.files.push({
       id: ++seq,
       name: M.meshName,
@@ -1721,8 +1771,14 @@
       if (e.key === 'Enter' && e.target.id === 'unlockCode') submitCode();
     });
 
+    /* Nozzy in primo piano: un clic lo rimanda via (tranne mentre lavora) */
+    $('#stage').addEventListener('click', () => {
+      if (stage.mood && stage.mood !== 'work') hideStage();
+    });
+
     /* trascinamento dei file sulla finestra */
     const dropzone = $('#drag');
+    dropzone.innerHTML = `<div class="nozzy-drag">${Nozzy.svg('excited')}</div>`;
     const over = (on) => dropzone.classList.toggle('on', on);
     document.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -1739,7 +1795,7 @@
       addPaths(paths);
       if (models.length && !paths.some((p) => /\.3mf$/i.test(p))) loadModel(models[0]);
       // niente di leggibile (es. G-code puro): avvisa invece di restare muti
-      else if (paths.length && !models.length && !paths.some((p) => /\.3mf$/i.test(p))) toast(t('errGcode'));
+      else if (paths.length && !models.length && !paths.some((p) => /\.3mf$/i.test(p))) oops(t('errGcode'));
     });
 
     /* eventi dal processo principale */

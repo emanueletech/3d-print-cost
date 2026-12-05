@@ -65,10 +65,11 @@ aside {
   overflow-y: auto;
 }
 .brand { font-family: var(--serif); font-size: 21px; font-weight: 600; padding: 0 6px 8px; }
-.langs { display: flex; gap: 6px; padding: 0 6px 14px; }
+.brand { margin-bottom: 8px; }
+.langs { display: flex; flex-wrap: wrap; gap: 6px; }
 .lang {
-  width: 32px; height: 27px; border-radius: 8px; border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .07); font-size: 15px; cursor: pointer; line-height: 1;
+  height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .07); color: inherit; font-size: 13px; cursor: pointer; line-height: 1;
 }
 .lang.on { background: rgba(74, 163, 255, .85); border-color: transparent; }
 
@@ -372,15 +373,14 @@ option { background: #18203a; }
 }
 .dragoverlay.on { opacity: 1; }
 
-.busy, .toast {
+.toast {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
   display: flex; align-items: center; gap: 10px;
   padding: 11px 20px; border-radius: 30px; font-size: 13px;
   background: rgba(20, 26, 42, .92); border: 1px solid var(--line);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .45); backdrop-filter: blur(20px);
 }
-.busy { bottom: 26px; }
-.toast { bottom: 76px; }
+.toast { bottom: 26px; }
 .spin {
   width: 13px; height: 13px; border-radius: 50%; flex: none;
   border: 2px solid rgba(255, 255, 255, .25); border-top-color: #fff;
@@ -550,3 +550,67 @@ input, textarea { user-select: text; }
   color: rgba(238, 242, 251, 0.65); font-size: 11px; font-weight: 600;
 }
 .hintrow .lnk:hover { color: #4aa3ff; }
+
+/* ---------- Nozzy, la mascotte (disegno in nozzy.js) ---------- */
+
+.nozzy { display: block; width: 100%; height: 100%; overflow: visible; }
+.nozzy .nozzy-body { animation: nozzy-bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
+.nozzy .eyes { animation: nozzy-blink 4.5s infinite; transform-origin: 50% 50%; transform-box: fill-box; }
+.nozzy-wave .nozzy-body { animation: nozzy-wave 1.6s ease-in-out infinite; }
+.nozzy-excited .nozzy-body { animation: nozzy-hop .7s ease-in-out infinite; }
+.nozzy-happy .nozzy-body { animation: nozzy-hop 1.1s ease-in-out infinite; }
+.nozzy-happy .spark, .nozzy-excited .spark { animation: nozzy-twinkle 1.2s ease-in-out infinite; transform-origin: 50% 50%; transform-box: fill-box; }
+.nozzy-work .nozzy-body { animation: nozzy-shake .35s ease-in-out infinite; }
+.nozzy-work .fil { stroke-dasharray: 7 6; animation: nozzy-flow .5s linear infinite; }
+.nozzy-sad .nozzy-body { animation: nozzy-sigh 4s ease-in-out infinite; }
+.nozzy-sad .tear { animation: nozzy-tear 2.2s ease-in infinite; }
+@keyframes nozzy-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes nozzy-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 40% { transform: translateY(-10px) scale(.98, 1.02); } 80% { transform: translateY(0) scale(1.03, .97); } }
+@keyframes nozzy-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.5px); } }
+@keyframes nozzy-sigh { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes nozzy-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes nozzy-wave { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes nozzy-twinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.6); opacity: .5; } }
+@keyframes nozzy-flow { to { stroke-dashoffset: -13; } }
+@keyframes nozzy-tear { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nozzy * { animation: none !important; } }
+
+.empty .nozzy-empty { width: 96px; height: 96px; margin: 0 auto 10px; }
+.nozzy-hero {
+  width: 100%; text-align: left; cursor: pointer; font: inherit;
+  display: flex; align-items: center; gap: 18px; margin: 4px 0 18px; padding: 16px 22px;
+  border-radius: 18px; background: rgba(255, 255, 255, .05); border: 1px dashed rgba(255, 255, 255, .16);
+  font-size: 15px; color: var(--txt);
+}
+.nozzy-hero .nozzy-box { width: 92px; height: 92px; flex: none; }
+.nozzy-hero small { display: block; color: var(--dim); font-size: 12.5px; margin-top: 4px; }
+.nozzy-gate { width: 110px; height: 110px; margin-bottom: -6px; }
+.dragoverlay.on { background: rgba(10, 14, 30, .55); backdrop-filter: blur(14px) saturate(1.2); }
+.dragoverlay .nozzy-drag { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; transform: translate(-50%, -50%); }
+/* Nozzy in primo piano: l'app si sfoca dietro di lui */
+.stage {
+  position: fixed; inset: 0; z-index: 45;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(10, 14, 30, .55); backdrop-filter: blur(14px) saturate(1.2);
+  opacity: 0; transition: opacity .2s ease;
+}
+.stage.on { opacity: 1; }
+.stage:not(.stage-work) { cursor: pointer; }
+.stage-nozzy { width: 210px; height: 210px; transform: scale(.7); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.stage.on .stage-nozzy { transform: scale(1); }
+.stage-card {
+  max-width: 520px; padding: 14px 26px; border-radius: 20px; text-align: center;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+  transform: translateY(10px); transition: transform .3s ease;
+}
+.stage.on .stage-card { transform: none; }
+.stage-title { font-size: 19px; font-weight: 650; color: #fff; }
+.stage-sub { margin-top: 4px; font-size: 13px; color: rgba(255, 255, 255, .65); }
+.stage-sub:empty { display: none; }
+.stage-happy .stage-card { border-color: rgba(98, 214, 140, .5); }
+.stage-sad .stage-card { border-color: rgba(255, 160, 90, .5); }
+@media (prefers-reduced-motion: reduce) {
+  .stage, .stage-nozzy, .stage-card { transition: none; }
+}
+.sub .nozzy-sub { display: inline-block; width: 30px; height: 30px; vertical-align: middle; margin: -8px 4px -6px 0; }
