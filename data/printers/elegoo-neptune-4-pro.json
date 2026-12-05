@@ -1,0 +1,12 @@
+{
+  "name": "Elegoo Neptune 4 Pro",
+  "watts": 95,
+  "wearPerHour": 0.04,
+  "setupCost": 0.15,
+  "slicing": {
+    "engine": "elegoo",
+    "vendor": "Elegoo",
+    "machine": "Elegoo Neptune 4 Pro"
+  },
+  "source": "Estimated average power while printing PLA, carried over from the built-in defaults of app v1.3.0. How it was measured is not documented yet: a smart-plug reading or a link to the manufacturer's specs would make it better."
+}

@@ -68,27 +68,69 @@ function defaultMaterials() {
   ];
 }
 
-// usura oraria stimata = prezzo macchina / vita utile in ore.
-// slicing = come si slica per questa stampante (v1.2): motore della famiglia Orca,
-// cartella vendor nell'albero profili e nome base del profilo macchina.
+/*
+ * Stampanti predefinite: vivono fuori dal codice, un file JSON per stampante in
+ * data/printers/ (vedi CONTRIBUTING.md), lo stesso formato letto dall'app macOS.
+ *   watts       = potenza media in stampa
+ *   wearPerHour = usura oraria stimata = prezzo macchina / vita utile in ore
+ *   slicing     = come si slica per questa stampante (v1.2): motore della famiglia
+ *                 Orca, cartella vendor nell'albero profili e nome base del profilo
+ *   source      = da dove vengono i watt: resta nei dati, non entra nello store
+ * Ordine: prima i file elencati in data/printer-order.json, poi gli altri per nome
+ * di file; in fondo la voce generica "Altra", che non è una stampante vera e resta qui.
+ */
+const GENERIC_PRINTER = { name: 'Altra', watts: 120, wearPerHour: 0.08, setupCost: 0.15, slicing: null };
+
+/** cartella data/: fra le risorse nell'app impacchettata, alla radice del repository in sviluppo */
+function dataDir() {
+  const candidates = [
+    process.resourcesPath && path.join(process.resourcesPath, 'data'),
+    path.join(__dirname, '..', '..', 'data'),
+  ].filter(Boolean);
+  return candidates.find((d) => fs.existsSync(path.join(d, 'printers'))) || null;
+}
+
+function loadPrinterData(dir = dataDir()) {
+  if (!dir) return [];
+  let order = [];
+  try {
+    order = JSON.parse(fs.readFileSync(path.join(dir, 'printer-order.json'), 'utf8'));
+    if (!Array.isArray(order)) order = [];
+  } catch {
+    order = []; // file d'ordine assente o rotto: si va per nome di file
+  }
+  const rank = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const ids = fs
+    .readdirSync(path.join(dir, 'printers'))
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => f.slice(0, -'.json'.length))
+    .sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  const out = [];
+  for (const id of ids) {
+    try {
+      const d = JSON.parse(fs.readFileSync(path.join(dir, 'printers', `${id}.json`), 'utf8'));
+      // un file malformato non blocca l'avvio: lo segnala scripts/validate-data.js
+      if (typeof d.name !== 'string' || typeof d.watts !== 'number') continue;
+      out.push({
+        name: d.name,
+        watts: d.watts,
+        wearPerHour: d.wearPerHour,
+        setupCost: d.setupCost,
+        slicing: d.slicing || null,
+      });
+    } catch {
+      /* file illeggibile: saltato */
+    }
+  }
+  return out;
+}
+
+let printerData = null;
+
 function defaultPrinters() {
-  const p = (name, watts, wearPerHour, setupCost = 0.15, slicing = null) =>
-    ({ name, watts, wearPerHour, setupCost, slicing });
-  const bbl = (machine, code) => ({ engine: 'bambu', vendor: 'BBL', machine, code });
-  return [
-    p('Bambu Lab H2C', 180, 0.12, 0.15, bbl('Bambu Lab H2C', 'H2C')),
-    p('Bambu Lab H2D', 180, 0.14, 0.15, bbl('Bambu Lab H2D', 'H2D')),
-    p('Bambu Lab H2D Pro', 200, 0.16, 0.15, bbl('Bambu Lab H2D Pro', 'H2DP')),
-    p('Bambu Lab H2S', 160, 0.11, 0.15, bbl('Bambu Lab H2S', 'H2S')),
-    p('Bambu Lab X1C', 110, 0.1, 0.15, bbl('Bambu Lab X1 Carbon', 'X1C')),
-    p('Bambu Lab P1S', 105, 0.06, 0.15, bbl('Bambu Lab P1S', 'P1S')),
-    p('Bambu Lab A1', 80, 0.04, 0.15, bbl('Bambu Lab A1', 'A1')),
-    // tool-changer multicolore; media PLA ~150 W (picco 1150 W)
-    p('Snapmaker U1', 150, 0.1, 0.15, { engine: 'snapmaker', vendor: 'Snapmaker', machine: 'Snapmaker U1' }),
-    p('Elegoo Centauri Carbon', 110, 0.06, 0.15, { engine: 'elegoo', vendor: 'Elegoo', machine: 'Elegoo Centauri Carbon' }),
-    p('Elegoo Neptune 4 Pro', 95, 0.04, 0.15, { engine: 'elegoo', vendor: 'Elegoo', machine: 'Elegoo Neptune 4 Pro' }),
-    p('Altra', 120, 0.08),
-  ];
+  if (!printerData) printerData = loadPrinterData();
+  // copie nuove a ogni chiamata: chi le riceve le modifica e le salva nello store
+  return [...printerData, GENERIC_PRINTER].map((p) => JSON.parse(JSON.stringify(p)));
 }
 
 /* ---------- preset materiali per marca ---------- */
@@ -229,6 +271,7 @@ module.exports = {
   amazonSearch,
   defaultMaterials,
   defaultPrinters,
+  loadPrinterData,
   presets,
   presetBrandOrder,
   init,

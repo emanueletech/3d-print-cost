@@ -310,28 +310,49 @@ enum Store {
         presets().filter { $0.brand == brand && $0.type == type }
     }
 
-    // Stampanti di default: Bambu con potenza media, usura oraria e setup indicativi.
-    static func defaultPrinters() -> [PrinterProfile] {
-        func p(_ n: String, _ w: Double, _ wear: Double, _ setup: Double = 0.15, _ spec: SlicingSpec? = nil) -> PrinterProfile {
-            PrinterProfile(name: n, watts: w, wearPerHour: wear, setupCost: setup, slicing: spec)
+    // Stampanti di default: vivono fuori dal codice, un file JSON per stampante in
+    // data/printers/ (vedi CONTRIBUTING.md), lo stesso formato letto dall'app Electron.
+    // build.sh li copia in Contents/Resources/data/. Usura oraria stimata =
+    // prezzo macchina / vita utile in ore; "source" dice da dove vengono i watt
+    // e resta nei dati, non entra nello store.
+    // Ordine: prima i file elencati in data/printer-order.json, poi gli altri per
+    // nome di file; in fondo la voce generica "Altra", che non è una stampante vera.
+    private struct PrinterFile: Decodable {
+        var name: String
+        var watts: Double
+        var wearPerHour: Double
+        var setupCost: Double
+        var slicing: SlicingSpec?
+    }
+
+    /// cartella data/: nelle risorse del bundle, oppure accanto all'eseguibile lanciato da native/
+    private static var dataDir: URL? {
+        guard let res = Bundle.main.resourceURL else { return nil }
+        let fm = FileManager.default
+        return [res.appendingPathComponent("data"), res.appendingPathComponent("../data").standardizedFileURL]
+            .first { fm.fileExists(atPath: $0.appendingPathComponent("printers").path) }
+    }
+
+    /// letti una volta sola; un file malformato viene saltato (lo segnala scripts/validate-data.js)
+    private static let printerFiles: [PrinterFile] = {
+        guard let dir = dataDir else { return [] }
+        let order = (try? JSONDecoder().decode([String].self,
+                        from: Data(contentsOf: dir.appendingPathComponent("printer-order.json")))) ?? []
+        func rank(_ id: String) -> Int { order.firstIndex(of: id) ?? order.count }
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("printers").path)) ?? []
+        let ids = files.filter { $0.hasSuffix(".json") }
+            .map { String($0.dropLast(".json".count)) }
+            .sorted { rank($0) != rank($1) ? rank($0) < rank($1) : $0 < $1 }
+        return ids.compactMap { id in
+            let url = dir.appendingPathComponent("printers").appendingPathComponent("\(id).json")
+            return (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(PrinterFile.self, from: $0) }
         }
-        func bbl(_ machine: String, _ code: String) -> SlicingSpec { SlicingSpec(engine: "bambu", vendor: "BBL", machine: machine, code: code) }
-        // usura oraria stimata = prezzo macchina / vita utile in ore
-        return [
-            p("Bambu Lab H2C", 180, 0.12, 0.15, bbl("Bambu Lab H2C", "H2C")),
-            p("Bambu Lab H2D", 180, 0.14, 0.15, bbl("Bambu Lab H2D", "H2D")),
-            p("Bambu Lab H2D Pro", 200, 0.16, 0.15, bbl("Bambu Lab H2D Pro", "H2DP")),
-            p("Bambu Lab H2S", 160, 0.11, 0.15, bbl("Bambu Lab H2S", "H2S")),
-            p("Bambu Lab X1C", 110, 0.10, 0.15, bbl("Bambu Lab X1 Carbon", "X1C")),
-            p("Bambu Lab P1S", 105, 0.06, 0.15, bbl("Bambu Lab P1S", "P1S")),
-            p("Bambu Lab A1", 80, 0.04, 0.15, bbl("Bambu Lab A1", "A1")),
-            p("Snapmaker U1", 150, 0.10, 0.15,   // tool-changer multicolore; media PLA ~150 W (picco 1150 W)
-              SlicingSpec(engine: "snapmaker", vendor: "Snapmaker", machine: "Snapmaker U1")),
-            p("Elegoo Centauri Carbon", 110, 0.06, 0.15,
-              SlicingSpec(engine: "elegoo", vendor: "Elegoo", machine: "Elegoo Centauri Carbon")),
-            p("Elegoo Neptune 4 Pro", 95, 0.04, 0.15,
-              SlicingSpec(engine: "elegoo", vendor: "Elegoo", machine: "Elegoo Neptune 4 Pro")),
-            p("Altra", 120, 0.08),
-        ]
+    }()
+
+    static func defaultPrinters() -> [PrinterProfile] {
+        // profili nuovi (id nuovi) a ogni chiamata, come prima
+        printerFiles.map {
+            PrinterProfile(name: $0.name, watts: $0.watts, wearPerHour: $0.wearPerHour, setupCost: $0.setupCost, slicing: $0.slicing)
+        } + [PrinterProfile(name: "Altra", watts: 120, wearPerHour: 0.08, setupCost: 0.15)]
     }
 }

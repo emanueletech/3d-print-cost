@@ -1,0 +1,12 @@
+{
+  "name": "Snapmaker U1",
+  "watts": 150,
+  "wearPerHour": 0.1,
+  "setupCost": 0.15,
+  "slicing": {
+    "engine": "snapmaker",
+    "vendor": "Snapmaker",
+    "machine": "Snapmaker U1"
+  },
+  "source": "Estimated average power while printing PLA (~150 W; peak 1150 W), carried over from the built-in defaults of app v1.3.0. How it was measured is not documented yet: a smart-plug reading or a link to the manufacturer's specs would make it better."
+}

@@ -17,9 +17,12 @@ EXE="CostoStampa3D"     # nome interno dell'eseguibile (deve combaciare con CFBu
 # dentro cartelle sincronizzate (Desktop/Documenti) la firma fallisce a caso
 # con "resource fork, Finder information, or similar detritus not allowed"
 TMPAPP="$(mktemp -d)/$APP"
-mkdir -p "$TMPAPP/Contents/MacOS" "$TMPAPP/Contents/Resources/profiles"
+mkdir -p "$TMPAPP/Contents/MacOS" "$TMPAPP/Contents/Resources/profiles" "$TMPAPP/Contents/Resources/data/printers"
 cp CostoStampa "$TMPAPP/Contents/MacOS/$EXE"
 cp ../app/resources/profiles/*.json "$TMPAPP/Contents/Resources/profiles/"
+# stampanti predefinite (un JSON per stampante), lette da Store.defaultPrinters()
+cp ../data/printers/*.json "$TMPAPP/Contents/Resources/data/printers/"
+cp ../data/printer-order.json "$TMPAPP/Contents/Resources/data/"
 cp ../app/resources/remap.py "$TMPAPP/Contents/Resources/"
 python3 - "$TMPAPP" <<'PY'
 import re, sys

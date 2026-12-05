@@ -280,6 +280,83 @@ check('preventivo: default sensati e campi nuovi reintegrati', () => {
   assert.strictEqual(back.detail, true);
 });
 
+/* ---------- dati delle stampanti (data/printers) ---------- */
+
+console.log('dati');
+const { validate } = require('../../scripts/validate-data');
+const dataRoot = path.join(__dirname, '..', '..', 'data');
+
+/** cartella data/ di prova: { 'printers/x.json': oggetto o testo, 'printer-order.json': [...] } */
+function fakeData(files) {
+  const dir = fs.mkdtempSync(path.join(tmp, 'data-'));
+  fs.mkdirSync(path.join(dir, 'printers'));
+  for (const [rel, body] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, rel), typeof body === 'string' ? body : JSON.stringify(body));
+  }
+  return dir;
+}
+const okPrinter = (name, extra = {}) => ({ name, watts: 100, wearPerHour: 0.05, setupCost: 0.15, source: 'smart plug', ...extra });
+
+check('i file in data/ del repository passano il controllo', () => {
+  assert.deepStrictEqual(validate(dataRoot), []);
+});
+check('le predefinite vengono da data/printers, nell\'ordine del file d\'ordine, con "Altra" in fondo', () => {
+  const order = JSON.parse(fs.readFileSync(path.join(dataRoot, 'printer-order.json'), 'utf8'));
+  const list = store.defaultPrinters();
+  const files = fs.readdirSync(path.join(dataRoot, 'printers'));
+  assert.strictEqual(list.length, files.length + 1);
+  const first = order.map((id) => JSON.parse(fs.readFileSync(path.join(dataRoot, 'printers', `${id}.json`), 'utf8')).name);
+  assert.deepStrictEqual(list.slice(0, first.length).map((p) => p.name), first);
+  assert.strictEqual(list[list.length - 1].name, 'Altra');
+  assert.ok(list.every((p) => !('source' in p)), 'la fonte resta nei dati, non entra nello store');
+  // copie indipendenti: modificarne una non tocca la chiamata successiva
+  list[0].watts = 1;
+  assert.notStrictEqual(store.defaultPrinters()[0].watts, 1);
+});
+check('una stampante non elencata nel file d\'ordine va dopo le elencate, per nome di file', () => {
+  const dir = fakeData({
+    'printers/zeta.json': okPrinter('Zeta'),
+    'printers/alfa.json': okPrinter('Alfa'),
+    'printers/beta.json': okPrinter('Beta', { slicing: { engine: 'bambu', vendor: 'BBL', machine: 'Beta', code: 'B' } }),
+    'printer-order.json': ['zeta'],
+  });
+  const list = store.loadPrinterData(dir);
+  assert.deepStrictEqual(list.map((p) => p.name), ['Zeta', 'Alfa', 'Beta']);
+  assert.strictEqual(list[1].slicing, null);
+  assert.strictEqual(list[2].slicing.code, 'B');
+});
+check('controllo dati: segnala campi, tipi, watt, fonte, nomi doppi e nomi di file', () => {
+  const dir = fakeData({
+    'printers/Bad_Name.json': okPrinter('Uno'),
+    'printers/due.json': okPrinter('uno'),
+    'printers/tre.json': { name: 'Tre', watts: '110', wearPerHour: 0.1, setupCost: 0.15, source: ' ' },
+    'printers/quattro.json': okPrinter('Quattro', { watts: 5000, colour: 'red' }),
+    'printers/cinque.json': { name: 'Cinque', watts: 100 },
+    'printers/sei.json': '{ "name": "Sei", }',
+    'printers/sette.json': okPrinter('Altra'),
+    'printers/otto.json': okPrinter('Otto', { slicing: { engine: 'cura', vendor: 'X', machine: 'Y' } }),
+    'printers/note.txt': 'ciao',
+    'printer-order.json': ['due', 'manca', 'due'],
+  });
+  const msgs = validate(dir).map((p) => `${p.file}: ${p.message}`).join('\n');
+  for (const expected of [
+    /Bad_Name\.json: file name must be lower-case/,
+    /due\.json: "name" "uno" is already used/,
+    /tre\.json: "watts" must be a number/,
+    /tre\.json: "source" must say/,
+    /quattro\.json: "watts" is 5000/,
+    /quattro\.json: unknown field "colour"/,
+    /cinque\.json: missing field "wearPerHour"/,
+    /cinque\.json: missing field "source"/,
+    /sei\.json: is not valid JSON/,
+    /sette\.json: "name" cannot be "Altra"/,
+    /otto\.json: slicing: "engine" must be one of/,
+    /note\.txt: only \.json files/,
+    /printer-order\.json: "due" is listed twice/,
+    /printer-order\.json: "manca" is listed but/,
+  ]) assert.match(msgs, expected);
+});
+
 /* ---------- mesh & pose ---------- */
 
 console.log('mesh');

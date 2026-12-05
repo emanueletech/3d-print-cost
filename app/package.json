@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/run.js",
+    "test": "node ../scripts/validate-data.js && node test/run.js",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
@@ -42,6 +42,14 @@
       {
         "from": "resources",
         "to": "resources"
+      },
+      {
+        "from": "../data",
+        "to": "data",
+        "filter": [
+          "printer-order.json",
+          "printers/*.json"
+        ]
       }
     ],
     "protocols": [
