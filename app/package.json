@@ -47,8 +47,10 @@
         "from": "../data",
         "to": "data",
         "filter": [
-          "printer-order.json",
-          "printers/*.json"
+          "*.json",
+          "printers/*.json",
+          "filaments/*.json",
+          "i18n/*.json"
         ]
       }
     ],

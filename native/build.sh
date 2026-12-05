@@ -17,12 +17,17 @@ EXE="CostoStampa3D"     # nome interno dell'eseguibile (deve combaciare con CFBu
 # dentro cartelle sincronizzate (Desktop/Documenti) la firma fallisce a caso
 # con "resource fork, Finder information, or similar detritus not allowed"
 TMPAPP="$(mktemp -d)/$APP"
-mkdir -p "$TMPAPP/Contents/MacOS" "$TMPAPP/Contents/Resources/profiles" "$TMPAPP/Contents/Resources/data/printers"
+mkdir -p "$TMPAPP/Contents/MacOS" "$TMPAPP/Contents/Resources/profiles"
 cp CostoStampa "$TMPAPP/Contents/MacOS/$EXE"
 cp ../app/resources/profiles/*.json "$TMPAPP/Contents/Resources/profiles/"
-# stampanti predefinite (un JSON per stampante), lette da Store.defaultPrinters()
-cp ../data/printers/*.json "$TMPAPP/Contents/Resources/data/printers/"
-cp ../data/printer-order.json "$TMPAPP/Contents/Resources/data/"
+# dati modificabili senza toccare il codice (stampanti, filamenti, lingue): letti da
+# Store.swift e Loc in App.swift; solo i .json, niente altro di data/
+mkdir -p "$TMPAPP/Contents/Resources/data"
+cp ../data/*.json "$TMPAPP/Contents/Resources/data/"
+for d in printers filaments i18n; do
+  mkdir -p "$TMPAPP/Contents/Resources/data/$d"
+  cp ../data/$d/*.json "$TMPAPP/Contents/Resources/data/$d/"
+done
 cp ../app/resources/remap.py "$TMPAPP/Contents/Resources/"
 python3 - "$TMPAPP" <<'PY'
 import re, sys

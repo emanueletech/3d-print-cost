@@ -249,9 +249,11 @@ check('store.json corrotto → si riparte dai default', () => {
   fs.writeFileSync(path.join(tmp, 'store.json'), '{rotto');
   assert.strictEqual(store.load().kwh, 0.209);
 });
-check('i preset materiali coprono tutte le marche', () => {
-  const brands = new Set(store.presets().map((p) => p.brand));
-  assert.deepStrictEqual([...brands].sort(), ['Bambu Lab', 'Generico', 'eSun']);
+check('i preset materiali coprono tutte le marche di data/filaments, "Generico" in fondo', () => {
+  const files = fs.readdirSync(path.join(__dirname, '..', '..', 'data', 'filaments'));
+  const brands = store.presetBrands();
+  assert.strictEqual(brands.length, files.length);
+  assert.strictEqual(brands[brands.length - 1], 'Generico');
 });
 check('registro costi: nasce vuoto e sopravvive a uno store vecchio', () => {
   assert.deepStrictEqual(store.emptyState().history, []);
@@ -355,6 +357,77 @@ check('controllo dati: segnala campi, tipi, watt, fonte, nomi doppi e nomi di fi
     /printer-order\.json: "due" is listed twice/,
     /printer-order\.json: "manca" is listed but/,
   ]) assert.match(msgs, expected);
+});
+
+const mat1 = (type, colorName, extra = {}) => ({ type, colorName, hex: '#112233', costPerKg: 20, density: 1.24, ...extra });
+const fil = (brand, materials) => ({ brand, source: 'shop page', materials });
+
+check('materiali: marche nell\'ordine del file d\'ordine, "Generico" in fondo, materiali di partenza dai preset', () => {
+  const dir = fakeData({});
+  fs.mkdirSync(path.join(dir, 'filaments'));
+  for (const [f, body] of Object.entries({
+    'filaments/generico.json': fil('Generico', [mat1('PLA', '—')]),
+    'filaments/zeta.json': fil('Zeta', [mat1('PETG', 'Nero', { hex: '#abcdef' })]),
+    'filaments/alfa.json': fil('Alfa', [mat1('PLA', 'Rosso', { costPerKg: 18 })]),
+    'filament-order.json': ['zeta'],
+    'default-materials.json': [{ brand: 'Alfa', type: 'PLA', colorName: 'Rosso' }, { brand: 'Manca', type: 'PLA', colorName: 'X' }],
+  })) fs.writeFileSync(path.join(dir, f), JSON.stringify(body));
+  const presets = store.loadPresetData(dir);
+  assert.deepStrictEqual([...new Set(presets.map((p) => p.brand))], ['Zeta', 'Alfa', 'Generico']);
+  assert.strictEqual(presets[0].hex, '#ABCDEF', 'esadecimale in maiuscolo');
+  const mats = store.loadDefaultMaterialData(dir);
+  assert.strictEqual(mats.length, 1, 'un riferimento a un preset che non esiste viene saltato');
+  assert.deepStrictEqual(mats[0], { name: 'Rosso', type: 'PLA', colorHex: '#112233', costPerKg: 18, densityGcm3: 1.24, stockKg: null, salePrice: null });
+});
+check('lingue: ordine, varianti .mac escluse, menu con ripiego inglese', () => {
+  const i18nLib = require('../lib/i18n');
+  const dir = fakeData({});
+  fs.mkdirSync(path.join(dir, 'i18n'));
+  const meta = (label) => ({ label, flag: '🏳️', currency: 'eur', locale: 'xx-XX' });
+  fs.writeFileSync(path.join(dir, 'i18n', 'en.json'), JSON.stringify({ _language: meta('English'), hi: 'Hi', 'hi.mac': 'Hi Mac', 'menu.file': 'File', 'menu.quit': 'Quit' }));
+  fs.writeFileSync(path.join(dir, 'i18n', 'de.json'), JSON.stringify({ _language: meta('Deutsch'), hi: 'Hallo', 'menu.file': 'Datei' }));
+  fs.writeFileSync(path.join(dir, 'i18n', 'it.json'), JSON.stringify({ _language: meta('Italiano'), hi: 'Ciao' }));
+  fs.writeFileSync(path.join(dir, 'language-order.json'), JSON.stringify(['it']));
+  const d = i18nLib.load(dir);
+  assert.deepStrictEqual(d.languages.map((l) => l.id), ['it', 'de', 'en']);
+  assert.deepStrictEqual(d.strings.en, { hi: 'Hi', 'menu.file': 'File', 'menu.quit': 'Quit' });
+  // la sezione menu della lingua reale, completata dall'inglese
+  const real = i18nLib.section('menu.', 'it');
+  assert.strictEqual(real.file, 'File');
+  assert.ok(real.quit && real.open, 'tutte le voci del menu presenti');
+});
+check('i testi delle due app: ogni lingua ha le stesse chiavi e gli stessi %@ dell\'inglese', () => {
+  const warnings = [];
+  assert.deepStrictEqual(validate(dataRoot, warnings), []);
+  assert.deepStrictEqual(warnings, [], 'nessun testo mancante nelle lingue presenti');
+});
+check('controllo dati: filamenti, materiali di partenza e lingue', () => {
+  const dir = fakeData({ 'printers/ok.json': okPrinter('Ok') });
+  fs.mkdirSync(path.join(dir, 'filaments'));
+  fs.mkdirSync(path.join(dir, 'i18n'));
+  const meta = { label: 'X', flag: 'X', currency: 'eur', locale: 'xx' };
+  for (const [f, body] of Object.entries({
+    'filaments/uno.json': fil('Uno', [mat1('PLA', 'Nero', { hex: '000000' }), mat1('PLA', 'Nero'), mat1('PLA', 'Blu', { costPerKg: '20', density: 9 })]),
+    'filaments/due.json': fil('uno', []),
+    'default-materials.json': [{ brand: 'Uno', type: 'PLA', colorName: 'Verde' }],
+    'i18n/en.json': { _language: meta, hello: 'Hello %@', bye: 'Bye' },
+    'i18n/de.json': { _language: { ...meta, currency: 'yen' }, hello: 'Hallo', helo: 'Tippfehler' },
+  })) fs.writeFileSync(path.join(dir, f), JSON.stringify(body));
+  const warnings = [];
+  const msgs = validate(dir, warnings).map((p) => `${p.file}: ${p.message}`).join('\n');
+  for (const expected of [
+    /uno\.json: materials\[0\]: "hex" must be a color/,
+    /uno\.json: materials\[1\]: "PLA" "Nero" appears twice/,
+    /uno\.json: materials\[2\]: "costPerKg" must be a number/,
+    /uno\.json: materials\[2\]: "density" must be a number between/,
+    /due\.json: "materials" must be a list with at least one/,
+    /uno\.json: "brand" "Uno" is already used by data\/filaments\/due\.json/,
+    /default-materials\.json: \[0\]: "Uno" "PLA" "Verde" is not in data\/filaments/,
+    /de\.json: _language: "currency" must be one of/,
+    /de\.json: "hello" must contain %@ exactly 1/,
+    /de\.json: "helo" is not a key of data\/i18n\/en\.json/,
+  ]) assert.match(msgs, expected);
+  assert.match(warnings.map((w) => `${w.file}: ${w.message}`).join('\n'), /de\.json: 1 text\(s\) not translated yet, shown in English: bye/);
 });
 
 /* ---------- mesh & pose ---------- */

@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 
 const store = require('./lib/store');
+const i18n = require('./lib/i18n');
 const threemf = require('./lib/threemf');
 const slicer = require('./lib/slicer');
 const unlock = require('./lib/unlock');
@@ -176,15 +177,10 @@ function openExternal(url) {
 
 /* ---------- menu ---------- */
 
-const MENU = {
-  it: { file: 'File', open: 'Apri .3mf…', model: 'Apri modello 3D…', quit: 'Esci', edit: 'Modifica', undo: 'Annulla', redo: 'Ripeti', cut: 'Taglia', copy: 'Copia', paste: 'Incolla', selectAll: 'Seleziona tutto', view: 'Vista', reload: 'Ricarica', zoomIn: 'Ingrandisci', zoomOut: 'Riduci', zoomReset: 'Zoom normale', fullscreen: 'Schermo intero', devtools: 'Strumenti di sviluppo', help: 'Aiuto', bambu: 'Indica dove è installato Bambu Studio…', folder: 'Apri la cartella dei dati' },
-  en: { file: 'File', open: 'Open .3mf…', model: 'Open 3D model…', quit: 'Quit', edit: 'Edit', undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select all', view: 'View', reload: 'Reload', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Actual size', fullscreen: 'Full screen', devtools: 'Developer tools', help: 'Help', bambu: 'Locate Bambu Studio…', folder: 'Open data folder' },
-  es: { file: 'Archivo', open: 'Abrir .3mf…', model: 'Abrir modelo 3D…', quit: 'Salir', edit: 'Editar', undo: 'Deshacer', redo: 'Rehacer', cut: 'Cortar', copy: 'Copiar', paste: 'Pegar', selectAll: 'Seleccionar todo', view: 'Ver', reload: 'Recargar', zoomIn: 'Acercar', zoomOut: 'Alejar', zoomReset: 'Tamaño real', fullscreen: 'Pantalla completa', devtools: 'Herramientas de desarrollo', help: 'Ayuda', bambu: 'Localizar Bambu Studio…', folder: 'Abrir carpeta de datos' },
-  fr: { file: 'Fichier', open: 'Ouvrir .3mf…', model: 'Ouvrir modèle 3D…', quit: 'Quitter', edit: 'Édition', undo: 'Annuler', redo: 'Rétablir', cut: 'Couper', copy: 'Copier', paste: 'Coller', selectAll: 'Tout sélectionner', view: 'Affichage', reload: 'Recharger', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', zoomReset: 'Taille réelle', fullscreen: 'Plein écran', devtools: 'Outils de développement', help: 'Aide', bambu: 'Localiser Bambu Studio…', folder: 'Ouvrir le dossier de données' },
-};
+// voci del menu: chiavi "menu.*" dei file in data/i18n (lib/i18n.js), ripiego inglese
 
 function buildMenu(lang) {
-  const t = MENU[lang] || MENU.en; // ripiego inglese per le lingue non tradotte
+  const t = i18n.section('menu.', lang); // ripiego inglese per le lingue non tradotte
   const send = (msg) => () => win && win.webContents.send('menu', msg);
   const template = [
     ...(isMac ? [{ role: 'appMenu' }] : []),
@@ -258,6 +254,12 @@ function registerIPC() {
     printers: store.defaultPrinters(),
     presets: store.presets(),
   }));
+
+  // lingue e testi per il renderer, letti da data/i18n: servono già mentre la pagina
+  // carica i suoi script, per questo la richiesta è sincrona (vedi preload.js)
+  ipcMain.on('i18n:data', (e) => {
+    e.returnValue = i18n.get();
+  });
 
   ipcMain.handle('menu:lang', (_e, lang) => {
     buildMenu(lang);
