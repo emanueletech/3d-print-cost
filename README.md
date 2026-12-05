@@ -16,7 +16,7 @@
 [![Windows](https://img.shields.io/badge/Windows-download-0078D6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==)](https://github.com/emanueletech/3d-print-cost/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-download-1f1f1f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/emanueletech/3d-print-cost/releases/latest)
 [![Linux](https://img.shields.io/badge/Linux-download-e95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/emanueletech/3d-print-cost/releases/latest)
-[![Browser](https://img.shields.io/badge/Browser-apri%20%2F%20open-555?style=for-the-badge&logo=googlechrome&logoColor=white)](https://emanueletech.github.io/3d-print-cost/)
+[![Sito](https://img.shields.io/badge/sito%20%2F%20website-apri%20%2F%20open-555?style=for-the-badge&logo=googlechrome&logoColor=white)](https://emanueletech.github.io/3d-print-cost/)
 
 [Funzioni / Features](#-cosa-fa--what-it-does) · [Nozzy](#-ti-presento-nozzy--meet-nozzy) · [Installazione / Install](#-installazione--install) · [Contribuire / Contributing](#-contribuire--contributing) · [Trasparenza / Transparency](#-trasparenza--transparency) · [Licenza / License](#-licenza--license)
 
@@ -119,7 +119,7 @@ Requirements: Windows 10 or 11 (64-bit); runs under x64 emulation on Windows ARM
 xattr -dr com.apple.quarantine "/Applications/3D Print Cost.app"
 ```
 
-Requisiti: **macOS 26 o successivo** su **Apple Silicon** (l'app è compilata per `arm64`; i Mac Intel non sono supportati). Su Mac più vecchi si può usare la [versione web](https://emanueletech.github.io/3d-print-cost/).
+Requisiti: **macOS 26 o successivo** su **Apple Silicon** (l'app è compilata per `arm64`; i Mac Intel non sono supportati).
 
 **EN**
 
@@ -131,7 +131,7 @@ Requisiti: **macOS 26 o successivo** su **Apple Silicon** (l'app è compilata pe
 xattr -dr com.apple.quarantine "/Applications/3D Print Cost.app"
 ```
 
-Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `arm64`; Intel Macs are not supported). On older Macs use the [web version](https://emanueletech.github.io/3d-print-cost/).
+Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `arm64`; Intel Macs are not supported).
 
 </details>
 
@@ -155,17 +155,6 @@ Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `
 3. Deb: `sudo dpkg -i 3D-Print-Cost-*.deb` (or double-click in your package manager).
 
 **Bambu Studio is optional** here too: already-sliced `.3mf` work on their own. If it lives in an unusual place (e.g. an AppImage), point to it in *Costs & Setup → Slicer*.
-
-</details>
-
-<details>
-<summary><b>🌐 Browser</b> — <code>emanueletech.github.io/3d-print-cost</code></summary>
-
-<br>
-
-**IT** — Apri **[emanueletech.github.io/3d-print-cost](https://emanueletech.github.io/3d-print-cost/)**: niente da installare, funziona anche dal telefono. È una versione ridotta: legge i `.3mf` già slicati ma non slica. I file restano sul tuo dispositivo, non vengono caricati da nessuna parte. Il codice è [`index.html`](index.html).
-
-**EN** — Open **[emanueletech.github.io/3d-print-cost](https://emanueletech.github.io/3d-print-cost/)**: nothing to install, it works on your phone too. It's a lite version: it reads already-sliced `.3mf` files but doesn't slice. Your files stay on your device and aren't uploaded anywhere. The code is [`index.html`](index.html).
 
 </details>
 
@@ -233,7 +222,7 @@ L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in 
 
 <br>
 
-- `index.html` — versione web (lettura dei `.3mf` slicati)
+- `index.html` — pagina di presentazione con i download ([emanueletech.github.io/3d-print-cost](https://emanueletech.github.io/3d-print-cost/))
 - `app/` — app desktop Electron (Windows, e utilizzabile anche su macOS/Linux)
   - `lib/` — lettura zip/3mf, rimappaggio griglia, slicing, database, sblocco, dati e lingue
   - `renderer/` — interfaccia e vista 3D WebGL
@@ -254,12 +243,12 @@ L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in 
 **IT**
 
 - **Link Amazon affiliati.** I pulsanti carrello 🛒 accanto ai materiali e quelli delle offerte sui filamenti aprono una ricerca su amazon.it con il codice affiliato dell'autore (`tag=emanueleesp-21`), incorporato nell'app. Per te il prezzo non cambia; se compri, Amazon riconosce all'autore una piccola commissione. L'app non apre niente da sola: il link parte solo se premi uno di quei pulsanti. Per non usarlo basta non premerli, oppure togliere `&tag=emanueleesp-21` dall'indirizzo nel browser prima di comprare.
-- **Sblocco.** Al primo avvio l'app chiede di aprire uno dei profili dell'autore (Instagram, MakerWorld o YouTube) e di sbloccarla con il bot Telegram, che controlla l'iscrizione al canale e manda un codice firmato. L'app verifica il codice da sola, senza connessione, con una chiave pubblica (`app/lib/unlock.js`, `native/Sources/Store.swift`); per lo sblocco non invia dati: il bot vede solo il tuo account Telegram, come qualsiasi bot. Si fa una volta e resta salvato sul computer. Non c'è un'opzione per disattivarlo e la licenza non consente di rimuoverlo o aggirarlo ([LICENSE.md](LICENSE.md), punto 4); la versione web `index.html` non ha lo sblocco.
+- **Sblocco.** Al primo avvio l'app chiede di aprire uno dei profili dell'autore (Instagram, MakerWorld o YouTube) e di sbloccarla con il bot Telegram, che controlla l'iscrizione al canale e manda un codice firmato. L'app verifica il codice da sola, senza connessione, con una chiave pubblica (`app/lib/unlock.js`, `native/Sources/Store.swift`); per lo sblocco non invia dati: il bot vede solo il tuo account Telegram, come qualsiasi bot. Si fa una volta e resta salvato sul computer. Non c'è un'opzione per disattivarlo e la licenza non consente di rimuoverlo o aggirarlo ([LICENSE.md](LICENSE.md), punto 4).
 
 **EN**
 
 - **Amazon affiliate links.** The cart buttons 🛒 next to materials and the filament-deal buttons open an amazon.it search carrying the author's affiliate code (`tag=emanueleesp-21`), built into the app. Your price doesn't change; if you buy, Amazon pays the author a small commission. The app never opens anything on its own: the link only opens when you press one of those buttons. To avoid it, don't press them, or remove `&tag=emanueleesp-21` from the address in your browser before buying.
-- **Unlock.** On first launch the app asks you to open one of the author's profiles (Instagram, MakerWorld or YouTube) and to unlock it with the Telegram bot, which checks that you joined the channel and sends a signed code. The app checks the code by itself, offline, with a public key (`app/lib/unlock.js`, `native/Sources/Store.swift`); it sends no data for the unlock: the bot only sees your Telegram account, like any bot. You do it once and it stays saved on your computer. There's no setting to turn it off and the license doesn't allow removing or bypassing it ([LICENSE.md](LICENSE.md), point 4); the web version `index.html` has no unlock.
+- **Unlock.** On first launch the app asks you to open one of the author's profiles (Instagram, MakerWorld or YouTube) and to unlock it with the Telegram bot, which checks that you joined the channel and sends a signed code. The app checks the code by itself, offline, with a public key (`app/lib/unlock.js`, `native/Sources/Store.swift`); it sends no data for the unlock: the bot only sees your Telegram account, like any bot. You do it once and it stays saved on your computer. There's no setting to turn it off and the license doesn't allow removing or bypassing it ([LICENSE.md](LICENSE.md), point 4).
 
 ## ⚖️ Licenza / License
 
