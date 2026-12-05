@@ -1,0 +1,71 @@
+name: Controlli PR
+
+# Gira su ogni pull request: controlla i file in data/ e la suite di test.
+# Il job macOS compila l'app nativa solo quando la PR tocca native/, data/ o
+# questo file, per non spendere minuti macOS sulle altre.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  data-and-tests:
+    name: Dati e test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # nessuna dipendenza da installare: validazione e test usano solo Node
+      - name: Controlla data/printers
+        run: node scripts/validate-data.js
+
+      - name: Test
+        working-directory: app
+        run: npm test
+
+  macos:
+    name: App macOS
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Serve il job? (modifiche a native/ o data/)
+        id: changes
+        shell: bash
+        run: |
+          if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD \
+             | grep -qE '^(native/|data/|\.github/workflows/pr-checks\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nessuna modifica a native/ o data/: compilazione saltata."
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.changes.outputs.run == 'true'
+        with:
+          node-version: 22
+
+      - name: Compila l'app (native/build.sh)
+        if: steps.changes.outputs.run == 'true'
+        run: bash native/build.sh
+
+      - name: I JSON delle stampanti sono nel bundle
+        if: steps.changes.outputs.run == 'true'
+        shell: bash
+        run: |
+          RES="native/3D Print Cost.app/Contents/Resources/data"
+          test -f "$RES/printer-order.json"
+          diff <(ls data/printers) <(ls "$RES/printers")
+          echo "✓ $(ls "$RES/printers" | wc -l | tr -d ' ') file stampante nel bundle"
+
+      - name: Stesse stampanti di Electron
+        if: steps.changes.outputs.run == 'true'
+        run: bash native/check-printers.sh

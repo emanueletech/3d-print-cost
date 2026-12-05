@@ -1,0 +1,46 @@
+name: New printer
+description: Suggest a printer for the built-in list, or better numbers for one that's already there.
+title: "New printer: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! If you're comfortable editing a file on GitHub, you can add the printer yourself in 5 minutes: see [CONTRIBUTING.md](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-your-printer-in-5-minutes). Otherwise fill in what you know below and someone will make the file.
+
+        *Puoi scrivere anche in italiano.*
+  - type: input
+    id: name
+    attributes:
+      label: Printer name
+      description: As people know it, brand included.
+      placeholder: Prusa CORE One
+    validations:
+      required: true
+  - type: input
+    id: watts
+    attributes:
+      label: Average power while printing (watts)
+      description: "The average while printing PLA, not the peak on the power supply label. With a smart plug: kWh ÷ hours × 1000."
+      placeholder: "120"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where does the wattage come from?
+      description: Your smart-plug measurement (how long, which material), a link to the manufacturer's specs or wiki, a review that measured it…
+      placeholder: Smart plug, 0.36 kWh over a 3 h PLA print at 0.2 mm layers.
+    validations:
+      required: true
+  - type: input
+    id: price
+    attributes:
+      label: Printer price and expected life (optional)
+      description: Used to estimate wear per hour (price ÷ hours). Leave empty if unsure.
+      placeholder: 600 € / 6000 h
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? (optional)
+      description: Slicer you use with it, multi-material unit, notes on the measurement.

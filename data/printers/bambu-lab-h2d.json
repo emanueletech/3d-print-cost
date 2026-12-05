@@ -1,0 +1,13 @@
+{
+  "name": "Bambu Lab H2D",
+  "watts": 180,
+  "wearPerHour": 0.14,
+  "setupCost": 0.15,
+  "slicing": {
+    "engine": "bambu",
+    "vendor": "BBL",
+    "machine": "Bambu Lab H2D",
+    "code": "H2D"
+  },
+  "source": "Estimated average power while printing PLA, carried over from the built-in defaults of app v1.3.0. How it was measured is not documented yet: a smart-plug reading or a link to the manufacturer's specs would make it better."
+}

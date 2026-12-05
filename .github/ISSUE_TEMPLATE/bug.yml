@@ -1,0 +1,41 @@
+name: Bug
+description: Something doesn't work or gives a wrong number.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! One issue per bug, please.
+
+        *Puoi scrivere anche in italiano.*
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OS and app version
+      placeholder: Windows 11 / v1.3.0
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Selected printer
+      placeholder: Bambu Lab P1S
+  - type: input
+    id: slicer
+    attributes:
+      label: Bambu Studio version (if slicing is involved)
+      placeholder: "2.2.0"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: On macOS, the last lines of ~/Library/Logs/3DPrintCost-slicer.log almost always tell the whole story.
+      render: text
