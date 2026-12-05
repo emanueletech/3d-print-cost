@@ -361,7 +361,7 @@ struct OverviewView: View {
             if m.loaded.isEmpty {
                 NozzyHero().padding(.bottom, 16)
             } else {
-                Text("\(m.loaded.count) \(m.t("files")) · \(m.totalPlates) \(m.t("kPlates").lowercased()) · Bambu Lab H2C")
+                Text("\(m.loaded.count) \(m.t(m.loaded.count == 1 ? "fileOne" : "files")) · \(m.totalPlates) \(m.t(m.totalPlates == 1 ? "plateOne" : "plateMany")) · \(m.selectedPrinter?.name ?? "")")
                     .foregroundStyle(.secondary).font(.system(size: 13)).padding(.bottom, 16)
             }
 

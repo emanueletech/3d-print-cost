@@ -28,6 +28,7 @@
   "colors": "colori",
   "refills": "refill 1 kg",
   "files": "file",
+  "fileOne": "file",
   "sFiles": "I 3mf già slicati (di qualsiasi slicer) vengono letti al volo. Lo slicing dall'app usa sempre Bambu Studio con profilo H2C: la stampante scelta sopra incide solo sui costi.",
   "dropHere": "Trascina qui i .3mf  ·  oppure clicca per sceglierli",
   "noFiles": "Nessun file caricato.",
