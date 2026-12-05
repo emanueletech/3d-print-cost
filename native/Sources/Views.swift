@@ -357,6 +357,7 @@ struct StatCard: View {
 struct OverviewView: View {
     @EnvironmentObject var m: AppModel
     let cols = [GridItem(.flexible(), spacing: 13), GridItem(.flexible(), spacing: 13), GridItem(.flexible(), spacing: 13)]
+    private var printDays: Int { Int(ceil(m.totalSeconds/86400)) }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(m.loaded.isEmpty ? m.t("dropStart")
@@ -366,7 +367,7 @@ struct OverviewView: View {
             LazyVGrid(columns: cols, spacing: 13) {
                 StatCard(icon: "clock.fill", tint: .blue, k: m.t("kTime"),
                     v: m.loaded.isEmpty ? "—" : "\(Int(m.totalSeconds/3600)) h",
-                    d: m.loaded.isEmpty ? "" : "≈ \(Int(ceil(m.totalSeconds/86400))) \(m.t("days"))",
+                    d: m.loaded.isEmpty ? "" : "≈ \(printDays) \(m.t(printDays == 1 ? "day" : "days"))",
                     goto: m.loaded.isEmpty ? nil : .plates)
                 StatCard(icon: "cube.fill", tint: .purple, k: m.t("kMat"),
                     v: m.loaded.isEmpty ? "—" : String(format:"%.1f kg", m.totalGrams/1000),
