@@ -728,10 +728,11 @@
       ? `${loaded.length} ${t('files')} · ${totalPlates()} ${t('kPlates').toLowerCase()} · ${esc(selectedPrinter().name)}`
       : t('dropStart');
     const dash = loaded.length ? null : '—';
+    const printDays = () => Math.ceil(totalSeconds() / 86400);
 
     const cards = [
       statCard({ icon: '⏱', tint: '#4aa3ff', k: t('kTime'), v: dash || `${Math.floor(totalSeconds() / 3600)} h`,
-        d: loaded.length ? `≈ ${Math.ceil(totalSeconds() / 86400)} ${t('days')}` : '', goto: loaded.length ? 'plates' : null }),
+        d: loaded.length ? `≈ ${printDays()} ${t(printDays() === 1 ? 'day' : 'days')}` : '', goto: loaded.length ? 'plates' : null }),
       statCard({ icon: '🧱', tint: '#b48cff', k: t('kMat'), v: dash || `${(totalGrams() / 1000).toFixed(1)} kg`,
         d: rows.length ? `${rows.length} ${t('colors')}` : '', pop: loaded.length ? 'grams' : null }),
       statCard({ icon: '💶', tint: '#43d17a', k: t('matReal'), v: dash || eur(c.material),
