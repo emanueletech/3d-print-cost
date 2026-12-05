@@ -29,12 +29,14 @@ const PRINTER_KEYS = {
   setupCost: 'required',
   source: 'required',
   slicing: 'optional',
+  measured: 'optional',
+  contributors: 'optional',
 };
 const SLICING_KEYS = { engine: 'required', vendor: 'required', machine: 'required', code: 'optional' };
-const FILAMENT_KEYS = { brand: 'required', source: 'required', materials: 'required' };
+const FILAMENT_KEYS = { brand: 'required', source: 'required', materials: 'required', contributors: 'optional' };
 const MATERIAL_KEYS = { type: 'required', colorName: 'required', hex: 'required', costPerKg: 'required', density: 'required' };
 const REF_KEYS = { brand: 'required', type: 'required', colorName: 'required' };
-const LANGUAGE_KEYS = { label: 'required', flag: 'required', currency: 'required', locale: 'required' };
+const LANGUAGE_KEYS = { label: 'required', flag: 'required', currency: 'required', locale: 'required', contributors: 'optional' };
 const CURRENCIES = ['eur', 'usd', 'gbp', 'chf']; // the currencies the apps can show
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const placeholders = (text) => (String(text).match(/%@/g) || []).length;
@@ -63,6 +65,23 @@ function checkKeys(obj, spec, where, err) {
   }
 }
 
+// GitHub usernames: letters, digits and single hyphens, at most 39 characters
+const GH_USER = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+
+/** "contributors": the GitHub usernames of the people who added or improved this file, shown in the apps' credits */
+function checkContributors(v, where, err) {
+  if (!Array.isArray(v) || !v.length) {
+    err(`${where}"contributors" must be a list of GitHub usernames, e.g. ["your-username"], or be left out`);
+    return;
+  }
+  const seen = new Set();
+  for (const u of v) {
+    if (typeof u !== 'string' || !GH_USER.test(u)) err(`${where}"contributors": "${u}" is not a GitHub username (no @, no spaces)`);
+    else if (seen.has(u.toLowerCase())) err(`${where}"contributors": "${u}" is listed twice`);
+    else seen.add(u.toLowerCase());
+  }
+}
+
 function checkPrinter(d, err) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) {
     err('must contain one JSON object: { "name": ..., "watts": ..., ... }');
@@ -86,6 +105,10 @@ function checkPrinter(d, err) {
   if ('source' in d && !isText(d.source)) {
     err('"source" must say where the watts come from (e.g. "Measured with a smart plug over a 3 h PLA print" or a link)');
   }
+  if ('measured' in d && typeof d.measured !== 'boolean') {
+    err('"measured" must be true (watts measured with a plug meter, or official specs) or false, without quotes');
+  }
+  if ('contributors' in d) checkContributors(d.contributors, '', err);
 
   if ('slicing' in d && d.slicing !== null) {
     const s = d.slicing;
@@ -111,6 +134,7 @@ function checkFilament(d, err) {
   checkKeys(d, FILAMENT_KEYS, '', err);
   if ('brand' in d && !isText(d.brand)) err('"brand" must be a non-empty text, e.g. "Bambu Lab"');
   if ('source' in d && !isText(d.source)) err('"source" must say where prices and densities come from (a shop or spec-sheet link, with the date you checked)');
+  if ('contributors' in d) checkContributors(d.contributors, '', err);
   if (!('materials' in d)) return;
   if (!Array.isArray(d.materials) || !d.materials.length) {
     err('"materials" must be a list with at least one material');
@@ -150,6 +174,7 @@ function checkLanguage(d, err, reference) {
     checkKeys(meta, LANGUAGE_KEYS, '_language: ', err);
     for (const key of ['label', 'flag', 'locale']) if (key in meta && !isText(meta[key])) err(`_language: "${key}" must be a non-empty text`);
     if ('currency' in meta && !CURRENCIES.includes(meta.currency)) err(`_language: "currency" must be one of ${CURRENCIES.join(', ')}`);
+    if ('contributors' in meta) checkContributors(meta.contributors, '_language: ', err);
   }
   for (const [key, text] of Object.entries(d)) {
     if (key === '_language') continue;

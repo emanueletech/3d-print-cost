@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('api', {
   /* lingue e testi da data/i18n: chiesti subito, in modo sincrono, perché
      renderer/i18n.js li usa mentre la pagina carica i suoi script */
   i18n: ipcRenderer.sendSync('i18n:data'),
+  // contributori e watt misurati/stimati, da data/ (vedi lib/community.js)
+  community: ipcRenderer.sendSync('community:data'),
 
   /* stato & sistema */
   info: () => ipcRenderer.invoke('app:info'),

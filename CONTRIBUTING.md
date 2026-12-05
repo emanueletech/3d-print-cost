@@ -23,7 +23,9 @@ Everything happens in your browser, on GitHub. No git, no tools to install, no c
      "watts": 120,
      "wearPerHour": 0.08,
      "setupCost": 0.15,
-     "source": "Measured with a smart plug: 0.36 kWh over a 3 h PLA print"
+     "source": "Measured with a smart plug: 0.36 kWh over a 3 h PLA print",
+     "measured": true,
+     "contributors": ["your-github-username"]
    }
    ```
 
@@ -43,6 +45,8 @@ Your printer will appear in the app list after the existing ones and before "Oth
 | `setupCost` | Fixed cost in € each time a print starts (bed cleaning, preparation). If unsure, keep `0.15` like the other printers. |
 | `source` | **Where the watts come from**, in a sentence: your smart-plug measurement, a link to the manufacturer's spec page or wiki, a review that measured it. It can't be empty: users trust these numbers. |
 | `slicing` | Optional: leave it out if you are not sure. It tells the app which slicer profile to use for this printer; the maintainer can add it later. The existing Bambu Lab, Elegoo and Snapmaker files show examples. |
+| `measured` | Optional: `true` if the watts come from a real measurement (smart plug) or official specs, `false` or left out if they are an estimate. With `false`, the app's mascot asks users of that printer to measure it. |
+| `contributors` | Optional: your GitHub username in a list, e.g. `["your-github-username"]` (no `@`). Your name then appears in the app's **Thanks to** card and next to the printer's watts. If someone already did the file, add your name after theirs. |
 
 Numbers go **without quotes** and with a **dot** as decimal separator (`0.15`, not `"0,15"`).
 
@@ -69,7 +73,7 @@ Material presets (the list you pick from when adding a material in the app) live
 }
 ```
 
-One line per material: `type` and `colorName` as written on the spool, `hex` the color (`#` and 6 digits), `costPerKg` in **EUR** per kg, `density` in g/cm³ (on the label or spec sheet; PLA is about 1.24). `source` says where prices and densities come from. To fix a price, edit the brand's file and update `source`. The new brand shows up after the existing ones and before "Generico".
+One line per material: `type` and `colorName` as written on the spool, `hex` the color (`#` and 6 digits), `costPerKg` in **EUR** per kg, `density` in g/cm³ (on the label or spec sheet; PLA is about 1.24). `source` says where prices and densities come from. Add `"contributors": ["your-github-username"]` to see your name in the app's **Thanks to** card. To fix a price, edit the brand's file and update `source`. The new brand shows up after the existing ones and before "Generico".
 
 ### Translate the app
 
@@ -84,6 +88,8 @@ All texts of both apps live in [data/i18n](https://github.com/emanueletech/3d-pr
   The new language appears in both apps automatically. You can send it unfinished: texts you leave out are shown in English, and the automatic check lists them.
 
 Keys ending in `.mac` are a variant used only by the Mac app (e.g. "your Mac" instead of "your computer"): translate them like the others.
+
+To be thanked in the app, add your GitHub username inside `_language`: `"contributors": ["your-github-username"]`.
 
 ### Rules for data-only contributions
 
@@ -157,7 +163,9 @@ Si fa tutto dal browser, su GitHub. Niente git, niente programmi da installare, 
      "watts": 120,
      "wearPerHour": 0.08,
      "setupCost": 0.15,
-     "source": "Misurato con presa smart: 0,36 kWh in una stampa PLA di 3 ore"
+     "source": "Misurato con presa smart: 0,36 kWh in una stampa PLA di 3 ore",
+     "measured": true,
+     "contributors": ["il-tuo-utente-github"]
    }
    ```
 
@@ -177,6 +185,8 @@ La stampante comparirà nell'elenco dell'app dopo quelle esistenti e prima di "A
 | `setupCost` | Costo fisso in € a ogni avvio di stampa (pulizia del piatto, preparazione). Nel dubbio lascia `0.15` come le altre. |
 | `source` | **Da dove vengono i watt**, in una frase: la tua misura con presa smart, il link alla scheda tecnica o alla wiki del produttore, una recensione che li ha misurati. Non può essere vuoto: chi usa l'app si fida di questi numeri. |
 | `slicing` | Facoltativo: se non sei sicuro non metterlo. Dice all'app quale profilo dello slicer usare per questa stampante; può aggiungerlo il manutentore. Gli esempi sono nei file Bambu Lab, Elegoo e Snapmaker già presenti. |
+| `measured` | Facoltativo: `true` se i watt vengono da una misura vera (presa smart) o dalla scheda ufficiale, `false` o assente se sono una stima. Con `false` la mascotte dell'app chiede a chi usa quella stampante di misurarla. |
+| `contributors` | Facoltativo: il tuo nome utente GitHub in una lista, es. `["il-tuo-utente-github"]` (senza `@`). Il tuo nome compare nella scheda **Grazie a** dell'app e accanto ai watt della stampante. Se il file l'ha fatto qualcun altro, aggiungi il tuo nome dopo il suo. |
 
 I numeri vanno **senza virgolette** e con il **punto** come separatore decimale (`0.15`, non `"0,15"`).
 
@@ -203,7 +213,7 @@ I preset dei materiali (l'elenco da cui scegli quando aggiungi un materiale nell
 }
 ```
 
-Una riga per materiale: `type` e `colorName` come scritti sulla bobina, `hex` il colore (`#` e 6 cifre), `costPerKg` in **euro** al kg, `density` in g/cm³ (sull'etichetta o sulla scheda tecnica; il PLA è circa 1,24). `source` dice da dove vengono prezzi e densità. Per correggere un prezzo modifica il file della marca e aggiorna `source`. La marca nuova compare dopo quelle esistenti e prima di "Generico".
+Una riga per materiale: `type` e `colorName` come scritti sulla bobina, `hex` il colore (`#` e 6 cifre), `costPerKg` in **euro** al kg, `density` in g/cm³ (sull'etichetta o sulla scheda tecnica; il PLA è circa 1,24). `source` dice da dove vengono prezzi e densità. Aggiungi `"contributors": ["il-tuo-utente-github"]` per vedere il tuo nome nella scheda **Grazie a** dell'app. Per correggere un prezzo modifica il file della marca e aggiorna `source`. La marca nuova compare dopo quelle esistenti e prima di "Generico".
 
 ### Tradurre l'app
 
@@ -218,6 +228,8 @@ Tutti i testi delle due app vivono in [data/i18n](https://github.com/emanueletec
   La lingua nuova compare da sola in entrambe le app. Puoi mandarla anche incompleta: i testi che mancano si vedono in inglese e il controllo automatico li elenca.
 
 Le chiavi che finiscono in `.mac` sono una variante usata solo dall'app Mac (es. "il tuo Mac" invece di "il tuo computer"): traducile come le altre.
+
+Per comparire nei ringraziamenti dell'app, aggiungi il tuo nome utente GitHub dentro `_language`: `"contributors": ["il-tuo-utente-github"]`.
 
 ### Regole per i contributi ai soli dati
 

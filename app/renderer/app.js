@@ -42,6 +42,17 @@
     youtube: 'https://youtube.com/@emanuele_tech',
   };
   const AMAZON_TAG = 'emanueleesp-21';
+
+  /* contribuire ai dati: moduli già pronti su GitHub (.github/ISSUE_TEMPLATE) */
+  const REPO = 'https://github.com/emanueletech/3d-print-cost';
+  const FORM = {
+    printer: (name) => `${REPO}/issues/new?template=new-printer.yml${name ? `&name=${encodeURIComponent(name)}` : ''}`,
+    brand: `${REPO}/issues/new?template=new-filament-brand.yml`,
+    lang: `${REPO}/issues/new?template=new-language.yml`,
+    guide: `${REPO}/blob/main/CONTRIBUTING.md`,
+  };
+  // chi ha contribuito e quali watt sono misurati (lib/community.js)
+  const COMMUNITY = (window.api && window.api.community) || { printers: {}, filaments: {}, languages: {} };
   const SETUP_MIN = 8; // minuti di riscaldamento/calibrazione risparmiati per avvio evitato
   // un piatto accorpato non dovrebbe superare queste soglie (oltre, i pezzi difficilmente ci stanno)
   const MERGE_MAX_H = 8;
@@ -734,6 +745,44 @@
     return `<div class="card ${cls}" ${attrs}>${inner}</div>`;
   }
 
+  /** Nozzy chiede una mano: testo, e un pulsante che apre il modulo su GitHub */
+  function askNozzy(text, btn, url, mood = 'wave', cls = '') {
+    return `<div class="ask ${cls}"><span class="ask-nozzy">${Nozzy.svg(mood)}</span>
+      <span class="ask-text">${esc(text)}</span>
+      ${btn ? `<button class="btn small" data-open="${esc(url)}">${esc(btn)} ↗</button>` : ''}</div>`;
+  }
+
+  /** riquadro sui watt della stampante scelta: stimati → chiede la misura; misurati → ringrazia */
+  function wattsAsk() {
+    const p = selectedPrinter();
+    const c = COMMUNITY.printers[p.name];
+    if (!c) return askNozzy(t('askCustom'), t('btnAdd'), FORM.printer(), 'wave', 'inline');
+    if (!c.measured) return askNozzy(fmt(t('askMeasure'), p.name), t('btnMeasure'), FORM.printer(p.name), 'wave', 'inline');
+    const who = c.contributors.map((u) => '@' + u.replace(/-/g, '\u2011')).join(', '); // trattini che non vanno a capo
+    return askNozzy(who ? fmt(t('measuredBy'), p.name, who) : fmt(t('measuredOk'), p.name), '', '', 'happy', 'inline');
+  }
+
+  /** ringraziamenti: chi ha aggiunto stampanti, marche di filamento e traduzioni */
+  function creditsCard() {
+    const people = new Map();
+    const add = (users, what) => {
+      for (const u of users) {
+        const k = u.toLowerCase();
+        if (!people.has(k)) people.set(k, { user: u, what: [] });
+        people.get(k).what.push(what);
+      }
+    };
+    for (const [name, c] of Object.entries(COMMUNITY.printers)) add(c.contributors, `${name} (${t('creditPrinter')})`);
+    for (const [brand, users] of Object.entries(COMMUNITY.filaments)) add(users, `${brand} (${t('creditBrand')})`);
+    for (const l of LANGS) add(COMMUNITY.languages[l.id] || [], `${l.label} (${t('creditLang')})`);
+    const list = [...people.values()]
+      .map((p) => `<button class="credit" data-open="https://github.com/${esc(p.user)}"><b>@${esc(p.user)}</b><span>${esc(p.what.join(' · '))}</span></button>`)
+      .join('');
+    return card(`<div class="k">♥ ${esc(t('creditsTitle'))}</div>
+      ${list ? `<div class="credits-list">${list}</div>` : `<div class="note">${esc(t('creditsEmpty'))}</div>`}
+      <button class="btn small" data-open="${FORM.guide}">${esc(t('creditsHow'))} ↗</button>`);
+  }
+
   function statCard({ icon, tint, k, v, d = '', goto = null, pop = null }) {
     const act = pop ? `data-pop="${pop}"` : goto ? `data-goto="${goto}"` : 'disabled';
     return `<button class="card stat${pop || goto ? ' link' : ''}" ${act}>
@@ -1096,7 +1145,8 @@
         <th class="n">${esc(t('mDensity'))}</th><th class="n">${esc(t('mStock'))}</th><th></th>
       </tr></thead><tbody>${rows}</tbody></table>`, 'pad0')}
       <div class="note">${esc(t('offersNote'))}</div>
-      <div class="note dim">ⓘ ${esc(t('affiliate'))}</div>`;
+      <div class="note dim">ⓘ ${esc(t('affiliate'))}</div>
+      ${askNozzy(t('askAddBrand'), t('btnAdd'), FORM.brand)}`;
   }
 
   function viewPrinters() {
@@ -1122,7 +1172,8 @@
       ${card(`<table class="tbl edit"><thead><tr><th></th><th>${esc(t('pName'))}</th>
         <th>${esc(t('pSlicer'))}</th>
         <th class="n">${esc(t('pWatts'))}</th><th class="n">${esc(t('pWear'))}</th>
-        <th class="n">${esc(t('pSetup'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>`, 'pad0')}`;
+        <th class="n">${esc(t('pSetup'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>`, 'pad0')}
+      ${askNozzy(t('askAddPrinter'), t('btnAdd'), FORM.printer())}`;
   }
 
   function viewSetup() {
@@ -1144,9 +1195,11 @@
     return `<div class="sub">${esc(t('sSetup'))}</div>
     <div class="grid2 gap">
       ${card(`
-        <div class="field"><span>${esc(t('fLang'))}</span><div class="langs">${langs}</div></div>
+        <div class="field"><span>${esc(t('fLang'))}</span><div class="langs">${langs}</div>
+          <button class="lnk" data-open="${FORM.lang}">${esc(t('askTranslate'))} ↗</button></div>
         <hr>
         <label class="field"><span>${esc(t('fPrinter'))}</span><select data-act="selPrinter">${printers}</select></label>
+        ${wattsAsk()}
         <label class="field"><span>${esc(t('fKwh'))}</span><input type="number" step="0.001" data-store="kwh" data-num="1" value="${esc(s.kwh)}"></label>
         <label class="field"><span>${esc(t('fFailure'))}</span>
           <span class="slider"><input type="range" min="0" max="30" step="1" data-store="failurePct" data-num="1" value="${esc(s.failurePct)}">
@@ -1159,7 +1212,7 @@
         </div>
         <div class="note">${esc(t('currencyNote'))}</div>`)}
       <div class="stack">
-        <div class="k">${esc(t('fSource'))}</div>${sourcePicker()}${slicerCard}
+        <div class="k">${esc(t('fSource'))}</div>${sourcePicker()}${slicerCard}${creditsCard()}
       </div>
     </div>`;
   }

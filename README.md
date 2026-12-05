@@ -16,7 +16,7 @@
 [![Windows](https://img.shields.io/badge/Windows-download-0078D6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==)](https://github.com/emanueletech/3d-print-cost/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-download-1f1f1f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/emanueletech/3d-print-cost/releases/latest)
 [![Linux](https://img.shields.io/badge/Linux-download-e95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/emanueletech/3d-print-cost/releases/latest)
-[![Browser](https://img.shields.io/badge/Browser-index.html-555?style=for-the-badge&logo=googlechrome&logoColor=white)](index.html)
+[![Browser](https://img.shields.io/badge/Browser-apri%20%2F%20open-555?style=for-the-badge&logo=googlechrome&logoColor=white)](https://emanueletech.github.io/3d-print-cost/)
 
 [Funzioni / Features](#-cosa-fa--what-it-does) · [Nozzy](#-ti-presento-nozzy--meet-nozzy) · [Installazione / Install](#-installazione--install) · [Contribuire / Contributing](#-contribuire--contributing) · [Trasparenza / Transparency](#-trasparenza--transparency) · [Licenza / License](#-licenza--license)
 
@@ -119,7 +119,7 @@ Requirements: Windows 10 or 11 (64-bit); runs under x64 emulation on Windows ARM
 xattr -dr com.apple.quarantine "/Applications/3D Print Cost.app"
 ```
 
-Requisiti: **macOS 26 o successivo** su **Apple Silicon** (l'app è compilata per `arm64`; i Mac Intel non sono supportati). Su Mac più vecchi si può usare la versione web (`index.html`).
+Requisiti: **macOS 26 o successivo** su **Apple Silicon** (l'app è compilata per `arm64`; i Mac Intel non sono supportati). Su Mac più vecchi si può usare la [versione web](https://emanueletech.github.io/3d-print-cost/).
 
 **EN**
 
@@ -131,7 +131,7 @@ Requisiti: **macOS 26 o successivo** su **Apple Silicon** (l'app è compilata pe
 xattr -dr com.apple.quarantine "/Applications/3D Print Cost.app"
 ```
 
-Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `arm64`; Intel Macs are not supported). On older Macs use the web version (`index.html`).
+Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `arm64`; Intel Macs are not supported). On older Macs use the [web version](https://emanueletech.github.io/3d-print-cost/).
 
 </details>
 
@@ -159,13 +159,13 @@ Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `
 </details>
 
 <details>
-<summary><b>🌐 Browser</b> — <code>index.html</code></summary>
+<summary><b>🌐 Browser</b> — <code>emanueletech.github.io/3d-print-cost</code></summary>
 
 <br>
 
-**IT** — Apri [`index.html`](index.html) nel browser: versione ridotta, legge i `.3mf` già slicati ma non slica.
+**IT** — Apri **[emanueletech.github.io/3d-print-cost](https://emanueletech.github.io/3d-print-cost/)**: niente da installare, funziona anche dal telefono. È una versione ridotta: legge i `.3mf` già slicati ma non slica. I file restano sul tuo dispositivo, non vengono caricati da nessuna parte. Il codice è [`index.html`](index.html).
 
-**EN** — Open [`index.html`](index.html) in your browser: a lite version that reads already-sliced `.3mf` files but doesn't slice.
+**EN** — Open **[emanueletech.github.io/3d-print-cost](https://emanueletech.github.io/3d-print-cost/)**: nothing to install, it works on your phone too. It's a lite version: it reads already-sliced `.3mf` files but doesn't slice. Your files stay on your device and aren't uploaded anywhere. The code is [`index.html`](index.html).
 
 </details>
 
@@ -179,6 +179,12 @@ Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `
 |---|---|---|
 | [`data/printers/`](data/printers) | [`data/filaments/`](data/filaments) | [`data/i18n/`](data/i18n) |
 | [Guida / Guide](CONTRIBUTING.md#add-your-printer-in-5-minutes) | [Guida / Guide](CONTRIBUTING.md#add-or-fix-a-filament-brand) | [Guida / Guide](CONTRIBUTING.md#translate-the-app) |
+
+**IT** — I watt di quasi tutte le stampanti sono ancora **stime**: se hai una presa smart, misura la tua durante una stampa e [mandami il valore](https://github.com/emanueletech/3d-print-cost/issues/new?template=new-printer.yml). Chi contribuisce compare con il suo nome nella scheda **Grazie a** dell'app (Costi & Setup).
+
+**EN** — The watts of almost every printer are still **estimates**: if you have a smart plug, measure yours during a print and [send me the value](https://github.com/emanueletech/3d-print-cost/issues/new?template=new-printer.yml). Contributors appear by name in the app's **Thanks to** card (Costs & Setup).
+
+<a href="https://github.com/emanueletech/3d-print-cost/graphs/contributors"><img src="https://contrib.rocks/image?repo=emanueletech/3d-print-cost" alt="Chi ha contribuito / Contributors"></a>
 
 ## 📐 Come calcola / How it calculates
 
