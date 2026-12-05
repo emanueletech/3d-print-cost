@@ -39,6 +39,10 @@ Eccezioni pensate per chi contribuisce da fuori: `CONTRIBUTING.md` ha l'inglese
 per primo e l'italiano sotto; i modelli di issue e di pull request sono in
 inglese; i contributi ai soli dati (`data/`) possono avere commit in inglese.
 
+Pull request: titolo in inglese; corpo in inglese per primo e in italiano sotto,
+separati da una riga `---`. Vale anche per le PR del proprietario; i messaggi di
+commit restano in italiano.
+
 ## Struttura
 
 - `index.html` — versione web
