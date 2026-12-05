@@ -1,41 +1,69 @@
+<div align="center">
+
+<img src="native/AppIcon_1024.png" alt="" width="120">
+
 # Costo Stampa 3D · 3D Print Cost
 
+**Quanto costa davvero la tua stampa 3D?** Tempo, filamento per colore, corrente e costo reale dai file `.3mf` già slicati.<br>
+*What does your 3D print really cost? Time, filament per color, electricity and real cost from already-sliced `.3mf` files.*
+
+[![Ultima versione](https://img.shields.io/github/v/release/emanueletech/3d-print-cost?label=versione%20%2F%20version&color=4aa3ff)](https://github.com/emanueletech/3d-print-cost/releases/latest)
 [![Download](https://img.shields.io/github/downloads/emanueletech/3d-print-cost/total?label=download&color=43d17a)](https://github.com/emanueletech/3d-print-cost/releases)
-[![Ultima versione](https://img.shields.io/github/v/release/emanueletech/3d-print-cost?label=versione&color=4aa3ff)](https://github.com/emanueletech/3d-print-cost/releases/latest)
-[![Stelle](https://img.shields.io/github/stars/emanueletech/3d-print-cost?label=stelle&color=ffb347)](https://github.com/emanueletech/3d-print-cost/stargazers)
+[![Stelle](https://img.shields.io/github/stars/emanueletech/3d-print-cost?label=stelle%20%2F%20stars&color=ffb347)](https://github.com/emanueletech/3d-print-cost/stargazers)
+[![Lingue](https://img.shields.io/badge/lingue%20%2F%20languages-IT%20·%20EN%20·%20ES%20·%20FR-9b7bff)](data/i18n)
+[![Contributi benvenuti](https://img.shields.io/badge/contributi%20%2F%20contributions-benvenuti%20%2F%20welcome-ff6fa8)](CONTRIBUTING.md)
 
-**IT** — Calcola tempi, materiale per colore e costo reale delle stampe 3D a partire dai file `.3mf` già slicati (Bambu Studio / OrcaSlicer).
+[![Windows](https://img.shields.io/badge/Windows-download-0078D6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==)](https://github.com/emanueletech/3d-print-cost/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-download-1f1f1f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/emanueletech/3d-print-cost/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-download-e95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/emanueletech/3d-print-cost/releases/latest)
+[![Browser](https://img.shields.io/badge/Browser-index.html-555?style=for-the-badge&logo=googlechrome&logoColor=white)](index.html)
 
-- Trascina uno o più `.3mf` slicati
-- Scegli la stampante: i campi (potenza media) si precompilano
-- Imposta il costo dell'energia (€/kWh) e i prezzi delle bobine
-- Ottieni: tempo totale, grammi per colore, bobine da comprare, costo corrente e costo reale
+[Funzioni / Features](#-cosa-fa--what-it-does) · [Installazione / Install](#-installazione--install) · [Contribuire / Contributing](#-contribuire--contributing) · [Trasparenza / Transparency](#-trasparenza--transparency) · [Licenza / License](#-licenza--license)
 
-**EN** — Work out print time, filament per color and the real cost of 3D prints from already-sliced `.3mf` files (Bambu Studio / OrcaSlicer).
+<br>
 
-- Drop one or more sliced `.3mf` files
-- Pick your printer: fields (average wattage) get pre-filled
-- Set your energy cost (€/kWh) and spool prices
-- Get: total time, grams per color, spools to buy, electricity cost and real cost
+<img src="docs/screenshots/panoramica.jpg" alt="Panoramica di un progetto: tempo di stampa, materiale, costo reale, bobine, corrente e piatti" width="860"><br>
+<sub>Screenshot dell'app per Windows e Linux · <i>Windows and Linux app screenshots</i></sub>
 
-## Come si usa / How to use
+</div>
 
-| | IT | EN |
-|---|---|---|
-| **Windows** | Installa `3D-Print-Cost-Setup.exe` (vedi sotto) | Install `3D-Print-Cost-Setup.exe` (see below) |
-| **macOS** | Scarica `3D-Print-Cost.dmg` dalla pagina **Releases** (vedi sotto) | Download `3D-Print-Cost.dmg` from the **Releases** page (see below) |
-| **Linux** | Scarica l'`AppImage` o il `.deb` dalla pagina **Releases** (vedi sotto) | Download the `AppImage` or `.deb` from the **Releases** page (see below) |
-| **Browser** | Apri `index.html` (versione ridotta, senza slicing) | Open `index.html` (lite version, no slicing) |
+## ✨ Cosa fa / What it does
 
----
+| | 🇮🇹 Italiano | 🇺🇸 English |
+|:-:|---|---|
+| 📂 | Trascina uno o più `.3mf` slicati (Bambu Studio / OrcaSlicer) | Drop one or more sliced `.3mf` files (Bambu Studio / OrcaSlicer) |
+| 🖨️ | Scegli la stampante: la potenza media si compila da sola | Pick your printer: the average wattage fills itself in |
+| 🧵 | Grammi per colore, bobine da comprare con gli sconti Bambu | Grams per color, spools to buy with Bambu discounts |
+| 💶 | Costo reale: materiale, energia, usura, avvii e quota fallimenti | Real cost: material, energy, wear, startups and failure allowance |
+| ⇄ | Confronta lo stesso progetto su un'altra stampante | Compare the same project on another printer |
+| 📒 | Storico dei costi con totali mensili ed export CSV | Cost history with monthly totals and CSV export |
+| 🧾 | Preventivo per il cliente in PDF, con logo e margine | Customer quote as a PDF, with logo and margin |
+| 🌍 | Italiano, English, Español, Français | Italian, English, Spanish, French |
 
-## Windows
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/colors-spools.jpg" alt="Colors and spools: grams, cost used and spools to buy for each color"></td>
+    <td width="50%"><img src="docs/screenshots/preventivo.jpg" alt="Preventivo: anteprima del documento per il cliente con prezzo finale"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Colori & Bobine · <i>Colors & Spools</i></sub></td>
+    <td align="center"><sub>Preventivo · <i>Customer quote</i></sub></td>
+  </tr>
+</table>
 
-### Installazione / Install
+## 📥 Installazione / Install
+
+Tutti i pacchetti sono nella pagina **[Releases](https://github.com/emanueletech/3d-print-cost/releases/latest)**. Clicca il tuo sistema per i passaggi.<br>
+*Every package is on the **[Releases](https://github.com/emanueletech/3d-print-cost/releases/latest)** page. Click your system for the steps.*
+
+<details>
+<summary><b>🪟 Windows</b> — <code>3D-Print-Cost-Setup-&lt;versione&gt;.exe</code></summary>
+
+<br>
 
 **IT**
 
-1. Scarica `3D-Print-Cost-Setup-<versione>.exe` dalla pagina **Releases** (oppure dagli artefatti dell'azione *Installer Windows*).
+1. Scarica `3D-Print-Cost-Setup-<versione>.exe` dalla pagina **Releases** (oppure dagli artefatti dell'azione *Pacchetti Windows, macOS e Linux*).
 2. Avvialo. Windows mostra **"Windows ha protetto il PC"** perché l'app non ha una firma digitale a pagamento: clicca **Ulteriori informazioni → Esegui comunque**. È la stessa cosa del `xattr -dr com.apple.quarantine` su Mac.
 3. Scegli se installare solo per te (predefinito, nessuna richiesta di amministratore) o per tutti gli utenti.
 4. Esiste anche `3D-Print-Cost-Portable-<versione>.exe`: file unico, nessuna installazione, si può tenere su una chiavetta.
@@ -45,7 +73,7 @@ Requisiti: Windows 10 o 11 (64 bit). Su Windows ARM gira in emulazione x64.
 
 **EN**
 
-1. Download `3D-Print-Cost-Setup-<version>.exe` from **Releases** (or from the *Installer Windows* action artifacts).
+1. Download `3D-Print-Cost-Setup-<version>.exe` from **Releases** (or from the *Pacchetti Windows, macOS e Linux* action artifacts).
 2. Run it. Windows shows **"Windows protected your PC"** because the app has no paid code-signing certificate: click **More info → Run anyway**. Same idea as `xattr -dr com.apple.quarantine` on Mac.
 3. Choose a per-user install (default, no admin prompt) or all-users.
 4. A `3D-Print-Cost-Portable-<version>.exe` is also built: single file, no install, USB-stick friendly.
@@ -53,25 +81,12 @@ Requisiti: Windows 10 o 11 (64 bit). Su Windows ARM gira in emulazione x64.
 Requirements: Windows 10 or 11 (64-bit); runs under x64 emulation on Windows ARM.
 **Bambu Studio is optional**: already-sliced `.3mf` work on their own; it is only needed to slice from the app or to import STEP files. If it lives in an unusual folder, point to it in *Costs & Setup → Slicer*.
 
-### Costruire l'installer / Build the installer
+</details>
 
-Da GitHub, senza un PC Windows: **Actions → Installer Windows → Run workflow**; l'`.exe` finisce fra gli artefatti. Con un tag `v*` viene anche allegato alla release.
+<details>
+<summary><b>🍎 macOS</b> — <code>3D-Print-Cost.dmg</code> · macOS 26, Apple Silicon</summary>
 
-On a Windows machine:
-
-```bash
-cd app
-npm install
-npm start        # avvia l'app in sviluppo / run in development
-npm test         # test di zip, parsing 3mf, remap, sblocco, mesh
-npm run dist:win # crea dist/3D-Print-Cost-Setup-<versione>.exe + versione portatile
-```
-
----
-
-## macOS
-
-### Installazione / Install
+<br>
 
 **IT**
 
@@ -97,18 +112,12 @@ xattr -dr com.apple.quarantine "/Applications/3D Print Cost.app"
 
 Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `arm64`; Intel Macs are not supported). On older Macs use the web version (`index.html`).
 
-### Costruire l'app / Build the app
+</details>
 
-```bash
-bash native/build.sh     # compila 3D Print Cost.app
-bash native/make-dmg.sh  # crea il .dmg distribuibile
-```
+<details>
+<summary><b>🐧 Linux</b> — <code>.AppImage</code> · <code>.deb</code></summary>
 
----
-
-## Linux
-
-### Installazione / Install
+<br>
 
 **IT**
 
@@ -126,17 +135,80 @@ bash native/make-dmg.sh  # crea il .dmg distribuibile
 
 **Bambu Studio is optional** here too: already-sliced `.3mf` work on their own. If it lives in an unusual place (e.g. an AppImage), point to it in *Costs & Setup → Slicer*.
 
-### Costruire i pacchetti / Build the packages
+</details>
+
+<details>
+<summary><b>🌐 Browser</b> — <code>index.html</code></summary>
+
+<br>
+
+**IT** — Apri [`index.html`](index.html) nel browser: versione ridotta, legge i `.3mf` già slicati ma non slica.
+
+**EN** — Open [`index.html`](index.html) in your browser: a lite version that reads already-sliced `.3mf` files but doesn't slice.
+
+</details>
+
+## 🤝 Contribuire / Contributing
+
+**IT** — Non serve saper programmare: puoi aggiungere la tua stampante (o correggerne i watt con una misura vera), una marca di filamento o una traduzione dal browser, senza git. La guida è in [CONTRIBUTING.md](CONTRIBUTING.md#-italiano); per bug, filamenti e lingue ci sono i [modelli di issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+
+**EN** — No programming needed: you can add your printer (or fix its wattage with a real measurement), a filament brand or a translation from your browser, without git. The guide is in [CONTRIBUTING.md](CONTRIBUTING.md#add-your-printer-in-5-minutes); for bugs, filaments and languages there are [issue templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+
+| 🖨️ Stampante / Printer | 🧵 Filamento / Filament | 🌍 Lingua / Language |
+|---|---|---|
+| [`data/printers/`](data/printers) | [`data/filaments/`](data/filaments) | [`data/i18n/`](data/i18n) |
+| [Guida / Guide](CONTRIBUTING.md#add-your-printer-in-5-minutes) | [Guida / Guide](CONTRIBUTING.md#add-or-fix-a-filament-brand) | [Guida / Guide](CONTRIBUTING.md#translate-the-app) |
+
+## 📐 Come calcola / How it calculates
+
+- I tempi e i grammi vengono letti dal 3mf slicato (`Metadata/slice_info.config`): l'app non slica da sola, chiede a Bambu Studio.
+- La potenza media per stampante è indicativa: misurala con una presa smart per la massima precisione.
+- Il costo reale somma materiale consumato (€/kg del materiale abbinato al colore), energia, usura macchina, avvii e quota fallimenti.
+
+*Print times and grams are read from the sliced 3mf (`Metadata/slice_info.config`): the app does not slice by itself, it asks Bambu Studio. Per-printer average wattage is indicative: measure with a smart plug for best accuracy. The real cost adds up used material (€/kg of the material matched to each color), energy, machine wear, startups and a failure allowance.*
+
+## 🛠️ Sviluppo / Development
+
+<details>
+<summary><b>Costruire le app / Build the apps</b></summary>
+
+<br>
+
+**Windows** — Da GitHub, senza un PC Windows: **Actions → Pacchetti Windows, macOS e Linux → Run workflow**; i pacchetti finiscono fra gli artefatti. Con un tag `v*` vengono anche allegati alla release. *From GitHub, no Windows PC needed: same workflow, packages end up in the artifacts.*
+
+```bash
+cd app
+npm install
+npm start        # avvia l'app in sviluppo / run in development
+npm test         # test di zip, parsing 3mf, remap, sblocco, mesh, dati
+npm run dist:win # crea dist/3D-Print-Cost-Setup-<versione>.exe + versione portatile
+```
+
+**macOS**
+
+```bash
+bash native/build.sh     # compila 3D Print Cost.app
+bash native/make-dmg.sh  # crea il .dmg distribuibile
+```
+
+**Linux**
 
 ```bash
 cd app && npm install && npm run dist:linux   # crea dist/*.AppImage e dist/*.deb
 ```
 
-## Struttura / Layout
+L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in JavaScript, quindi funziona su Windows senza installare nulla. *The desktop app needs neither `unzip` nor Python: it reads and rewrites `.3mf` files in JavaScript.*
+
+</details>
+
+<details>
+<summary><b>Struttura / Layout</b></summary>
+
+<br>
 
 - `index.html` — versione web (lettura dei `.3mf` slicati)
 - `app/` — app desktop Electron (Windows, e utilizzabile anche su macOS/Linux)
-  - `lib/` — lettura zip/3mf, rimappaggio griglia, slicing, database, sblocco
+  - `lib/` — lettura zip/3mf, rimappaggio griglia, slicing, database, sblocco, dati e lingue
   - `renderer/` — interfaccia e vista 3D WebGL
   - `test/` — test eseguibili con `npm test`
 - `native/` — app nativa macOS (SwiftUI) e script `.dmg`
@@ -145,17 +217,12 @@ cd app && npm install && npm run dist:linux   # crea dist/*.AppImage e dist/*.de
   - `filaments/` — preset dei materiali, un file per marca / material presets, one file per brand
   - `i18n/` — testi dell'interfaccia, un file per lingua (IT/EN/ES/FR) / interface texts, one file per language
 - `scripts/validate-data.js` — controllo dei file in `data/` (gira in `npm test` e su ogni pull request)
-- `.github/workflows/` — costruzione automatica dei pacchetti (Windows, macOS, Linux)
+- `docs/` — roadmap e screenshot
+- `.github/workflows/` — costruzione automatica dei pacchetti (Windows, macOS, Linux) e controlli delle pull request
 
-L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in JavaScript, quindi funziona su Windows senza installare nulla.
+</details>
 
-## Contribuire / Contributing
-
-**IT** — Non serve saper programmare: puoi aggiungere la tua stampante (o correggerne i watt con una misura vera), una marca di filamento o una traduzione dal browser, senza git. La guida è in [CONTRIBUTING.md](CONTRIBUTING.md#-italiano); per bug, filamenti e lingue ci sono i [modelli di issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
-
-**EN** — No programming needed: you can add your printer (or fix its wattage with a real measurement), a filament brand or a translation from your browser, without git. The guide is in [CONTRIBUTING.md](CONTRIBUTING.md#add-your-printer-in-5-minutes); for bugs, filaments and languages there are [issue templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
-
-## Trasparenza / Transparency
+## 🔍 Trasparenza / Transparency
 
 **IT**
 
@@ -167,17 +234,14 @@ L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in 
 - **Amazon affiliate links.** The cart buttons 🛒 next to materials and the filament-deal buttons open an amazon.it search carrying the author's affiliate code (`tag=emanueleesp-21`), built into the app. Your price doesn't change; if you buy, Amazon pays the author a small commission. The app never opens anything on its own: the link only opens when you press one of those buttons. To avoid it, don't press them, or remove `&tag=emanueleesp-21` from the address in your browser before buying.
 - **Unlock.** On first launch the app asks you to open one of the author's profiles (Instagram, MakerWorld or YouTube) and to unlock it with the Telegram bot, which checks that you joined the channel and sends a signed code. The app checks the code by itself, offline, with a public key (`app/lib/unlock.js`, `native/Sources/Store.swift`); it sends no data for the unlock: the bot only sees your Telegram account, like any bot. You do it once and it stays saved on your computer. There's no setting to turn it off and the license doesn't allow removing or bypassing it ([LICENSE.md](LICENSE.md), point 4); the web version `index.html` has no unlock.
 
-## Licenza / License
+## ⚖️ Licenza / License
 
 **IT** — L'app è gratuita per tutti, anche per uso professionale. Il codice è pubblico per trasparenza e contributi, ma i diritti restano dell'autore: non è consentito ridistribuire l'app o versioni modificate, né rimuovere o alterare il meccanismo di sblocco e i crediti. Dettagli in [LICENSE.md](LICENSE.md).
 
 **EN** — The app is free for everyone, including professional use. The code is public for transparency and contributions, but all rights remain with the author: redistributing the app or modified versions, or removing/altering the unlock mechanism and credits, is not permitted. Details in [LICENSE.md](LICENSE.md).
 
-## Note
+---
 
-- I tempi e i grammi vengono letti dal 3mf slicato (`Metadata/slice_info.config`): l'app non slica da sola, chiede a Bambu Studio.
-- La potenza media per stampante è indicativa: misurala con una presa smart per la massima precisione.
-- Il costo reale somma materiale consumato (€/kg del materiale abbinato al colore), energia, usura macchina, avvii e quota fallimenti.
-- Print times and grams are read from the sliced 3mf (`Metadata/slice_info.config`): the app does not slice by itself, it asks Bambu Studio.
-- Per-printer average wattage is indicative: measure with a smart plug for best accuracy.
-- The real cost adds up used material (€/kg of the material matched to each color), energy, machine wear, startups and a failure allowance.
+<div align="center">
+<sub>Fatto con ❤️ per chi stampa in 3D · <i>Made with ❤️ for 3D printing folks</i></sub>
+</div>
