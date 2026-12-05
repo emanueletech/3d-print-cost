@@ -31,6 +31,7 @@ struct AuroraBackground: View {
 
 struct RootView: View {
     @EnvironmentObject var m: AppModel
+    @State private var dragOver = false
     var body: some View {
         ZStack(alignment: .bottom) {
             AuroraBackground()
@@ -38,15 +39,26 @@ struct RootView: View {
                 Sidebar()
                 Detail().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if let b = m.busy { BusyBar(text: b) }
-            if let n = m.notice { NoticeBar(text: n).padding(.bottom, m.busy != nil ? 58 : 0) }
+            // Nozzy in primo piano, il resto sfocato: lavora, festeggia, si rattrista
+            if let b = m.busy {
+                NozzyStageView(mood: .work, title: b, appearDelay: 0.25).id("work")
+            } else if let st = m.stage {
+                NozzyStageView(mood: st.mood, title: st.title, sub: st.sub)
+                    .id(st.id)
+                    .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { m.stage = nil } }
+            }
+            // file trascinato sulla finestra: Nozzy si emoziona
+            if dragOver {
+                NozzyStageView(mood: .excited, title: "").allowsHitTesting(false)
+            }
+            if let n = m.notice { NoticeBar(text: n) }
             if let u = m.updateTag { UpdateBar(tag: u).frame(maxHeight: .infinity, alignment: .top).padding(.top, 16) }
             if !m.unlocked { GateView() }        // schermata di sblocco all'avvio
         }
         .preferredColorScheme(.dark)
         // tabella del confronto stampanti (v1.3)
         .sheet(item: $m.compareData) { d in CompareSheet(d: d).environmentObject(m) }
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+        .onDrop(of: [.fileURL], isTargeted: $dragOver) { providers in
             for p in providers {
                 _ = p.loadObject(ofClass: URL.self) { url, _ in
                     if let url { Task { @MainActor in m.add(paths: [url.path]) } }
@@ -68,9 +80,7 @@ struct GateView: View {
             AuroraBackground()
             Rectangle().fill(.black.opacity(0.35)).ignoresSafeArea()
             VStack(spacing: 16) {
-                Image(systemName: "lock.open.fill").font(.system(size: 28)).foregroundStyle(.white)
-                    .frame(width: 62, height: 62).background(Circle().fill(Color.accentColor.opacity(0.9)))
-                    .shadow(color: .accentColor.opacity(0.5), radius: 16)
+                NozzyView(mood: .wave, size: 110).padding(.bottom, -6)
                 Text(m.t("gateTitle")).font(.system(size: 30, weight: .bold, design: .serif))
                 Text(m.t("gateBody")).font(.system(size: 14)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 430).fixedSize(horizontal: false, vertical: true)
@@ -145,19 +155,7 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(m.t("brand"))
                 .font(.system(size: 20, weight: .semibold, design: .serif))
-                .padding(.horizontal, 6).padding(.bottom, 6)
-
-            // selettore lingua
-            HStack(spacing: 6) {
-                ForEach(Lang.allCases) { l in
-                    Button { m.lang = l } label: {
-                        Text(l.flag).font(.system(size: 15))
-                            .frame(width: 30, height: 26)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(m.lang == l ? Color.accentColor.opacity(0.9) : Color.white.opacity(0.08)))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(m.lang == l ? 0 : 0.12)))
-                    }.buttonStyle(.plain).help(l.label)
-                }
-            }.padding(.horizontal, 6).padding(.bottom, 12)
+                .padding(.horizontal, 6).padding(.bottom, 14)
 
             // gruppo Progetto
             navGroup(m.t("grpProject"), [.overview, .files, .orient, .colors, .plates, .history, .quote])
@@ -360,9 +358,12 @@ struct OverviewView: View {
     private var printDays: Int { Int(ceil(m.totalSeconds/86400)) }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(m.loaded.isEmpty ? m.t("dropStart")
-                 : "\(m.loaded.count) \(m.t("files")) · \(m.totalPlates) \(m.t("kPlates").lowercased()) · Bambu Lab H2C")
-                .foregroundStyle(.secondary).font(.system(size: 13)).padding(.bottom, 16)
+            if m.loaded.isEmpty {
+                NozzyHero().padding(.bottom, 16)
+            } else {
+                Text("\(m.loaded.count) \(m.t("files")) · \(m.totalPlates) \(m.t("kPlates").lowercased()) · Bambu Lab H2C")
+                    .foregroundStyle(.secondary).font(.system(size: 13)).padding(.bottom, 16)
+            }
 
             LazyVGrid(columns: cols, spacing: 13) {
                 StatCard(icon: "clock.fill", tint: .blue, k: m.t("kTime"),
@@ -549,7 +550,7 @@ struct FilesView: View {
             .background(RoundedRectangle(cornerRadius: 15).strokeBorder(.blue.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6])).background(Color.blue.opacity(0.08).cornerRadius(15)))
 
             if m.files.isEmpty {
-                GlassCard { Text(m.t("noFiles")).foregroundStyle(.secondary).font(.system(size: 13)).padding(18).frame(maxWidth: .infinity) }
+                GlassCard { NozzyEmpty(text: m.t("noFiles")) }
             } else {
                 VStack(spacing: 11) { ForEach(m.files) { f in FileCard(f: f) } }
             }
@@ -842,7 +843,7 @@ struct HistoryView: View {
                 Spacer()
             }
             if m.history.isEmpty {
-                GlassCard { Text(m.t("histEmpty")).foregroundStyle(.secondary).font(.system(size: 13)).padding(18).frame(maxWidth: .infinity) }
+                GlassCard { NozzyEmpty(text: m.t("histEmpty")) }
             } else {
                 monthsCard
                 entriesCard
@@ -980,7 +981,7 @@ struct QuoteView: View {
             HStack(alignment: .top, spacing: 16) {
                 form.frame(width: 320)
                 if m.loaded.isEmpty {
-                    GlassCard { Text(m.t("qEmpty")).foregroundStyle(.secondary).font(.system(size: 13)).padding(18).frame(maxWidth: .infinity) }
+                    GlassCard { NozzyEmpty(text: m.t("qEmpty")) }
                 } else {
                     // anteprima 1:1 del PDF accanto al modulo
                     QuotePaper(m: m)
@@ -1300,7 +1301,7 @@ struct PlatesView: View {
             GlassCard(pad: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     if m.mergeAdvice.isEmpty {
-                        Text(m.t("noPlates")).foregroundStyle(.secondary).font(.system(size:13)).padding(18).frame(maxWidth:.infinity)
+                        NozzyEmpty(text: m.t(m.loaded.isEmpty ? "noPlates" : "noMerge"))
                     }
                     ForEach(m.mergeAdvice) { a in
                         HStack(spacing: 8) {
@@ -1312,7 +1313,7 @@ struct PlatesView: View {
                             }.padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(.white.opacity(0.1)))
                             Text("\(m.t("thPlates")) \(a.from.map(String.init).joined(separator: ", "))").font(.system(size: 11.5, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(.white.opacity(0.1)))
                             Image(systemName: "arrow.right").font(.system(size: 10)).foregroundStyle(.secondary)
-                            Text("\(a.to) H2C").font(.system(size: 11.5, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(.green.opacity(0.18)))
+                            Text("\(a.to) \(m.t(a.to == 1 ? "plateOne" : "plateMany"))").font(.system(size: 11.5, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(.green.opacity(0.18)))
                             Spacer()
                             Text("−\(a.saved) min").font(.system(size: 12, weight: .bold)).foregroundStyle(.green)
                         }.padding(.horizontal, 8).padding(.vertical, 10).overlay(Rectangle().fill(.white.opacity(0.06)).frame(height: 1), alignment: .top)
@@ -1340,6 +1341,20 @@ struct SetupView: View {
             HStack(alignment: .top, spacing: 14) {
                 GlassCard {
                     VStack(alignment: .leading, spacing: 14) {
+                        // lingua: sta qui nelle impostazioni, non in bella vista nella barra laterale
+                        Field(m.t("fLang")) {
+                            HStack(spacing: 6) {
+                                ForEach(Lang.allCases) { l in
+                                    Button { m.lang = l } label: {
+                                        Text("\(l.flag) \(l.label)").font(.system(size: 12.5, weight: m.lang == l ? .semibold : .regular))
+                                            .padding(.horizontal, 10).frame(height: 28)
+                                            .background(RoundedRectangle(cornerRadius: 8).fill(m.lang == l ? Color.accentColor.opacity(0.9) : Color.white.opacity(0.08)))
+                                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(m.lang == l ? 0 : 0.12)))
+                                    }.buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        Divider().padding(.vertical, 2)
                         Field(m.t("fPrinter")) {
                             Picker("", selection: $m.selPrinterID) {
                                 ForEach(m.printersDB) { p in
@@ -1384,14 +1399,50 @@ struct SetupView: View {
     }
 }
 
-struct BusyBar: View {
-    let text: String
+/// Nozzy grande al centro, con l'app sfocata dietro e la frase in una scheda di vetro
+struct NozzyStageView: View {
+    var mood: NozzyMood
+    var title: String
+    var sub: String = ""
+    /// per il lavoro: compare dopo un attimo, così i caricamenti lampo non lampeggiano
+    var appearDelay: Double = 0
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        HStack(spacing: 10) { ProgressView().controlSize(.small); Text(text).font(.system(size: 13)) }
-            .padding(.horizontal, 20).padding(.vertical, 11)
-            .background(Capsule().fill(.regularMaterial)).overlay(Capsule().strokeBorder(.white.opacity(0.15)))
-            .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
-            .padding(.bottom, 26)
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            Color(hex: "0a0e1e").opacity(0.45)
+            VStack(spacing: 6) {
+                NozzyView(mood: mood, size: 210)
+                    .scaleEffect(shown || reduceMotion ? 1 : 0.7)
+                if !title.isEmpty {
+                    VStack(spacing: 4) {
+                        Text(title).font(.system(size: 19, weight: .semibold)).multilineTextAlignment(.center)
+                        if !sub.isEmpty {
+                            Text(sub).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        }
+                    }
+                    .padding(.horizontal, 26).padding(.vertical, 14)
+                    .frame(maxWidth: 520)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(.white.opacity(0.1)))
+                    .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(border, lineWidth: 1))
+                    .shadow(color: .black.opacity(0.35), radius: 25, y: 18)
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .opacity(shown ? 1 : 0)
+        .onAppear {
+            withAnimation(reduceMotion ? .none : .spring(response: 0.35, dampingFraction: 0.6).delay(appearDelay)) { shown = true }
+        }
+    }
+    private var border: Color {
+        switch mood {
+        case .happy: return Color.green.opacity(0.5)
+        case .sad: return Color.orange.opacity(0.5)
+        default: return .white.opacity(0.16)
+        }
     }
 }
 
@@ -1423,7 +1474,8 @@ struct NoticeBar: View {
             Text(text).font(.system(size: 13))
         }
         .padding(.horizontal, 20).padding(.vertical, 11)
-        .background(Capsule().fill(.regularMaterial)).overlay(Capsule().strokeBorder(.orange.opacity(0.4)))
+        .background(Capsule().fill(.regularMaterial))
+        .overlay(Capsule().strokeBorder(Color.orange.opacity(0.4)))
         .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
         .padding(.bottom, 26)
         .frame(maxWidth: 640)
@@ -1660,7 +1712,7 @@ struct OrientView: View {
                     }.frame(width: 320)
                 }
             } else {
-                GlassCard { Text(m.t("noModel")).foregroundStyle(.secondary).font(.system(size: 13)).padding(30).frame(maxWidth: .infinity) }
+                GlassCard { NozzyEmpty(text: m.t("noModel"), pad: 30) }
             }
         }
     }
@@ -1671,4 +1723,50 @@ struct OrientView: View {
         p.allowsMultipleSelection = false; p.canChooseFiles = true
         if p.runModal() == .OK, let u = p.urls.first { m.loadMesh(u.path) }
     }
+}
+
+// MARK: - Nozzy nelle schermate vuote
+
+/// Testo di una schermata vuota con Nozzy che sorride sopra.
+struct NozzyEmpty: View {
+    let text: String
+    var pad: CGFloat = 18
+    var body: some View {
+        VStack(spacing: 10) {
+            NozzyView(mood: .idle, size: 96)
+            Text(text).foregroundStyle(.secondary).font(.system(size: 13)).multilineTextAlignment(.center)
+        }
+        .padding(pad).frame(maxWidth: .infinity)
+    }
+}
+
+/// Panoramica senza file: Nozzy saluta e invita a sceglierne uno.
+struct NozzyHero: View {
+    @EnvironmentObject var m: AppModel
+    var body: some View {
+        Button { pick3mf(m) } label: {
+            HStack(spacing: 18) {
+                NozzyView(mood: .wave, size: 92)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(m.t("nozzyHello")).font(.system(size: 15, weight: .semibold))
+                    Text(m.t("dropHere")).font(.system(size: 12.5)).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 22).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            .contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Finestra di scelta dei .3mf (la stessa del pulsante in File & Slicing).
+@MainActor func pick3mf(_ m: AppModel) {
+    let p = NSOpenPanel(); p.allowedContentTypes = [UTType("com.microsoft.3mf") ?? .data]
+    p.allowsMultipleSelection = true; p.canChooseFiles = true
+    if p.runModal() == .OK { m.add(paths: p.urls.map { $0.path }) }
 }

@@ -261,19 +261,28 @@ final class AppModel: ObservableObject {
     }
 
     struct MergeAdvice: Identifiable { let id = UUID(); let file: String; let colors: [String]; let from: [Int]; let to: Int; let saved: Int }
+    /// un piatto accorpato non dovrebbe superare queste soglie (oltre, i pezzi difficilmente ci stanno)
+    static let mergeMaxH = 8.0
+    static let mergeMaxG = 400.0
     var mergeAdvice: [MergeAdvice] {
         var out: [MergeAdvice] = []
         for f in loaded {
             var groups: [String: [PlateInfo]] = [:]
             for p in f.includedPlates {
-                if p.seconds > 6*3600 && p.grams > 300 { continue }
+                // piatto già pieno: non si accorpa
+                if Double(p.seconds) > Self.mergeMaxH * 3600 * 0.75 || Double(p.grams) > Self.mergeMaxG * 0.75 { continue }
                 let key = p.colorKeys.sorted().joined(separator: "+")
                 groups[key.isEmpty ? "x" : key, default: []].append(p)
             }
             for (key, plates) in groups where plates.count >= 2 {
-                let target = max(1, Int(ceil(Double(plates.count)/3.0)))
+                // ~3 piatti piccoli per piatto, ma senza superare tempo e grammi di un piatto pieno
+                let secs = plates.reduce(0.0) { $0 + Double($1.seconds) }
+                let grams = plates.reduce(0.0) { $0 + Double($1.grams) }
+                let target = max(1, Int(ceil(Double(plates.count) / 3.0)),
+                                 Int(ceil(secs / (Self.mergeMaxH * 3600))), Int(ceil(grams / Self.mergeMaxG)))
+                if target >= plates.count { continue }
                 out.append(MergeAdvice(file: f.name.replacingOccurrences(of: ".3mf", with: ""),
-                    colors: key.split(separator: "+").map(String.init),
+                    colors: key == "x" ? [] : key.split(separator: "+").map(String.init),
                     from: plates.map { $0.index }, to: target, saved: (plates.count - target) * 8))
             }
         }
@@ -291,6 +300,7 @@ final class AppModel: ObservableObject {
                 let lf = LoadedFile(name: name, path: p, state: Slicer.analyze(p))
                 files.append(lf)
                 added3mf = true
+                if case .sliced = lf.state { cheer(name) }
                 // anteprime piatti in background (non bloccano l'interfaccia)
                 Task.detached {
                     let imgs = Slicer.thumbnails(p)
@@ -305,16 +315,33 @@ final class AppModel: ObservableObject {
         }
         // un file nuovo porta dritti dove si lavora: File & Slicing
         if added3mf { section = .files }
-        if rejected { flash("errGcode") }
+        if rejected { oops("errGcode") }
     }
 
     /// Avviso temporaneo in basso (l'equivalente del toast dell'app desktop).
     @Published var notice: String? = nil
+    /// Nozzy in primo piano (festeggia o si rattrista) con il resto dell'app sfocato dietro
+    @Published var stage: NozzyStage? = nil
     func flash(_ key: String) { flashText(t(key)) }
-    func flashText(_ msg: String) {
+    func oops(_ key: String) { flashText(t(key), mood: .sad) }
+    func cheer(_ what: String) {
+        showStage(NozzyStage(mood: .happy, title: String(format: t("nozzyCost"), eur(cost.total)), sub: what), for: 2.6)
+    }
+    /// senza umore: avviso in basso; con umore: Nozzy sale in primo piano
+    func flashText(_ msg: String, mood: NozzyMood? = nil) {
+        if let mood {
+            showStage(NozzyStage(mood: mood, title: msg, sub: mood == .sad ? t("nozzyTap") : ""), for: 4.5)
+            return
+        }
         notice = msg
         DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [weak self] in
             if self?.notice == msg { self?.notice = nil }
+        }
+    }
+    func showStage(_ s: NozzyStage, for seconds: Double) {
+        stage = s
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            if self?.stage?.id == s.id { self?.stage = nil }
         }
     }
     func remove(_ f: LoadedFile) { files.removeAll { $0.id == f.id } }
@@ -391,16 +418,24 @@ final class AppModel: ObservableObject {
                         f.state = .sliced(cur)
                         if !add.failed.isEmpty {
                             self.flashText(String(format: self.t("platesFailed"),
-                                                  add.failed.map(String.init).joined(separator: ", ")))
+                                                  add.failed.map(String.init).joined(separator: ", ")), mood: .sad)
+                        } else {
+                            self.cheer(String(format: self.t("okSliced"), f.name))
                         }
                     } else {
-                        self.flash("sliceFailed")
+                        self.oops("sliceFailed")
                     }
                 } else {
                     f.state = st
-                    if case .sliced(let a) = st, !a.failed.isEmpty {
-                        self.flashText(String(format: self.t("platesFailed"),
-                                              a.failed.map(String.init).joined(separator: ", ")))
+                    if case .sliced(let a) = st {
+                        if !a.failed.isEmpty {
+                            self.flashText(String(format: self.t("platesFailed"),
+                                                  a.failed.map(String.init).joined(separator: ", ")), mood: .sad)
+                        } else {
+                            self.cheer(String(format: self.t("okSliced"), f.name))
+                        }
+                    } else if case .error = st {
+                        self.oops("sliceFailed")
                     }
                 }
                 self.objectWillChange.send()
@@ -474,8 +509,8 @@ final class AppModel: ObservableObject {
             await MainActor.run {
                 self.busy = nil
                 guard case .sliced(let res) = st, !res.plates.isEmpty else {
-                    if case .error("noBambu") = st { self.flash("noBambuShort") }
-                    else { self.flashText(String(format: self.t("cmpFail"), target.name)) }
+                    if case .error("noBambu") = st { self.oops("noBambuShort") }
+                    else { self.flashText(String(format: self.t("cmpFail"), target.name), mood: .sad) }
                     return
                 }
                 self.compareData = CompareData(file: name,
