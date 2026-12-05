@@ -18,7 +18,7 @@
 [![Linux](https://img.shields.io/badge/Linux-download-e95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/emanueletech/3d-print-cost/releases/latest)
 [![Browser](https://img.shields.io/badge/Browser-index.html-555?style=for-the-badge&logo=googlechrome&logoColor=white)](index.html)
 
-[Funzioni / Features](#-cosa-fa--what-it-does) · [Installazione / Install](#-installazione--install) · [Contribuire / Contributing](#-contribuire--contributing) · [Trasparenza / Transparency](#-trasparenza--transparency) · [Licenza / License](#-licenza--license)
+[Funzioni / Features](#-cosa-fa--what-it-does) · [Nozzy](#-ti-presento-nozzy--meet-nozzy) · [Installazione / Install](#-installazione--install) · [Contribuire / Contributing](#-contribuire--contributing) · [Trasparenza / Transparency](#-trasparenza--transparency) · [Licenza / License](#-licenza--license)
 
 <br>
 
@@ -50,6 +50,27 @@
     <td align="center"><sub>Preventivo · <i>Customer quote</i></sub></td>
   </tr>
 </table>
+
+## 🐣 Ti presento Nozzy / Meet Nozzy
+
+<div align="center">
+
+<img src="docs/nozzy/nozzy-moods.svg" alt="Nozzy, la mascotte: saluta, si emoziona, lavora, festeggia, si rattrista" width="760">
+
+</div>
+
+| | 🇮🇹 Italiano | 🇺🇸 English |
+|:-:|---|---|
+| 👋 | **Saluta** con un occhiolino quando apri l'app senza file | **Waves** with a wink when the app has no files yet |
+| 🤩 | **Si emoziona** quando trascini un file nella finestra | **Gets excited** when you drag a file onto the window |
+| 🖨️ | **Lavora** in primo piano durante lo slicing, col filamento che scorre | **Works** front and center while slicing, filament flowing |
+| 🎉 | **Festeggia** quando il costo reale è pronto | **Celebrates** when the real cost is ready |
+| 😢 | **Si rattrista** se qualcosa va storto e ti dice cosa | **Gets sad** when something goes wrong and tells you what |
+
+<div align="center">
+<img src="docs/screenshots/nozzy-costo.jpg" alt="Nozzy festeggia in primo piano il costo reale del progetto, con l'app sfocata dietro" width="640"><br>
+<sub>Costo pronto: Nozzy sale in primo piano · <i>Cost ready: Nozzy steps into the spotlight</i></sub>
+</div>
 
 ## 📥 Installazione / Install
 
