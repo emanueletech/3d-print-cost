@@ -56,6 +56,13 @@ commit restano in italiano.
 - `index.html` — versione web
 - `app/` — app desktop Electron (Windows/macOS/Linux); `npm test` prima di ogni commit
 - `native/` — app nativa macOS (SwiftUI)
-- `data/printers/` — stampanti predefinite, un JSON ciascuna, lette da entrambe le app
+- `data/` — dati letti da entrambe le app (Electron: `app/lib/data.js`, `app/lib/i18n.js`;
+  Swift: `native/Sources/Store.swift`, `native/Sources/Loc.swift`); `native/check-data.sh`
+  verifica che le due app leggano gli stessi valori
+  - `printers/` — stampanti predefinite, un JSON ciascuna
+  - `filaments/` — preset dei materiali, un JSON per marca; `default-materials.json` = materiali iniziali
+  - `i18n/` — testi dell'interfaccia, un JSON per lingua; un testo nuovo va in tutti i file
+    (le chiavi `.mac` sono varianti solo per l'app macOS)
+  - `*-order.json` — ordine di stampanti, marche e lingue
 - `scripts/validate-data.js` — controllo dei file in `data/` (in `npm test` e su ogni PR)
 - `.github/workflows/` — pacchetti Windows/macOS/Linux e controlli delle PR

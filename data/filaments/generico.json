@@ -1,0 +1,14 @@
+{
+  "brand": "Generico",
+  "source": "Generic entry per material type: typical densities and an indicative price of 20 EUR per kg, carried over from the built-in presets of app v1.3.0.",
+  "materials": [
+    { "type": "PLA", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.24 },
+    { "type": "PLA Matte", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.24 },
+    { "type": "PETG", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.27 },
+    { "type": "ABS", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.04 },
+    { "type": "ASA", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.07 },
+    { "type": "PC", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.2 },
+    { "type": "TPU 95A", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.21 },
+    { "type": "Nylon PA", "colorName": "—", "hex": "#8E9089", "costPerKg": 20, "density": 1.14 }
+  ]
+}

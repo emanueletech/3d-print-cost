@@ -1,0 +1,14 @@
+{
+  "brand": "eSun",
+  "source": "Prices (EUR per kg) and densities carried over from the built-in presets of app v1.3.0. A link to the current eSun or shop page with the date you checked would make them better.",
+  "materials": [
+    { "type": "PLA+", "colorName": "Nero", "hex": "#1A1A1A", "costPerKg": 19.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "Bianco", "hex": "#F5F5F5", "costPerKg": 19.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "Grigio", "hex": "#808080", "costPerKg": 19.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "Rosso", "hex": "#C0392B", "costPerKg": 19.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "Blu", "hex": "#2049B0", "costPerKg": 19.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "Giallo", "hex": "#F2C200", "costPerKg": 19.99, "density": 1.24 },
+    { "type": "PETG", "colorName": "Nero", "hex": "#1A1A1A", "costPerKg": 21.99, "density": 1.27 },
+    { "type": "ABS+", "colorName": "Nero", "hex": "#1A1A1A", "costPerKg": 20.99, "density": 1.06 }
+  ]
+}

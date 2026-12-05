@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks! The app is available in Italian, English, Spanish and French. Strings still live in the code for now: open this issue and we'll agree on the easiest way for you to send the translation (for example a list of English strings to translate).
+        Thanks! The app is available in Italian, English, Spanish and French. All texts live in `data/i18n/`, one file per language: you can translate or fix them right on GitHub, see [Translate the app](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#translate-the-app). Open this issue if you'd rather tell us first, or prefer to send the translation another way.
 
         *Puoi scrivere anche in italiano.*
   - type: input
