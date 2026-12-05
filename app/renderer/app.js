@@ -1161,13 +1161,13 @@
       <h1>${esc(t('gateTitle'))}</h1>
       <p>${esc(t('gateBody'))}</p>
       <div class="socials">
-        <button data-follow="${AUTHOR.instagram}"><i class="ig">📷</i>Instagram</button>
-        <button data-follow="${AUTHOR.makerworld}"><i class="mw">🧊</i>MakerWorld</button>
-        <button data-follow="${AUTHOR.youtube}"><i class="yt">▶︎</i>YouTube</button>
+        <button data-follow="${AUTHOR.instagram}"><i class="ig">${BRAND_ICONS.instagram}</i>Instagram</button>
+        <button data-follow="${AUTHOR.makerworld}"><i class="mw">${BRAND_ICONS.makerworld}</i>MakerWorld</button>
+        <button data-follow="${AUTHOR.youtube}"><i class="yt">${BRAND_ICONS.youtube}</i>YouTube</button>
       </div>
       <hr>
       <div class="tgstep${followed ? '' : ' off'}">
-        <button class="btn tg" data-act="openBot" ${dis}>✈︎ ${esc(t('gateTelegram'))}</button>
+        <button class="btn tg" data-act="openBot" ${dis}>${BRAND_ICONS.telegram} ${esc(t('gateTelegram'))}</button>
         <div class="note center">${esc(t(followed ? 'gateTgHint' : 'gateLocked'))}</div>
         <div class="note center">${esc(t('gateCodeMobile'))}</div>
         <div class="coderow">
@@ -1196,9 +1196,9 @@
       <div class="credits">
         <div class="note">${esc(t('followFree'))}</div>
         <div class="crow"><b>${esc(t('madeBy'))} Emanuele</b>
-          <button data-open="${AUTHOR.instagram}" title="Instagram">📷</button>
-          <button data-open="${AUTHOR.telegram}" title="Telegram">✈︎</button>
-          <button data-open="${AUTHOR.makerworld}" title="MakerWorld">🧊</button>
+          <button data-open="${AUTHOR.instagram}" title="Instagram">${BRAND_ICONS.instagram}</button>
+          <button data-open="${AUTHOR.telegram}" title="Telegram">${BRAND_ICONS.telegram}</button>
+          <button data-open="${AUTHOR.makerworld}" title="MakerWorld">${BRAND_ICONS.makerworld}</button>
         </div>
       </div>`;
   }

@@ -77,9 +77,9 @@ struct GateView: View {
 
                 // 1) prima il follow: apre il profilo e abilita il passaggio Telegram
                 HStack(spacing: 14) {
-                    follow("camera.fill", "Instagram", .pink, Author.instagram)
-                    follow("cube.fill", "MakerWorld", .orange, Author.makerworld)
-                    follow("play.rectangle.fill", "YouTube", .red, Author.youtube)
+                    follow("instagram", "camera.fill", "Instagram", Color(hex: "E4405F"), Author.instagram)
+                    follow("makerworld", "cube.fill", "MakerWorld", Color(hex: "00AE42"), Author.makerworld)
+                    follow("youtube", "play.rectangle.fill", "YouTube", Color(hex: "FF0000"), Author.youtube)
                 }
 
                 Divider().frame(width: 300).padding(.vertical, 2)
@@ -87,7 +87,7 @@ struct GateView: View {
                 // 2) poi la verifica via Telegram — attiva solo dopo il follow
                 Group {
                     Button { m.openSocial(Author.telegramBot) } label: {
-                        HStack(spacing: 8) { Image(systemName: "paperplane.fill"); Text(m.t("gateTelegram")).fontWeight(.semibold) }
+                        HStack(spacing: 8) { brandIcon("telegram", "paperplane.fill", 15); Text(m.t("gateTelegram")).fontWeight(.semibold) }
                             .frame(maxWidth: 300).padding(.vertical, 4)
                     }.buttonStyle(.borderedProminent).controlSize(.large).tint(Color(hex: "229ED9"))
                     Text(m.t(m.followClicked ? "gateTgHint" : "gateLocked")).font(.system(size: 11.5)).foregroundStyle(.secondary)
@@ -126,10 +126,10 @@ struct GateView: View {
         .preferredColorScheme(.dark)
     }
     func submitCode() { withAnimation { codeWrong = !m.tryUnlockCode(code) } }
-    @ViewBuilder func follow(_ icon: String, _ name: String, _ tint: Color, _ url: String) -> some View {
+    @ViewBuilder func follow(_ brand: String, _ symbol: String, _ name: String, _ tint: Color, _ url: String) -> some View {
         Button { m.followTapped(url) } label: {
             VStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 17)).foregroundStyle(.white)
+                brandIcon(brand, symbol, 20).foregroundStyle(.white)
                     .frame(width: 44, height: 44).background(Circle().fill(tint))
                 Text(name).font(.system(size: 10.5, weight: .medium))
             }
@@ -171,9 +171,9 @@ struct Sidebar: View {
                 HStack(spacing: 8) {
                     Text("\(m.t("madeBy")) \(Author.name)").font(.system(size: 10.5, weight: .semibold))
                     Spacer()
-                    socialBtn("camera.fill", Author.instagram, "Instagram")
-                    socialBtn("paperplane.fill", Author.telegram, "Telegram")
-                    socialBtn("cube.fill", Author.makerworld, "MakerWorld")
+                    socialBtn("instagram", "camera.fill", Author.instagram, "Instagram")
+                    socialBtn("telegram", "paperplane.fill", Author.telegram, "Telegram")
+                    socialBtn("makerworld", "cube.fill", Author.makerworld, "MakerWorld")
                 }
             }
             .padding(10).background(RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.06)))
@@ -185,9 +185,9 @@ struct Sidebar: View {
         .overlay(Rectangle().fill(.white.opacity(0.08)).frame(width: 1), alignment: .trailing)
     }
 
-    @ViewBuilder func socialBtn(_ icon: String, _ url: String, _ help: String) -> some View {
+    @ViewBuilder func socialBtn(_ brand: String, _ symbol: String, _ url: String, _ help: String) -> some View {
         Button { m.openSocial(url) } label: {
-            Image(systemName: icon).font(.system(size: 12)).frame(width: 24, height: 24)
+            brandIcon(brand, symbol, 12).frame(width: 24, height: 24)
                 .background(Circle().fill(.white.opacity(0.1)))
         }.buttonStyle(.plain).foregroundStyle(.secondary).help(help)
     }
@@ -949,6 +949,18 @@ struct HistoryView: View {
 // MARK: - Preventivo per clienti (v1.3)
 
 /// decodifica il logo salvato come data URL ("data:image/png;base64,…")
+/// Logo di un profilo dell'autore (PNG in Resources/social, copiati da native/Social
+/// da build.sh), colorato come il testo. Se il file manca, il simbolo di sistema.
+@ViewBuilder func brandIcon(_ brand: String, _ symbol: String, _ size: CGFloat) -> some View {
+    if let url = Bundle.main.url(forResource: brand, withExtension: "png", subdirectory: "social"),
+       let img = NSImage(contentsOf: url) {
+        Image(nsImage: img).renderingMode(.template).resizable().interpolation(.high)
+            .scaledToFit().frame(width: size, height: size)
+    } else {
+        Image(systemName: symbol).font(.system(size: size))
+    }
+}
+
 func logoNSImage(_ s: String?) -> NSImage? {
     guard let s, s.hasPrefix("data:"), let comma = s.firstIndex(of: ","),
           let d = Data(base64Encoded: String(s[s.index(after: comma)...])) else { return nil }

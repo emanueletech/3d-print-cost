@@ -101,6 +101,8 @@ aside .spacer { flex: 1; }
   background: rgba(255, 255, 255, .1); color: var(--dim); font-size: 11px; cursor: pointer;
 }
 .crow button:hover { background: rgba(255, 255, 255, .2); color: #fff; }
+.crow button { display: grid; place-items: center; padding: 0; }
+.crow button svg { width: 12px; height: 12px; fill: currentColor; }
 
 /* ---------- area principale ---------- */
 
@@ -415,7 +417,9 @@ option { background: #18203a; }
   width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
   font-size: 17px; font-style: normal;
 }
-.socials .ig { background: #d6336c; } .socials .mw { background: #f08c00; } .socials .yt { background: #e03131; }
+.socials i svg { width: 20px; height: 20px; fill: #fff; }
+.socials .ig { background: #e4405f; } .socials .mw { background: #00ae42; } .socials .yt { background: #ff0000; }
+.btn.tg svg { width: 15px; height: 15px; fill: currentColor; vertical-align: -2px; margin-right: 4px; }
 .coderow { display: flex; gap: 8px; align-items: center; }
 /* accoglie il token firmato incollato (~140 caratteri), non più un codice a 6 cifre */
 #unlockCode {
