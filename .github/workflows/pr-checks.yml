@@ -63,7 +63,8 @@ jobs:
         shell: bash
         run: |
           RES="native/3D Print Cost.app/Contents/Resources/data"
-          diff <(ls data/*.json | xargs -n1 basename) <(ls "$RES"/*.json | xargs -n1 basename)
+          # il nome del bundle ha spazi: ls dentro le cartelle, niente xargs
+          diff <(cd data && ls *.json) <(cd "$RES" && ls *.json)
           for d in printers filaments i18n; do
             diff <(ls data/$d) <(ls "$RES/$d")
             echo "✓ $d: $(ls "$RES/$d" | wc -l | tr -d ' ') file nel bundle"
