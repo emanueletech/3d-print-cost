@@ -59,7 +59,8 @@ enum License {
     }
 
     static func activate(_ input: String, label: String) async -> Outcome {
-        let key = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Polar distingue maiuscole e minuscole e le sue chiavi sono tutte maiuscole
+        let key = input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard isKey(key) else { return .bad }
         guard configured else { return .off }
         do {

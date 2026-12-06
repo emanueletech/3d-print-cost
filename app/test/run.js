@@ -746,7 +746,7 @@ async function licenseChecks() {
     assert.deepStrictEqual(await license.activate(KEY, 'x', fakePolar().fetchImpl), { ok: false, reason: 'off' });
     store.Author.polarOrgId = ORG; store.Author.polarBenefitId = BEN;
     const ok = fakePolar();
-    const r = await license.activate(`  ${KEY}\n`, '3D Print Cost · Linux', ok.fetchImpl);
+    const r = await license.activate(`  ${KEY.toLowerCase()}\n`, '3D Print Cost · Linux', ok.fetchImpl); // incollata in minuscolo
     assert.ok(r.ok && r.proKey.activation === 'act-1' && license.hasKey(r.proKey), JSON.stringify(r));
     assert.deepStrictEqual(ok.calls.map((c) => c[0]), ['validate', 'activate']);
     assert.strictEqual(ok.calls[1][1].label, '3D Print Cost · Linux');
