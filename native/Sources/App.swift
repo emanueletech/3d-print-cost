@@ -326,10 +326,11 @@ final class AppModel: ObservableObject {
                                   "webp": "image/webp"][(low as NSString).pathExtension] {
                 // un'immagine trascinata diventa il logo del preventivo (stesso limite del pulsante)
                 guard let data = try? Data(contentsOf: URL(fileURLWithPath: p)) else { continue }
-                if data.count > 2 * 1024 * 1024 { flash("qLogoBig"); continue }
+                if data.count > 2 * 1024 * 1024 { oops("qLogoBig"); continue }
                 quote.logo = "data:\(mime);base64,\(data.base64EncodedString())"
                 section = .quote
-                flash("qLogoSet")
+                // Nozzy festeggia il logo nuovo, come quando un costo è pronto
+                showStage(NozzyStage(mood: .happy, title: t("qLogoSet"), sub: (p as NSString).lastPathComponent), for: 2.6)
             } else {
                 rejected = true   // es. G-code puro: senza metadati 3mf non c'è nulla da leggere
             }
