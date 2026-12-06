@@ -34,6 +34,7 @@
 | 📂 | Trascina uno o più `.3mf` slicati (Bambu Studio / OrcaSlicer) | Drop one or more sliced `.3mf` files (Bambu Studio / OrcaSlicer) |
 | 🖨️ | Scegli la stampante: la potenza media si compila da sola | Pick your printer: the average wattage fills itself in |
 | 🧵 | Grammi per colore, bobine da comprare con gli sconti Bambu | Grams per color, spools to buy with Bambu discounts |
+| 📦 | Magazzino: la scorta cala con le stampe salvate e Nozzy avvisa se non basta | Spool stock: it goes down as you log prints, and Nozzy warns when it runs short |
 | 💶 | Costo reale: materiale, energia, usura, avvii e quota fallimenti | Real cost: material, energy, wear, startups and failure allowance |
 | ⇄ | Confronta lo stesso progetto su un'altra stampante | Compare the same project on another printer |
 | 📒 | Storico dei costi con totali mensili ed export CSV | Cost history with monthly totals and CSV export |
