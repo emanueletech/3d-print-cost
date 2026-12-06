@@ -695,9 +695,14 @@
 
   // marchio in fondo al preventivo: l'icona dell'app e «Generato con 3D Print Cost»
   const QP_MARK = window.Logo ? Logo.svg('icon', 'qpmark') : '';
+  // filigrana: il logo, tenue, al centro del foglio, dietro alle cifre. Il marchio in
+  // fondo si toglie ritagliando; questa no, senza tagliare via anche il preventivo
+  const QP_WM = window.Logo
+    ? `url("data:image/svg+xml,${encodeURIComponent(Logo.svg('h', 'qpwm').replace('</defs>', '</defs><g opacity=".07">').replace(/<\/svg>\s*$/, '</g></svg>'))}")`
+    : 'none';
   const QP_ACCENT = '#22242b'; // colore predefinito del documento (lo stesso del testo)
   const QP_CSS = `
-    .qp { background: #ffffff; color: #22242b; border-radius: 10px; padding: 34px 38px;
+    .qp { background: #ffffff ${QP_WM} center 56% / 80% auto no-repeat; color: #22242b; border-radius: 10px; padding: 34px 38px;
           font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; font-size: 13px; }
     .qp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
     .qp-ident { display: flex; align-items: flex-start; gap: 14px; }

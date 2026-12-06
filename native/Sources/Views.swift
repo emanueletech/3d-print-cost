@@ -1312,7 +1312,21 @@ struct QuotePaper: View {
         }
         .padding(38)
         .frame(width: 595, alignment: .leading)
-        .background(Color.white)
+        .background {
+            // filigrana: il logo, tenue, al centro del foglio, dietro alle cifre. Il marchio in
+            // fondo si toglie ritagliando; questa no, senza tagliare via anche il preventivo
+            GeometryReader { g in
+                ZStack {
+                    Color.white
+                    if let wm = LogoMark.image {
+                        Image(nsImage: wm).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+                            .frame(width: g.size.width * 0.8)
+                            .opacity(0.07)
+                            .position(x: g.size.width / 2, y: g.size.height * 0.56)
+                    }
+                }
+            }
+        }
         .foregroundStyle(ink)
         .environment(\.colorScheme, .light)
     }
