@@ -49,6 +49,12 @@ con titolo e testo codificati per URL). La pull request la apre lui.
   se dall'ultimo tag sono cambiati solo i dati, alza la versione patch, scrive
   le note IT/EN e avvia la release. Se è cambiato codice (`app/`, `native/`,
   `scripts/`) non fa niente: quella release si prepara a mano come sempre.
+- `.github/workflows/release-auto.yml`: quando in `main` arriva una versione
+  nuova in `app/package.json` (il merge della PR "Release X.Y.Z"), avvia da solo
+  `windows-installer.yml` con `release_tag=vX.Y.Z`. Prima controlla che
+  `native/Info.plist` e `.github/RELEASE_NOTES.md` siano della stessa versione;
+  se il tag esiste già non fa niente. Per una release basta quindi preparare il
+  ramo (versione nei due file + note) e far unire la PR.
 
 ## Lingue
 
