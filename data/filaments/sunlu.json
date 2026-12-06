@@ -1,0 +1,16 @@
+{
+  "brand": "SUNLU",
+  "source": "Single-spool list prices (EUR per kg) from the SUNLU EU store (de.store.sunlu.com, checked 2026-12-06): PLA 17.99, PLA+ 18.99, PETG 19.99, ABS 17.99. Densities from SUNLU spec sheets (PLA/PLA+ 1.24, PETG 1.27, ABS 1.04).",
+  "materials": [
+    { "type": "PLA+", "colorName": "Black", "hex": "#1A1A1A", "costPerKg": 18.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "White", "hex": "#F5F5F5", "costPerKg": 18.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "Gray", "hex": "#808080", "costPerKg": 18.99, "density": 1.24 },
+    { "type": "PLA+", "colorName": "Red", "hex": "#C0392B", "costPerKg": 18.99, "density": 1.24 },
+    { "type": "PLA", "colorName": "Black", "hex": "#1A1A1A", "costPerKg": 17.99, "density": 1.24 },
+    { "type": "PLA", "colorName": "White", "hex": "#F5F5F5", "costPerKg": 17.99, "density": 1.24 },
+    { "type": "PETG", "colorName": "Black", "hex": "#1A1A1A", "costPerKg": 19.99, "density": 1.27 },
+    { "type": "PETG", "colorName": "White", "hex": "#F5F5F5", "costPerKg": 19.99, "density": 1.27 },
+    { "type": "ABS", "colorName": "Black", "hex": "#1A1A1A", "costPerKg": 17.99, "density": 1.04 }
+  ],
+  "contributors": ["lb1192176991-lab"]
+}
