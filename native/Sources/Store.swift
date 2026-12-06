@@ -229,7 +229,7 @@ enum Author {
     static let polarBenefitId = "234e42dd-2cf8-4eca-abf2-4fafac6e1dc6"
     /// OAuth App GitHub (device flow) per la Pro dei contributori: il Client ID è pubblico, il
     /// client secret non serve e non va mai qui (come app/lib/store.js). Vuoto = pulsante nascosto.
-    static let githubClientId = ""
+    static let githubClientId = "Ov23likmX7WDobrQNDlK"
     /// chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
     /// La chiave privata sta solo sul server del bot: vedi BOT.md.
     static let botPublicKey = "a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff"
