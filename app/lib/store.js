@@ -26,8 +26,8 @@ const Author = {
   // organizzazione Polar dell'autore e benefit «License Keys» della Pro: l'app accetta
   // solo chiavi di licenza di questi (app/lib/license.js). Organizzazione vuota = carta e
   // PayPal non ancora attivi; benefit vuoto = qualsiasi chiave dell'organizzazione.
-  polarOrgId: '',
-  polarBenefitId: '',
+  polarOrgId: 'e87763b3-e6bc-4c0e-9aee-cc7cdf301a8d',
+  polarBenefitId: '234e42dd-2cf8-4eca-abf2-4fafac6e1dc6',
   // chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
   // La chiave privata sta solo sul server del bot: vedi native/BOT.md.
   botPublicKey: 'a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff',
