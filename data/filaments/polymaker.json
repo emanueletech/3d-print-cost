@@ -1,0 +1,10 @@
+{
+  "brand": "Polymaker",
+  "source": "Single-spool list prices (EUR per kg) from the 3dprima.com EU store (checked 2026-12-06): PolyTerra PLA 20.99, Polymaker PETG 20.90. Densities from Polymaker spec sheets (PLA 1.24, PETG 1.27).",
+  "materials": [
+    { "type": "PolyTerra PLA", "colorName": "Charcoal Black", "hex": "#2E2E2E", "costPerKg": 20.99, "density": 1.24 },
+    { "type": "PolyTerra PLA", "colorName": "Cotton White", "hex": "#F2EFE6", "costPerKg": 20.99, "density": 1.24 },
+    { "type": "PETG", "colorName": "Black", "hex": "#1A1A1A", "costPerKg": 20.90, "density": 1.27 }
+  ],
+  "contributors": ["lb1192176991-lab"]
+}
