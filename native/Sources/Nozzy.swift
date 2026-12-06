@@ -198,3 +198,78 @@ enum NozzyArt {
         }
     }
 }
+
+// MARK: - Logo
+
+/// Logo di Costo Stampa 3D, lo stesso di app/renderer/logo.js (docs/logo):
+/// Nozzy, il filamento che esce dall'ugello e diventa la scritta "3D" a strati,
+/// come un pezzo stampato. Niente parole né valuta: vale per tutte le lingue.
+struct LogoMark: View {
+    var width: CGFloat = 170
+    /// riquadro del disegno nelle coordinate dell'SVG (viewBox)
+    static let box = CGRect(x: 45, y: 26, width: 578, height: 251)
+    static let K: CGFloat = 1.72, LX: CGFloat = 262, LY: CGFloat = 58
+
+    var body: some View {
+        Canvas { ctx, sz in
+            let s = sz.width / Self.box.width
+            ctx.scaleBy(x: s, y: s)
+            ctx.translateBy(x: -Self.box.minX, y: -Self.box.minY)
+            Self.draw(&ctx)
+        }
+        .frame(width: width, height: width * Self.box.height / Self.box.width)
+        .accessibilityHidden(true)
+    }
+
+    /// "3D" come tracciato (non un font), già in posizione e in scala
+    static var letters: Path {
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+        var p = Path()
+        p.move(to: pt(8, 22))                                                    // 3
+        p.addCurve(to: pt(40, 0), control1: pt(12, 4), control2: pt(30, 0))
+        p.addCurve(to: pt(70, 26), control1: pt(58, 0), control2: pt(70, 10))
+        p.addCurve(to: pt(30, 50), control1: pt(70, 42), control2: pt(56, 50))
+        p.addCurve(to: pt(72, 76), control1: pt(58, 50), control2: pt(72, 60))
+        p.addCurve(to: pt(40, 104), control1: pt(72, 94), control2: pt(58, 104))
+        p.addCurve(to: pt(6, 84), control1: pt(26, 104), control2: pt(12, 98))
+        p.move(to: pt(118, 104))                                                 // D
+        p.addLine(to: pt(118, 0))
+        p.addLine(to: pt(140, 0))
+        p.addCurve(to: pt(188, 52), control1: pt(170, 0), control2: pt(188, 22))
+        p.addCurve(to: pt(140, 104), control1: pt(188, 82), control2: pt(170, 104))
+        p.closeSubpath()
+        return p.applying(CGAffineTransform(translationX: LX, y: LY).scaledBy(x: K, y: K))
+    }
+
+    static func draw(_ ctx: inout GraphicsContext) {
+        let style = StrokeStyle(lineWidth: 30 * K, lineCap: .round, lineJoin: .round)
+        let filament = GraphicsContext.Shading.linearGradient(
+            Gradient(colors: [Color(hex: "5fd0ff"), Color(hex: "ff6fa8"), Color(hex: "ffb84d")]),
+            startPoint: CGPoint(x: 236, y: 0), endPoint: CGPoint(x: 620, y: 0))
+        let l = letters
+        // spessore: la stessa scritta, spostata e scura, dà profondità
+        ctx.stroke(l.applying(CGAffineTransform(translationX: 3 * K, y: 4.6 * K)),
+                   with: .color(Color(hex: "3a2f9e").opacity(0.32)), style: style)
+        // il filamento esce dall'ugello e diventa la scritta
+        var fil = Path()
+        fil.move(to: CGPoint(x: 148, y: 206))
+        fil.addCurve(to: CGPoint(x: LX + 6 * K, y: LY + 84 * K + 2),
+                     control1: CGPoint(x: 148, y: 262), control2: CGPoint(x: 236, y: 262))
+        ctx.stroke(fil, with: filament, style: StrokeStyle(lineWidth: 8.7 * K, lineCap: .round))
+        ctx.stroke(l, with: filament, style: style)
+        // righe degli strati, come in un pezzo stampato
+        var layers = ctx
+        layers.clip(to: l.strokedPath(style))
+        var y = LY - 20 * K
+        while y < LY + 130 * K {
+            layers.fill(Path(CGRect(x: LX - 20 * K, y: y, width: 230 * K, height: 1.05 * K)),
+                        with: .color(.black.opacity(0.14)))
+            y += 4 * K
+        }
+        // Nozzy felice, fermo
+        var nozzy = ctx
+        nozzy.translateBy(x: 28, y: 24)
+        nozzy.scaleBy(x: 240 / 200, y: 240 / 200)
+        NozzyArt.draw(&nozzy, mood: .happy, t: 0)
+    }
+}

@@ -90,4 +90,7 @@ commit restano in italiano.
     (le chiavi `.mac` sono varianti solo per l'app macOS)
   - `*-order.json` — ordine di stampanti, marche e lingue
 - `scripts/validate-data.js` — controllo dei file in `data/` (in `npm test` e su ogni PR)
+- `docs/logo/` — logo senza parole (vale per tutte le lingue): orizzontale, quadrato, avatar.
+  Il disegno è in `app/renderer/logo.js` (in SwiftUI: `LogoMark` in `native/Sources/Nozzy.swift`);
+  gli SVG si rigenerano con `node scripts/make-logo.js`, i PNG si ricavano dagli SVG
 - `.github/workflows/` — pacchetti Windows/macOS/Linux e controlli delle PR

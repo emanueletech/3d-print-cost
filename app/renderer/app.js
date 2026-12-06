@@ -1343,7 +1343,7 @@
     const followed = !!M.store.followClicked;
     const dis = followed ? '' : 'disabled';
     gate.innerHTML = `<div class="gatebox">
-      <div class="nozzy-gate">${Nozzy.svg('wave')}</div>
+      <div class="logo-gate" role="img" aria-label="${esc(t('brand'))}">${Logo.svg('h', 'gate')}</div>
       <h1>${esc(t('gateTitle'))}</h1>
       <p>${esc(t('gateBody'))}</p>
       <div class="socials">
@@ -1368,13 +1368,16 @@
 
   /* ---------- render ---------- */
 
+  // logo nella barra laterale: generato una volta sola (la barra si ridisegna spesso)
+  const SIDE_LOGO = window.Logo ? Logo.svg('h', 'side') : '';
+
   function renderSidebar() {
     const group = (title, ids) => `<div class="navgrp"><div class="grptitle">${esc(title)}</div>${ids
       .map((s) => `<button class="nav${M.section === s.id ? ' on' : ''}" data-nav="${s.id}"><span>${s.icon}</span>${esc(t(s.key))}</button>`)
       .join('')}</div>`;
 
     $('#sidebar').innerHTML = `
-      <div class="brand">${esc(t('brand'))}</div>
+      <div class="brand"><div class="brand-logo" aria-hidden="true">${SIDE_LOGO}</div>${esc(t('brand'))}</div>
       ${group(t('grpProject'), SECTIONS.filter((s) => s.group === 'project'))}
       ${group(t('grpSettings'), SECTIONS.filter((s) => s.group === 'settings'))}
       <div class="spacer"></div>
@@ -1926,12 +1929,15 @@
     });
 
     /* logo del preventivo trascinato sulla finestra: stesso formato e limite del pulsante */
-    const IMAGE_RE = /\.(png|jpe?g|webp)$/i;
+    const IMAGE_RE = /\.(png|jpe?g|svg|webp)$/i;
     const setQuoteLogo = (file) => {
       if (file.size > 2 * 1024 * 1024) return oops(t('qLogoBig'));
       const reader = new FileReader();
       reader.onload = () => {
-        M.store.quote.logo = String(reader.result);
+        // alcuni sistemi non danno il tipo dell'SVG: senza, il browser non lo mostrerebbe
+        M.store.quote.logo = /\.svg$/i.test(file.name)
+          ? String(reader.result).replace(/^data:[^;,]*/, 'data:image/svg+xml')
+          : String(reader.result);
         persist();
         setSection('quote');
         // Nozzy festeggia il logo nuovo, come quando un costo è pronto

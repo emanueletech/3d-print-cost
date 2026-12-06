@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="native/AppIcon_1024.png" alt="" width="120">
+<img src="docs/logo/logo-costo-stampa-3d.svg" alt="Costo Stampa 3D · 3D Print Cost" width="420">
 
 # Costo Stampa 3D · 3D Print Cost
 

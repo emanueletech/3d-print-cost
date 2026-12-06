@@ -439,7 +439,7 @@ function registerIPC() {
       così il preventivo resta autonomo anche se il file originale sparisce */
   ipcMain.handle('quote:pickLogo', async () => {
     const r = await dialog.showOpenDialog(win, {
-      filters: [{ name: 'PNG · JPG · WebP', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+      filters: [{ name: 'PNG · JPG · SVG · WebP', extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp'] }],
       properties: ['openFile'],
     });
     if (r.canceled || !r.filePaths[0]) return null;
@@ -448,7 +448,8 @@ function registerIPC() {
       const data = fs.readFileSync(p);
       if (data.length > 2 * 1024 * 1024) return { error: 'big' };
       const ext = path.extname(p).toLowerCase().replace('.', '');
-      const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' }[ext] || 'image/png';
+      // l'SVG resta vettoriale e nitido anche nel PDF (in un <img> i suoi script non girano)
+      const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', webp: 'image/webp' }[ext] || 'image/png';
       return `data:${mime};base64,${data.toString('base64')}`;
     } catch {
       return null;
