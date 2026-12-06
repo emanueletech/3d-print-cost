@@ -1012,6 +1012,32 @@ struct QuoteView: View {
                         }
                     }
                 }
+                // aspetto del documento: grandezza e posizione del logo (solo se c'è), colore
+                if m.quote.logo != nil {
+                    VStack(alignment: .leading, spacing: 6) {
+                        caption(m.t("qLogoSize"))
+                        Slider(value: $m.quote.logoSize, in: 28...140, step: 2)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        caption(m.t("qLogoPos"))
+                        Picker("", selection: $m.quote.logoPos) {
+                            Text(m.t("qPosLeft")).tag("left")
+                            Text(m.t("qPosTop")).tag("top")
+                            Text(m.t("qPosRight")).tag("right")
+                        }.pickerStyle(.segmented).labelsHidden()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    caption(m.t("qAccent"))
+                    HStack(spacing: 8) {
+                        ColorPicker("", selection: Binding(get: { Color(hex: m.quote.accent) },
+                                                           set: { m.quote.accent = $0.hexString }),
+                                    supportsOpacity: false).labelsHidden()
+                        if m.quote.accent.lowercased() != QuoteSettings.defaultAccent {
+                            Button(m.t("qAccentReset")) { m.quote.accent = QuoteSettings.defaultAccent }.controlSize(.small)
+                        }
+                    }
+                }
                 field(m.t("qBiz"), $m.quote.biz)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(m.t("qContact").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
@@ -1183,24 +1209,44 @@ struct QuotePaper: View {
         let until = Date().addingTimeInterval(Double(max(1, q.validity)) * 86400)
         let names = m.loaded.map { $0.name.replacingOccurrences(of: ".3mf", with: "") }.joined(separator: ", ")
 
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 14) {
-                if let img = logoNSImage(q.logo) {
-                    Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
-                        .frame(height: 52).frame(maxWidth: 150, alignment: .leading)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(q.biz.isEmpty ? m.t("qBizPlaceholder") : q.biz)
-                        .font(.system(size: 20, weight: .bold, design: .serif))
-                    if !q.contact.isEmpty {
-                        Text(q.contact).font(.system(size: 10)).foregroundStyle(dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer()
-                Text(m.t("qTitle").uppercased()).font(.system(size: 11, weight: .semibold)).tracking(2.5).foregroundStyle(dim)
+        // aspetto: grandezza e posizione del logo, colore di nome, righe e totale
+        let custom = q.accent.lowercased() != QuoteSettings.defaultAccent
+        let accent = custom ? Color(hex: q.accent) : ink
+        let size = min(140, max(28, q.logoSize))
+        let logoImg = logoNSImage(q.logo)
+        let logo = logoImg.map {
+            Image(nsImage: $0).resizable().aspectRatio(contentMode: .fit)
+                .frame(height: size).frame(maxWidth: size * 3)
+        }
+        let ident = VStack(alignment: .leading, spacing: 3) {
+            Text(q.biz.isEmpty ? m.t("qBizPlaceholder") : q.biz)
+                .font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(accent)
+            if !q.contact.isEmpty {
+                Text(q.contact).font(.system(size: 10)).foregroundStyle(dim)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Rectangle().fill(ink).frame(height: 2).padding(.top, 14)
+        }
+        let doc = Text(m.t("qTitle").uppercased()).font(.system(size: 11, weight: .semibold)).tracking(2.5)
+            .foregroundStyle(custom ? accent : dim)
+
+        VStack(alignment: .leading, spacing: 0) {
+            if q.logoPos == "top", let logo {
+                logo.frame(maxWidth: .infinity).padding(.bottom, 16)
+            }
+            HStack(alignment: .top, spacing: 14) {
+                if q.logoPos != "top" && q.logoPos != "right", let logo { logo }
+                ident
+                Spacer()
+                if q.logoPos == "right" {
+                    VStack(alignment: .trailing, spacing: 10) {
+                        if let logo { logo }
+                        doc
+                    }
+                } else {
+                    doc
+                }
+            }
+            Rectangle().fill(accent).frame(height: 2).padding(.top, 14)
             Text("\(m.t("thDate")): \(dateStr(Date())) · \(String(format: m.t("qValidUntil"), dateStr(until)))\(m.quoteClient.isEmpty ? "" : " · \(m.t("qFor")): \(m.quoteClient)")")
                 .font(.system(size: 10)).foregroundStyle(dim).padding(.vertical, 10)
 
@@ -1228,11 +1274,11 @@ struct QuotePaper: View {
                 costLine(m.t("qNet"), eur(n.net))
                 costLine(m.tf("qVatLine", m.nf(n.vatPct)), eur(n.vat))
             }
-            Rectangle().fill(ink).frame(height: 2).padding(.top, 10)
+            Rectangle().fill(accent).frame(height: 2).padding(.top, 10)
             HStack(alignment: .firstTextBaseline) {
                 Text(m.t("qTotal")).font(.system(size: 15, weight: .bold))
                 Spacer()
-                Text(eur(n.final)).font(.system(size: 22, weight: .bold)).monospacedDigit()
+                Text(eur(n.final)).font(.system(size: 22, weight: .bold)).monospacedDigit().foregroundStyle(accent)
             }.padding(.top, 10)
             if n.qty > 1 {
                 Text(m.tf("qPerPiece", eur(n.perPiece)) + (n.vatPct > 0 ? " + " + m.tf("qVatLine", m.nf(n.vatPct)) : ""))

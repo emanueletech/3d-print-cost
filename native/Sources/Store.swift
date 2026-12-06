@@ -163,6 +163,11 @@ struct QuoteSettings: Codable, Hashable {
     var discountFrom: Int = 10     // …da questo numero di pezzi
     var vat = false
     var vatPct: Double = 22
+    // v1.4.7: aspetto del documento
+    var logoSize: Double = 52      // altezza del logo in punti
+    var logoPos = "left"           // "left" | "top" | "right"
+    var accent = "#22242b"         // colore di nome, righe e totale
+    static let defaultAccent = "#22242b"
 }
 
 // Decodifica tollerante: gli store salvati prima della v1.4.5 non hanno i campi
@@ -181,6 +186,7 @@ extension QuoteSettings {
         extraPiece = get(.extraPiece, extraPiece); shipping = get(.shipping, shipping)
         discountPct = get(.discountPct, discountPct); discountFrom = get(.discountFrom, discountFrom)
         vat = get(.vat, vat); vatPct = get(.vatPct, vatPct)
+        logoSize = get(.logoSize, logoSize); logoPos = get(.logoPos, logoPos); accent = get(.accent, accent)
     }
 }
 

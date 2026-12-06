@@ -186,6 +186,8 @@ function emptyState() {
       biz: '', contact: '', logo: '', mode: 'pct', pct: 30, flat: 10, notes: '', validity: 30, detail: true,
       // v1.4.5: pezzi, manodopera, extra, spedizione, sconto quantità, IVA (vedi renderer/quote.js)
       qty: 1, laborH: 0, laborRate: 20, extraPiece: 0, shipping: 0, discountPct: 0, discountFrom: 10, vat: false, vatPct: 22,
+      // v1.4.7: aspetto del documento (grandezza e posizione del logo, colore)
+      logoSize: 52, logoPos: 'left', accent: '#22242b',
     },
   };
 }

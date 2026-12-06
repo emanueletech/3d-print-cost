@@ -648,17 +648,26 @@
     const spec = (k, v) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`;
     const line = (k, v) => `<div class="qp-line"><span>${esc(k)}</span><b>${v < 0 ? '− ' : ''}${esc(eur(Math.abs(v)))}</b></div>`;
 
-    return `<div class="qp">
-      <div class="qp-head">
-        <div class="qp-ident">
-          ${q.logo ? `<img class="qp-logo" src="${esc(q.logo)}" alt="">` : ''}
-          <div>
+    // aspetto: grandezza e posizione del logo, colore di nome, righe e totale
+    const accent = /^#[0-9a-f]{6}$/i.test(q.accent) ? q.accent : QP_ACCENT;
+    const custom = accent.toLowerCase() !== QP_ACCENT;
+    const size = Math.min(140, Math.max(28, num(q.logoSize, 52)));
+    const pos = ['left', 'top', 'right'].includes(q.logoPos) ? q.logoPos : 'left';
+    const logo = q.logo
+      ? `<img class="qp-logo" src="${esc(q.logo)}" alt="" style="height:${size}px;max-width:${size * 3}px">` : '';
+    const ident = `<div>
             <div class="qp-biz">${esc(q.biz || t('qBizPlaceholder'))}</div>
             ${q.contact ? `<div class="qp-contact">${esc(q.contact)}</div>` : ''}
-          </div>
-        </div>
-        <div class="qp-doc">${esc(t('qTitle').toUpperCase())}</div>
-      </div>
+          </div>`;
+    const doc = `<div class="qp-doc"${custom ? ` style="color:${accent}"` : ''}>${esc(t('qTitle').toUpperCase())}</div>`;
+    const head = pos === 'top'
+      ? `${logo ? `<div class="qp-logo-top">${logo}</div>` : ''}<div class="qp-head"><div class="qp-ident">${ident}</div>${doc}</div>`
+      : pos === 'right'
+        ? `<div class="qp-head"><div class="qp-ident">${ident}</div><div class="qp-right">${logo}${doc}</div></div>`
+        : `<div class="qp-head"><div class="qp-ident">${logo}${ident}</div>${doc}</div>`;
+
+    return `<div class="qp" style="--qa:${accent}">
+      ${head}
       <div class="qp-meta">${esc(t('thDate'))}: ${esc(today)} · ${esc(fmt(t('qValidUntil'), until))}${M.quoteClient ? ` · ${esc(t('qFor'))}: ${esc(M.quoteClient)}` : ''}</div>
       <table class="qp-specs">
         ${spec(t('qProject'), names || '—')}
@@ -684,24 +693,27 @@
     </div>`;
   }
 
+  const QP_ACCENT = '#22242b'; // colore predefinito del documento (lo stesso del testo)
   const QP_CSS = `
     .qp { background: #ffffff; color: #22242b; border-radius: 10px; padding: 34px 38px;
           font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; font-size: 13px; }
     .qp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
     .qp-ident { display: flex; align-items: flex-start; gap: 14px; }
     .qp-logo { height: 52px; max-width: 150px; object-fit: contain; }
-    .qp-biz { font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 700; }
+    .qp-logo-top { text-align: center; margin-bottom: 18px; }
+    .qp-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .qp-biz { font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 700; color: var(--qa); }
     .qp-contact { color: #6a7183; font-size: 11px; margin-top: 3px; white-space: pre-wrap; }
     .qp-doc { color: #9aa1b3; font-size: 12px; letter-spacing: 2.5px; font-weight: 600; }
-    .qp-meta { color: #6a7183; font-size: 11px; margin: 14px 0 18px; border-top: 2px solid #22242b; padding-top: 10px; }
+    .qp-meta { color: #6a7183; font-size: 11px; margin: 14px 0 18px; border-top: 2px solid var(--qa); padding-top: 10px; }
     .qp-specs { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
     .qp-specs td { padding: 6px 0; border-bottom: 1px solid #e6e8ee; }
     .qp-specs td:first-child { color: #6a7183; width: 40%; }
     .qp-line { display: flex; justify-content: space-between; padding: 6px 0; }
     .qp-line b { font-variant-numeric: tabular-nums; font-weight: 600; }
     .qp-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px;
-                padding-top: 12px; border-top: 2px solid #22242b; font-size: 16px; font-weight: 700; }
-    .qp-total b { font-size: 22px; font-variant-numeric: tabular-nums; }
+                padding-top: 12px; border-top: 2px solid var(--qa); font-size: 16px; font-weight: 700; }
+    .qp-total b { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--qa); }
     .qp-sub { border-top: 1px solid #e6e8ee; margin-top: 6px; padding-top: 10px; }
     .qp-per { text-align: right; color: #6a7183; font-size: 11px; margin-top: 4px; }
     .qp-notes { margin-top: 20px; color: #6a7183; font-size: 11px; white-space: pre-wrap; }
@@ -733,8 +745,21 @@
           <button class="x" data-act="quoteLogoDel" title="${esc(t('qLogoDel'))}">✕</button></div></div>`
       : `<div class="field"><span>${esc(t('qLogo'))}</span>
           <div><button class="btn small" data-act="quoteLogoPick">🖼 ${esc(t('qLogoPick'))}</button></div></div>`;
+    // aspetto del documento: grandezza e posizione del logo (solo se c'è), colore
+    const posSeg = (p, key) =>
+      `<button class="seg${(q.logoPos || 'left') === p ? ' on' : ''}" data-qlogopos="${p}">${esc(t(key))}</button>`;
+    const accent = /^#[0-9a-f]{6}$/i.test(q.accent) ? q.accent : QP_ACCENT;
+    const looks = `${q.logo ? `
+      <div class="field"><span>${esc(t('qLogoSize'))}</span>
+        <div class="slider"><input type="range" min="28" max="140" step="2" data-quote="logoSize" data-num="1" value="${esc(q.logoSize)}"></div></div>
+      <div class="field"><span>${esc(t('qLogoPos'))}</span>
+        <div class="segbar">${posSeg('left', 'qPosLeft')}${posSeg('top', 'qPosTop')}${posSeg('right', 'qPosRight')}</div></div>` : ''}
+      <div class="field"><span>${esc(t('qAccent'))}</span>
+        <div class="qrow"><input type="color" data-quote="accent" value="${esc(accent)}">
+        ${accent.toLowerCase() !== QP_ACCENT ? `<button class="btn small" data-act="quoteAccentReset">${esc(t('qAccentReset'))}</button>` : ''}</div></div>`;
     const form = card(`
       ${logoRow}
+      ${looks}
       <label class="field"><span>${esc(t('qBiz'))}</span><input type="text" data-quote="biz" value="${esc(q.biz)}"></label>
       <label class="field"><span>${esc(t('qContact'))}</span><textarea rows="2" data-quote="contact">${esc(q.contact)}</textarea></label>
       <label class="field"><span>${esc(t('qClient'))}</span><input type="text" data-quote="client" value="${esc(M.quoteClient || '')}"></label>
@@ -1634,6 +1659,13 @@
         return render();
       }
 
+      const qpos = hit('data-qlogopos');
+      if (qpos) {
+        M.store.quote.logoPos = qpos.getAttribute('data-qlogopos');
+        persist();
+        return render();
+      }
+
       const qmode = hit('data-qmode');
       if (qmode) {
         M.store.quote.mode = qmode.getAttribute('data-qmode');
@@ -1700,6 +1732,10 @@
           return exportHistory();
         case 'quoteExport':
           return exportQuote();
+        case 'quoteAccentReset':
+          M.store.quote.accent = QP_ACCENT;
+          persist();
+          return render();
         case 'quoteLogoPick': {
           const r = await api.pickQuoteLogo();
           if (r && r.error) return toast(t('qLogoBig'));
