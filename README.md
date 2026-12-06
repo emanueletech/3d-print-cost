@@ -197,7 +197,7 @@ Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `
 cd app
 npm install
 npm start        # avvia l'app in sviluppo / run in development
-npm test         # test di zip, parsing 3mf, remap, sblocco, mesh, dati
+npm test         # test di zip, parsing 3mf, remap, codice Pro, mesh, dati
 npm run dist:win # crea dist/3D-Print-Cost-Setup-<versione>.exe + versione portatile
 ```
 
@@ -225,7 +225,7 @@ L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in 
 
 - `index.html` — pagina di presentazione con i download ([emanueletech.github.io/3d-print-cost](https://emanueletech.github.io/3d-print-cost/))
 - `app/` — app desktop Electron (Windows, e utilizzabile anche su macOS/Linux)
-  - `lib/` — lettura zip/3mf, rimappaggio griglia, slicing, database, sblocco, dati e lingue
+  - `lib/` — lettura zip/3mf, rimappaggio griglia, slicing, database, codice Pro, dati e lingue
   - `renderer/` — interfaccia e vista 3D WebGL
   - `test/` — test eseguibili con `npm test`
 - `native/` — app nativa macOS (SwiftUI) e script `.dmg`
@@ -244,20 +244,20 @@ L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in 
 **IT**
 
 - **Link Amazon affiliati.** I pulsanti carrello 🛒 accanto ai materiali e quelli delle offerte sui filamenti aprono una ricerca su amazon.it con il codice affiliato dell'autore (`tag=emanueleesp-21`), incorporato nell'app. Per te il prezzo non cambia; se compri, Amazon riconosce all'autore una piccola commissione. L'app non apre niente da sola: il link parte solo se premi uno di quei pulsanti. Per non usarlo basta non premerli, oppure togliere `&tag=emanueleesp-21` dall'indirizzo nel browser prima di comprare.
-- **Sblocco.** Al primo avvio l'app chiede di aprire uno dei profili dell'autore (Instagram, MakerWorld o YouTube) e di sbloccarla con il bot Telegram, che controlla l'iscrizione al canale e manda un codice firmato. L'app verifica il codice da sola, senza connessione, con una chiave pubblica (`app/lib/unlock.js`, `native/Sources/Store.swift`); per lo sblocco non invia dati: il bot vede solo il tuo account Telegram, come qualsiasi bot. Si fa una volta e resta salvato sul computer. Non c'è un'opzione per disattivarlo e la licenza non consente di rimuoverlo o aggirarlo ([LICENSE.md](LICENSE.md), punto 4).
+- **Versione Pro.** L'app è completa e gratuita. I preventivi in PDF portano una filigrana tenue con il logo e la riga «Generato con 3D Print Cost»; chi vuole toglierle compra la versione Pro, una volta sola, dal bot Telegram (Telegram Stars, carta o PayPal). Il bot manda un codice firmato che l'app verifica da sola, senza connessione, con una chiave pubblica (`app/lib/pro.js`, `native/Sources/Store.swift`): l'app non invia dati, il pagamento avviene tutto nel bot o nella pagina di pagamento. La licenza non consente di togliere filigrana e marchio in altro modo ([LICENSE.md](LICENSE.md), punto 4).
 - **Aggiornamenti.** All'avvio l'app controlla su GitHub se c'è una versione nuova. Con l'installer Windows, l'AppImage e il `.deb` la scarica da sola dalla pagina [Releases](https://github.com/emanueletech/3d-print-cost/releases) di questo repository e la installa quando chiudi l'app, oppure subito con «Riavvia e aggiorna»; col `.deb` il sistema chiede la password. La versione portatile di Windows e l'app macOS mostrano solo un avviso con il link per scaricarla. Non vengono inviati dati tuoi: è una normale richiesta a GitHub.
 
 **EN**
 
 - **Amazon affiliate links.** The cart buttons 🛒 next to materials and the filament-deal buttons open an amazon.it search carrying the author's affiliate code (`tag=emanueleesp-21`), built into the app. Your price doesn't change; if you buy, Amazon pays the author a small commission. The app never opens anything on its own: the link only opens when you press one of those buttons. To avoid it, don't press them, or remove `&tag=emanueleesp-21` from the address in your browser before buying.
-- **Unlock.** On first launch the app asks you to open one of the author's profiles (Instagram, MakerWorld or YouTube) and to unlock it with the Telegram bot, which checks that you joined the channel and sends a signed code. The app checks the code by itself, offline, with a public key (`app/lib/unlock.js`, `native/Sources/Store.swift`); it sends no data for the unlock: the bot only sees your Telegram account, like any bot. You do it once and it stays saved on your computer. There's no setting to turn it off and the license doesn't allow removing or bypassing it ([LICENSE.md](LICENSE.md), point 4).
+- **Pro version.** The app is complete and free. PDF quotes carry a faint logo watermark and a “Made with 3D Print Cost” line; to remove them you buy the Pro version, once, from the Telegram bot (Telegram Stars, card or PayPal). The bot sends a signed code that the app checks by itself, offline, with a public key (`app/lib/pro.js`, `native/Sources/Store.swift`): the app sends no data, payment happens entirely in the bot or on the payment page. The license doesn't allow removing the watermark and branding any other way ([LICENSE.md](LICENSE.md), point 4).
 - **Updates.** At startup the app checks GitHub for a new version. With the Windows installer, the AppImage and the `.deb` it downloads it by itself from this repository's [Releases](https://github.com/emanueletech/3d-print-cost/releases) page and installs it when you close the app, or right away with "Restart and update"; with the `.deb` the system asks for your password. The portable Windows version and the macOS app only show a notice with the download link. None of your data is sent: it's a plain request to GitHub.
 
 ## ⚖️ Licenza / License
 
-**IT** — L'app è gratuita per tutti, anche per uso professionale. Il codice è pubblico per trasparenza e contributi, ma i diritti restano dell'autore: non è consentito ridistribuire l'app o versioni modificate, né rimuovere o alterare il meccanismo di sblocco e i crediti. Dettagli in [LICENSE.md](LICENSE.md).
+**IT** — L'app è gratuita per tutti, anche per uso professionale. Il codice è pubblico per trasparenza e contributi, ma i diritti restano dell'autore: non è consentito ridistribuire l'app o versioni modificate, né rimuovere o alterare i crediti, la filigrana e il marchio dei preventivi. Dettagli in [LICENSE.md](LICENSE.md).
 
-**EN** — The app is free for everyone, including professional use. The code is public for transparency and contributions, but all rights remain with the author: redistributing the app or modified versions, or removing/altering the unlock mechanism and credits, is not permitted. Details in [LICENSE.md](LICENSE.md).
+**EN** — The app is free for everyone, including professional use. The code is public for transparency and contributions, but all rights remain with the author: redistributing the app or modified versions, or removing/altering the credits and the quote watermark and branding, is not permitted. Details in [LICENSE.md](LICENSE.md).
 
 ---
 

@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Processo principale — Windows / macOS / Linux.
- * Tutto ciò che tocca il disco, i processi esterni o lo sblocco vive qui:
+ * Tutto ciò che tocca il disco, i processi esterni o il codice Pro vive qui:
  * il renderer parla solo tramite i canali IPC dichiarati in preload.js.
  */
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme } = require('electron');
@@ -14,7 +14,7 @@ const i18n = require('./lib/i18n');
 const community = require('./lib/community');
 const threemf = require('./lib/threemf');
 const slicer = require('./lib/slicer');
-const unlock = require('./lib/unlock');
+const pro = require('./lib/pro');
 const { Author } = store;
 
 const isMac = process.platform === 'darwin';
@@ -22,8 +22,7 @@ const isWin = process.platform === 'win32';
 
 let win = null;
 let state = null;
-/** deep-link di sblocco arrivato prima che la finestra fosse pronta */
-let pendingUnlock = false;
+/** codice Pro arrivato dal link del bot prima che la finestra fosse pronta */
 let pendingPro = false;
 /** file .3mf da riga di comando / "Apri con" prima che il renderer fosse pronto */
 let pendingFiles = [];
@@ -69,19 +68,11 @@ function collect3mf(argv) {
   return argv.filter((a) => typeof a === 'string' && /\.3mf$/i.test(a) && fs.existsSync(a));
 }
 
-function handleUnlockURL(url) {
-  if (!unlock.tokenFromURL(url)) return false;
-  patchState({ unlocked: true });
-  if (win) win.webContents.send('unlocked');
-  else pendingUnlock = true;
-  return true;
-}
-
-/** printcost://pro?t=… dal bot dopo l'acquisto: preventivi senza marchio (e app sbloccata) */
+/** printcost://pro?t=… dal bot dopo l'acquisto: preventivi senza filigrana né marchio */
 function handleProURL(url) {
-  const code = unlock.proFromURL(url);
+  const code = pro.proFromURL(url);
   if (!code) return false;
-  patchState({ pro: code, unlocked: true });
+  patchState({ pro: code });
   if (win) win.webContents.send('pro');
   else pendingPro = true;
   return true;
@@ -89,7 +80,7 @@ function handleProURL(url) {
 
 function handleArgv(argv) {
   for (const a of argv) {
-    if (typeof a === 'string' && a.toLowerCase().startsWith(`${Author.urlScheme}://`)) handleUnlockURL(a) || handleProURL(a);
+    if (typeof a === 'string' && a.toLowerCase().startsWith(`${Author.urlScheme}://`)) handleProURL(a);
   }
   const files = collect3mf(argv);
   if (!files.length) return;
@@ -299,8 +290,7 @@ function registerIPC() {
 
   // il renderer segnala di essere pronto: gli si passa quanto arrivato prima
   ipcMain.handle('app:ready', () => {
-    const out = { unlocked: pendingUnlock, pro: pendingPro, files: pendingFiles.slice() };
-    pendingUnlock = false;
+    const out = { pro: pendingPro, files: pendingFiles.slice() };
     pendingPro = false;
     pendingFiles = [];
     return out;
@@ -308,10 +298,10 @@ function registerIPC() {
 
   // il codice Pro resta nel processo principale: al renderer arriva solo se è valido,
   // e quello che il renderer salva non lo tocca (incollare "pro": true nello store non basta)
-  const forRenderer = (s) => ({ ...s, pro: unlock.validPro(s.pro) });
+  const forRenderer = (s) => ({ ...s, pro: pro.validPro(s.pro) });
   ipcMain.handle('store:load', () => forRenderer(state));
   ipcMain.handle('store:save', (_e, patch) => {
-    const { pro, ...rest } = patch || {};
+    const { pro: _ignored, ...rest } = patch || {};
     return forRenderer(patchState(rest));
   });
   // liste di fabbrica: servono ai pulsanti "ripristina predefiniti" e ai preset materiali
@@ -433,23 +423,9 @@ function registerIPC() {
     }
   });
 
-  ipcMain.handle('unlock:code', (_e, code) => {
-    const ok = unlock.validCode(code);
-    if (ok) patchState({ unlocked: true });
-    return ok;
-  });
-  ipcMain.handle('unlock:honor', () => {
-    if (!Author.allowHonorUnlock) return false;
-    patchState({ unlocked: true });
-    return true;
-  });
-  ipcMain.handle('unlock:openBot', () => {
-    openExternal(Author.telegramBot);
-    return true;
-  });
   ipcMain.handle('pro:code', (_e, code) => {
-    const ok = unlock.validPro(code);
-    if (ok) patchState({ pro: String(code).trim(), unlocked: true });
+    const ok = pro.validPro(code);
+    if (ok) patchState({ pro: String(code).trim() });
     return ok;
   });
   ipcMain.handle('pro:openBot', () => {
@@ -523,7 +499,7 @@ function registerIPC() {
 
 /* ---------- avvio ---------- */
 
-// una sola istanza: serve al deep-link di sblocco e ai file aperti con l'app
+// una sola istanza: serve al deep-link del codice Pro e ai file aperti con l'app
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -538,7 +514,7 @@ if (!app.requestSingleInstanceLock()) {
   // macOS consegna deep-link e file con eventi dedicati
   app.on('open-url', (e, url) => {
     e.preventDefault();
-    handleUnlockURL(url);
+    handleProURL(url);
     if (win) win.focus();
   });
   app.on('open-file', (e, file) => {
@@ -553,7 +529,7 @@ if (!app.requestSingleInstanceLock()) {
 
     // protocollo printcost:// (l'installer NSIS lo registra anche a livello di sistema).
     // MAI su macOS: lì il gestore è l'app nativa e registrarsi qui glielo ruberebbe,
-    // facendo aprire i link di sblocco nell'app sbagliata.
+    // facendo aprire i link del codice Pro nell'app sbagliata.
     if (!isMac && !app.isDefaultProtocolClient(Author.urlScheme)) {
       if (isWin && !app.isPackaged && process.argv[1]) {
         app.setAsDefaultProtocolClient(Author.urlScheme, process.execPath, [path.resolve(process.argv[1])]);

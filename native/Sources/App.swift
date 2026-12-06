@@ -28,17 +28,7 @@ final class AppModel: ObservableObject {
     // tag affiliato BLOCCATO al valore incorporato: non modificabile dall'utente (app dell'autore)
     func amazonURL(_ query: String) -> String { Store.amazonSearch(query, tag: Store.defaultAmazonTag) }
 
-    // Sblocco: verifica Telegram (token firmato via deep-link) oppure "onore" per IG/MakerWorld
-    @Published var unlocked: Bool = UserDefaults.standard.bool(forKey: "app_unlocked")
-    /// il passaggio Telegram del gate si attiva solo dopo aver aperto uno dei profili social
-    @Published var followClicked: Bool = UserDefaults.standard.bool(forKey: "follow_clicked")
-    func followTapped(_ url: String) {
-        openSocial(url)
-        followClicked = true
-        UserDefaults.standard.set(true, forKey: "follow_clicked")
-    }
-    private func setUnlocked() { unlocked = true; UserDefaults.standard.set(true, forKey: "app_unlocked") }
-    /// versione Pro: si salva il codice firmato e lo si riverifica a ogni avvio
+    /// versione Pro (preventivi senza filigrana né marchio), acquistata nel bot Telegram: si salva il codice firmato e lo si riverifica a ogni avvio
     /// (scrivere a mano un valore nelle preferenze non basta)
     @Published var pro: Bool = Verify.validPro(UserDefaults.standard.string(forKey: "pro_code") ?? "")
     @discardableResult
@@ -47,17 +37,8 @@ final class AppModel: ObservableObject {
         guard Verify.validPro(c) else { return false }
         UserDefaults.standard.set(c, forKey: "pro_code")
         pro = true
-        setUnlocked()
         showStage(NozzyStage(mood: .happy, title: t("qProThanks")), for: 2.6)
         return true
-    }
-    func unlockHonor() { setUnlocked() }
-    /// sblocco cross-device: codice corto ricevuto dal bot (per chi usa Telegram dal telefono)
-    @discardableResult
-    func tryUnlockCode(_ code: String) -> Bool {
-        let ok = Verify.validCode(code)
-        if ok { setUnlocked() }
-        return ok
     }
     /// Apre un link social. Per i link Telegram usa l'app nativa (tg://) quando è installata:
     /// evita la scheda t.me nel browser che poi rilancia Telegram a ogni avvio del browser.
@@ -69,21 +50,13 @@ final class AppModel: ObservableObject {
         if let u = URL(string: url) { NSWorkspace.shared.open(u) }
     }
 
-    /// gestisce il ritorno dal bot: printcost://unlock?t=<exp>.<hmac>
+    /// ritorno dal bot dopo l'acquisto: printcost://pro?t=<codice Pro>
     func handleURL(_ url: URL) {
-        guard url.scheme?.lowercased() == Author.urlScheme else { return }
-        // printcost://pro?t=<codice Pro> dal bot dopo l'acquisto
-        if url.host == "pro" || url.path.hasPrefix("/pro") {
-            if let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value {
-                tryPro(t)
-            }
-            return
-        }
-        let isUnlock = (url.host == "unlock") || url.path.contains("unlock")
-        guard isUnlock,
-              let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value,
-              Verify.validToken(t) else { return }
-        setUnlocked()
+        guard url.scheme?.lowercased() == Author.urlScheme,
+              url.host == "pro" || url.path.hasPrefix("/pro"),
+              let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value
+        else { return }
+        tryPro(t)
     }
 
     func t(_ k: String) -> String { Loc.s[k]?[lang.rawValue] ?? Loc.s[k]?["en"] ?? k }
