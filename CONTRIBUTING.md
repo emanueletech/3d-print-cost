@@ -33,6 +33,8 @@ Everything happens in your browser, on GitHub. No git, no tools to install, no c
 
 A check runs on your pull request within a couple of minutes. A green tick means the file is fine. A red cross means something to fix: click **Details** to read what (for example "watts must be a number without quotes"), then fix it from the **Files changed** tab of your pull request (**⋯ → Edit file**).
 
+**New printers and new filament brands are merged automatically** when every check passes and `"contributors"` lists only you: a bot comments on your pull request to tell you it's merged, or what to fix. Changes to existing files and new languages are reviewed by the owner. Data updates reach the apps with a release every week.
+
 Your printer will appear in the app list after the existing ones and before "Other". You don't need to edit anything else.
 
 #### What each field means
@@ -172,6 +174,8 @@ Si fa tutto dal browser, su GitHub. Niente git, niente programmi da installare, 
 5. **Clicca "Commit changes…" → "Propose changes" → "Create pull request".** Fatto.
 
 Sulla pull request parte un controllo che dura un paio di minuti. La spunta verde vuol dire che il file va bene. La croce rossa indica qualcosa da correggere: clicca **Details** per leggere cosa (es. "watts must be a number without quotes") e correggi dalla scheda **Files changed** della pull request (**⋯ → Edit file**).
+
+**Le stampanti e le marche di filamento nuove si integrano da sole** quando tutti i controlli passano e in `"contributors"` ci sei solo tu: un bot commenta la pull request per dirti che è integrata, o cosa correggere. Le modifiche ai file esistenti e le lingue nuove le controlla il proprietario. I dati aggiornati arrivano nelle app con una release ogni settimana.
 
 La stampante comparirà nell'elenco dell'app dopo quelle esistenti e prima di "Altra". Non serve modificare altro.
 

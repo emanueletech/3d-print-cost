@@ -1,0 +1,49 @@
+name: Contributi ai dati
+
+# Unisce da sola le pull request che AGGIUNGONO una stampante o una marca di
+# filamento (file nuovi in data/printers/ o data/filaments/), se passano i
+# controlli: scripts/auto-merge-data.js spiega le regole. Tutto il resto
+# riceve un commento e, se serve il proprietario, l'etichetta "needs review".
+#
+# pull_request_target gira con il codice di main e un token che può scrivere:
+# per questo NON si fa mai checkout del codice della PR. Lo script legge i file
+# nuovi come testo dalle API e li tratta solo come JSON.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Numero della pull request da controllare (per quelle aperte prima di questo workflow)"
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: contributi-dati-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  controlla:
+    name: Controlla e unisci
+    # le PR del proprietario (release, codice) le gestisce lui
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      # senza ref: con pull_request_target è il codice di main, non quello della PR
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Controlla la pull request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+        run: node scripts/auto-merge-data.js
