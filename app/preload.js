@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld('api', {
 
   /* eventi dal processo principale */
   onPro: (cb) => ipcRenderer.on('pro', () => cb()),
+  onProOff: (cb) => ipcRenderer.on('pro-off', () => cb()),
   onOpenFiles: (cb) => ipcRenderer.on('open-files', (_e, files) => cb(files)),
   onUpdate: (cb) => ipcRenderer.on('update-available', (_e, tag) => cb(tag)),
   onUpdateReady: (cb) => ipcRenderer.on('update-ready', (_e, tag) => cb(tag)),

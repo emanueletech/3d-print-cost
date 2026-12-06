@@ -18,9 +18,11 @@ Pagamento **unico**. Nel Preventivo l'app mostra due pulsanti:
   checkout di **Lemon Squeezy** (carta e PayPal, IVA UE gestita da loro). Il link sta nella
   costante `CHECKOUT` di `pro/index.html`: si cambia senza ripubblicare le app; se è vuota la
   pagina rimanda al bot. Dopo l'acquisto Lemon Squeezy manda per email una **chiave di
-  licenza**: l'acquirente la incolla nel bot, che la attiva e risponde col codice Pro.
+  licenza**: l'acquirente la incolla **nell'app**, nello stesso campo del codice Pro, e
+  non gli serve Telegram (vedi sotto «Chiave di licenza nell'app»). Il bot accetta la
+  stessa chiave, per chi preferisce avere anche il codice Pro.
 
-Il codice è firmato con la **stessa chiave privata** dello sblocco delle vecchie versioni.
+Il codice del bot è firmato con la **stessa chiave privata** dello sblocco delle vecchie versioni.
 L'app lo verifica offline e da quel momento i preventivi escono senza filigrana e senza
 «Generato con 3D Print Cost». Prezzo in Stars, negozio e prodotto Lemon Squeezy vivono solo
 nel bot.
@@ -28,6 +30,20 @@ nel bot.
 Chi modifica il sorgente può cambiare i link nella sua copia, ma non ottiene codici validi
 (servono la chiave privata) e i soldi arrivano solo al negozio dell'autore: il bot accetta
 soltanto chiavi del suo negozio e del suo prodotto.
+
+## Chiave di licenza nell'app (carta o PayPal, senza Telegram)
+- `app/lib/lemon.js` (Electron) ed `enum Lemon` in `native/Sources/Store.swift` (Mac) usano
+  l'API pubblica delle licenze di Lemon Squeezy, che non vuole chiavi API: nell'app non c'è
+  alcun segreto.
+- `validate` con la chiave → `meta.store_id` e `meta.product_id` devono essere
+  `Author.lemonStoreId` e `Author.lemonProductId` (vuoti = carta e PayPal non attivi, le
+  chiavi vengono rifiutate con un messaggio). Poi `activate` con
+  `instance_name = "3D Print Cost · <sistema>"` lega la chiave a quel computer.
+- Il **limite di attivazioni** del prodotto è il numero di computer per chiave (consigliato
+  3). Ogni riscatto nel bot ne usa una.
+- All'avvio l'app ricontrolla la chiave (`validate` con `instance_id`). Se Lemon Squeezy
+  risponde che non vale più, per esempio dopo un rimborso, una chiave disattivata o
+  un'instance cancellata, la Pro si toglie. Senza rete resta.
 
 ## Formato del codice
 ```

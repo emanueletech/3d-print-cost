@@ -1495,8 +1495,14 @@
   async function submitPro() {
     const input = $('#proCode');
     if (!input) return;
-    if (!(await api.proCode(input.value))) {
-      $('#proErr').hidden = false;
+    const btn = $('[data-act="proCode"]');
+    if (btn) btn.disabled = true; // la chiave di licenza va verificata online: qualche secondo
+    const r = await api.proCode(input.value);
+    if (btn) btn.disabled = false;
+    if (!r || !r.ok) {
+      const err = $('#proErr');
+      err.textContent = t({ limit: 'qProLimit', net: 'qProNet', off: 'qProOff' }[r && r.reason] || 'qProBad');
+      err.hidden = false;
       input.classList.add('wrong');
       return;
     }
@@ -1977,6 +1983,10 @@
         <button class="btn small primary" data-install="1">${esc(t('updateRestart'))}</button>`)
     );
     api.onPro(proOn);
+    api.onProOff(() => {
+      M.store.pro = false;
+      render();
+    });
     api.onMenu(async (action) => {
       if (action === 'open3mf') return addPaths(await api.pickFiles());
       if (action === 'openModel') {
