@@ -57,7 +57,8 @@ const benefitOk = (lk) => !Author.polarBenefitId || (lk && lk.benefit_id === Aut
  * → { ok: true, proKey: { key, activation } }  oppure  { ok: false, reason: 'bad'|'limit'|'net'|'off' }
  */
 async function activate(input, label, fetchImpl = fetch) {
-  const key = String(input || '').trim();
+  // Polar distingue maiuscole e minuscole e le sue chiavi sono tutte maiuscole
+  const key = String(input || '').trim().toUpperCase();
   if (!isKey(key)) return { ok: false, reason: 'bad' };
   if (!configured()) return { ok: false, reason: 'off' };
   try {
