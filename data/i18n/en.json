@@ -86,6 +86,7 @@
   "qLogoPick": "Load logo…",
   "qLogoDel": "Remove logo",
   "qLogoBig": "Logo too large: 2 MB max.",
+  "qLogoSet": "Quote logo updated.",
   "qClient": "Customer (optional)",
   "qMargin": "Margin",
   "qModePct": "Percent",
