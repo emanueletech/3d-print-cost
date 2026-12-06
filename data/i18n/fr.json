@@ -107,6 +107,8 @@
   "platesFailed": "Plateaux non découpables : %@ — ouvrez-les dans Bambu Studio",
   "updateAvail": "La version %@ est disponible",
   "updateGet": "Télécharger",
+  "updateReady": "La version %@ est prête : elle s'installe à la fermeture de l'app",
+  "updateRestart": "Redémarrer et mettre à jour",
   "errGcode": "Ce fichier n’est pas un .3mf : depuis le slicer, exportez le « fichier de plateau découpé » (.gcode.3mf), pas le G-code brut.",
   "thQty": "Bobines",
   "thUnit": "€/bobine",

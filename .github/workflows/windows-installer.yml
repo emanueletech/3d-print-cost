@@ -53,6 +53,7 @@ jobs:
           path: |
             app/dist/*.exe
             app/dist/*.blockmap
+            app/dist/latest.yml
           if-no-files-found: error
 
       - name: Allega alla release (tag pubblicato o richiesto dal dispatch)
@@ -62,8 +63,11 @@ jobs:
           tag_name: ${{ inputs.release_tag }}
           name: 3D Print Cost ${{ inputs.release_tag || github.ref_name }}
           body_path: .github/RELEASE_NOTES.md
+          # latest.yml e .blockmap servono all'aggiornamento automatico dell'installer
           files: |
             app/dist/*.exe
+            app/dist/*.exe.blockmap
+            app/dist/latest.yml
 
   linux:
     runs-on: ubuntu-latest
@@ -98,6 +102,7 @@ jobs:
           path: |
             app/dist/*.AppImage
             app/dist/*.deb
+            app/dist/latest-linux.yml
           if-no-files-found: error
 
       - name: Allega alla release (tag pubblicato o richiesto dal dispatch)
@@ -107,9 +112,11 @@ jobs:
           tag_name: ${{ inputs.release_tag }}
           name: 3D Print Cost ${{ inputs.release_tag || github.ref_name }}
           body_path: .github/RELEASE_NOTES.md
+          # latest-linux.yml serve all'aggiornamento automatico di AppImage e .deb
           files: |
             app/dist/*.AppImage
             app/dist/*.deb
+            app/dist/latest-linux.yml
 
   macos:
     runs-on: macos-26

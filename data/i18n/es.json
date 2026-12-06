@@ -107,6 +107,8 @@
   "platesFailed": "Placas no laminables: %@ — ábrelas en Bambu Studio",
   "updateAvail": "La versión %@ está disponible",
   "updateGet": "Descargar",
+  "updateReady": "La versión %@ está lista: se instala al cerrar la app",
+  "updateRestart": "Reiniciar y actualizar",
   "errGcode": "Ese archivo no es un .3mf: desde el laminador exporta el «archivo de placa laminado» (.gcode.3mf), no el G-code puro.",
   "thQty": "Bobinas",
   "thUnit": "€/bobina",

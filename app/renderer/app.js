@@ -1893,17 +1893,30 @@
       const pct = Math.round(((done - 1) / total) * 100);
       setBusy(`${M.busyBase}  ·  ${done}/${total} · ${pct}%`);
     });
-    api.onUpdate((tag) => {
+    const updateBar = (html) => {
+      document.querySelectorAll('.update-bar').forEach((b) => b.remove());
       const bar = document.createElement('div');
       bar.className = 'update-bar';
-      bar.innerHTML = `<span>⬆︎ ${esc(fmt(t('updateAvail'), tag))}</span>
-        <button class="btn small primary" data-open="https://github.com/emanueletech/3d-print-cost/releases/latest">${esc(t('updateGet'))}</button>
-        <button class="x" data-dismiss="1">✕</button>`;
+      bar.innerHTML = `${html}<button class="x" data-dismiss="1">✕</button>`;
       bar.addEventListener('click', (e) => {
         if (e.target.closest('[data-dismiss]')) bar.remove();
+        if (e.target.closest('[data-install]')) {
+          e.target.closest('[data-install]').disabled = true;
+          api.installUpdate();
+        }
       });
       document.body.appendChild(bar);
-    });
+    };
+    // versioni che non si aggiornano da sole (portatile): avviso con il link
+    api.onUpdate((tag) =>
+      updateBar(`<span>⬆︎ ${esc(fmt(t('updateAvail'), tag))}</span>
+        <button class="btn small primary" data-open="https://github.com/emanueletech/3d-print-cost/releases/latest">${esc(t('updateGet'))}</button>`)
+    );
+    // installer Windows, AppImage e .deb: la versione nuova è già scaricata
+    api.onUpdateReady((tag) =>
+      updateBar(`<span>⬆︎ ${esc(fmt(t('updateReady'), tag))}</span>
+        <button class="btn small primary" data-install="1">${esc(t('updateRestart'))}</button>`)
+    );
     api.onUnlocked(() => {
       M.store.unlocked = true;
       renderGate();
