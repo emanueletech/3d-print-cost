@@ -1,0 +1,52 @@
+name: Release automatica
+
+# Quando in main entra una versione nuova (il merge della PR "Release X.Y.Z",
+# che alza la versione in app/package.json), avvia da solo il workflow dei
+# pacchetti con release_tag=vX.Y.Z: non serve più lanciarlo a mano da Actions.
+# Se il tag esiste già (release già fatta, o fatta dalla release dei dati) non fa niente.
+# Prima controlla che Info.plist e RELEASE_NOTES.md siano della stessa versione,
+# così una release non esce mai con le note vecchie.
+on:
+  push:
+    branches: [main]
+    paths: [app/package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency: release-auto
+
+jobs:
+  avvia:
+    name: Avvia la release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # servono i tag per sapere se la versione è già uscita
+
+      - name: Versione nuova?
+        id: plan
+        run: |
+          V=$(node -p "require('./app/package.json').version")
+          TAG="v$V"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "$TAG esiste già: niente da fare" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "tag=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          ERR=""
+          grep -q "<string>$V</string>" native/Info.plist || ERR="$ERR native/Info.plist non è alla $V;"
+          grep -q -- "-$V.exe" .github/RELEASE_NOTES.md || ERR="$ERR .github/RELEASE_NOTES.md non parla della $V;"
+          if [ -n "$ERR" ]; then echo "::error::Release $TAG non avviata:$ERR"; exit 1; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Avvia i pacchetti
+        if: steps.plan.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          gh workflow run windows-installer.yml --ref "$GITHUB_REF_NAME" -f release_tag="$TAG"
+          echo "Avviata la release $TAG: i pacchetti arrivano in circa 15 minuti" >> "$GITHUB_STEP_SUMMARY"
