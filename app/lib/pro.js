@@ -1,10 +1,11 @@
 'use strict';
 /*
  * Versione Pro: preventivi senza filigrana né marchio «Generato con 3D Print Cost».
- * Pagamento unico nel bot Telegram (Stars, carta o PayPal), che a pagamento
- * confermato firma il codice con la sua chiave PRIVATA Ed25519. L'app incorpora la
- * sola chiave PUBBLICA: nel sorgente e nei binari non c'è alcun segreto, il
- * repository può essere pubblico senza regalare la Pro.
+ * Pagamento unico (Telegram Stars nel bot, oppure carta o PayPal con Lemon Squeezy e
+ * la chiave di licenza mandata al bot). A pagamento confermato il bot firma il codice
+ * con la sua chiave PRIVATA Ed25519. L'app incorpora la sola chiave PUBBLICA: nel
+ * sorgente e nei binari non c'è alcun segreto, il repository può essere pubblico
+ * senza regalare la Pro.
  *
  *   messaggio = "printcost:pro:<id>"            id = lettere, cifre, _ e -, max 40
  *   codice    = "PRO-<id>.<firma Ed25519 in hex (128 caratteri)>"   (non scade)

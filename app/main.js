@@ -432,6 +432,10 @@ function registerIPC() {
     openExternal(Author.telegramProBot);
     return true;
   });
+  ipcMain.handle('pro:openCard', () => {
+    openExternal(Author.proCardPage);
+    return true;
+  });
 
   ipcMain.handle('shell:open', (_e, url) => {
     openExternal(url);

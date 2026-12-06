@@ -976,9 +976,16 @@ struct QuoteView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(m.t("qProText")).font(.system(size: 11.5)).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Button { m.openSocial(Author.telegramProBot) } label: {
-                                Label(m.t("qProBuy"), systemImage: "sparkles")
+                            HStack(spacing: 6) {
+                                Button { m.openSocial(Author.telegramProBot) } label: {
+                                    Label(m.t("qProStars"), systemImage: "star.fill")
+                                }
+                                Button { m.openSocial(Author.proCardPage) } label: {
+                                    Label(m.t("qProCard"), systemImage: "creditcard.fill")
+                                }
                             }.buttonStyle(.borderedProminent).controlSize(.small)
+                            Text(m.t("qProHint")).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                             HStack(spacing: 6) {
                                 TextField(m.t("qProCode"), text: $proCode)
                                     .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))

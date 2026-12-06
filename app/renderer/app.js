@@ -772,7 +772,9 @@
       ? `<div class="field"><span>${esc(t('qProTitle'))}</span><div class="qpro on">✓ ${esc(t('qProOn'))}</div></div>`
       : `<div class="field"><span>${esc(t('qProTitle'))}</span><div class="qpro">
           <p>${esc(t('qProText'))}</p>
-          <button class="btn small primary" data-act="proBuy">✨ ${esc(t('qProBuy'))}</button>
+          <div class="qrow"><button class="btn small primary" data-act="proBuy">⭐ ${esc(t('qProStars'))}</button>
+            <button class="btn small primary" data-act="proCard">💳 ${esc(t('qProCard'))}</button></div>
+          <p class="hint">${esc(t('qProHint'))}</p>
           <div class="qrow"><input type="text" id="proCode" placeholder="${esc(t('qProCode'))}" autocomplete="off" spellcheck="false">
             <button class="btn small" data-act="proCode">${esc(t('qProActivate'))}</button></div>
           <div class="err" id="proErr" hidden>${esc(t('qProBad'))}</div></div></div>`;
@@ -1750,6 +1752,8 @@
           return sliceOriented();
         case 'proBuy':
           return api.openProBot();
+        case 'proCard':
+          return api.openProCard();
         case 'proCode':
           return submitPro();
         default:
