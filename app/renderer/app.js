@@ -527,6 +527,8 @@
   /* ---------- storico & registro costi (v1.3) ---------- */
 
   const locale = () => (LANGS.find((l) => l.id === M.lang) || {}).locale || 'en-US';
+  // numeri brevi nel formato della lingua (0,75 in italiano, 0.75 in inglese)
+  const nf = (v) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(v);
 
   /** salva nel registro i piatti dati (costo con la stampante selezionata) */
   function logEntry(name, plates) {
@@ -632,13 +634,8 @@
 
   /* ---------- preventivo per clienti (v1.3) ---------- */
 
-  /** margine e prezzo finale a partire dal costo reale del progetto caricato */
-  function quoteNumbers() {
-    const c = costBreakdown();
-    const q = M.store.quote;
-    const margin = q.mode === 'flat' ? num(q.flat) : (c.total * num(q.pct)) / 100;
-    return { cost: c.total, margin, final: c.total + margin };
-  }
+  /** prezzo del preventivo: il progetto caricato è un pezzo (calcolo in renderer/quote.js) */
+  const quoteNumbers = () => QuoteLib.compute(M.store.quote, costBreakdown().total);
 
   /** corpo del preventivo: lo stesso markup fa da anteprima e da pagina PDF */
   function quoteInner() {
@@ -649,6 +646,7 @@
     const until = new Date(Date.now() + Math.max(1, num(q.validity, 30)) * 86400e3)
       .toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
     const spec = (k, v) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`;
+    const line = (k, v) => `<div class="qp-line"><span>${esc(k)}</span><b>${v < 0 ? '− ' : ''}${esc(eur(Math.abs(v)))}</b></div>`;
 
     return `<div class="qp">
       <div class="qp-head">
@@ -667,10 +665,20 @@
         ${spec(t('thPlates'), String(totalPlates()))}
         ${spec(t('kTime'), hms(totalSeconds()))}
         ${spec(t('kMat'), `${Math.round(totalGrams())} g`)}
+        ${n.qty > 1 ? spec(t('qPieces'), String(n.qty)) : ''}
       </table>
-      ${q.detail ? `<div class="qp-line"><span>${esc(t('qProduction'))}</span><b>${esc(eur(n.cost))}</b></div>
-      <div class="qp-line"><span>${esc(t('qMarginLine'))}</span><b>${esc(eur(n.margin))}</b></div>` : ''}
+      ${q.detail
+        ? line(t('qProduction'), n.production) +
+          (n.labor > 0 ? line(fmt(t('qLaborLine'), `${nf(n.laborHours * n.qty)} h`), n.labor) : '') +
+          (n.extra > 0 ? line(t('qExtraLine'), n.extra) : '') +
+          // con la manodopera su una riga sua, il margine resta solo margine
+          line(t(n.labor > 0 ? 'qMarginOnly' : 'qMarginLine'), n.margin) +
+          (n.discount > 0 ? line(fmt(t('qDiscountLine'), nf(n.discountPct)), -n.discount) : '')
+        : n.qty > 1 ? line(fmt(t('qPiecesLine'), String(n.qty), eur(n.perPiece)), n.perPiece * n.qty) : ''}
+      ${n.shipping > 0 ? line(t('qShippingLine'), n.shipping) : ''}
+      ${n.vatPct > 0 ? `<div class="qp-line qp-sub">${`<span>${esc(t('qNet'))}</span><b>${esc(eur(n.net))}</b>`}</div>` + line(fmt(t('qVatLine'), nf(n.vatPct)), n.vat) : ''}
       <div class="qp-total"><span>${esc(t('qTotal'))}</span><b>${esc(eur(n.final))}</b></div>
+      ${n.qty > 1 ? `<div class="qp-per">${esc(fmt(t('qPerPiece'), eur(n.perPiece)))}${n.vatPct > 0 ? ` + ${esc(fmt(t('qVatLine'), nf(n.vatPct)))}` : ''}</div>` : ''}
       ${q.notes ? `<div class="qp-notes">${esc(q.notes)}</div>` : ''}
       <div class="qp-foot">Costo Stampa 3D</div>
     </div>`;
@@ -694,6 +702,8 @@
     .qp-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px;
                 padding-top: 12px; border-top: 2px solid #22242b; font-size: 16px; font-weight: 700; }
     .qp-total b { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .qp-sub { border-top: 1px solid #e6e8ee; margin-top: 6px; padding-top: 10px; }
+    .qp-per { text-align: right; color: #6a7183; font-size: 11px; margin-top: 4px; }
     .qp-notes { margin-top: 20px; color: #6a7183; font-size: 11px; white-space: pre-wrap; }
     .qp-foot { margin-top: 26px; color: #c3c8d4; font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; }`;
 
@@ -729,13 +739,29 @@
       <label class="field"><span>${esc(t('qContact'))}</span><textarea rows="2" data-quote="contact">${esc(q.contact)}</textarea></label>
       <label class="field"><span>${esc(t('qClient'))}</span><input type="text" data-quote="client" value="${esc(M.quoteClient || '')}"></label>
       <div class="field"><span>${esc(t('qMargin'))}</span>
-        <div class="row">
+        <div class="row qrow">
           <div class="segbar">${seg('pct', 'qModePct')}${seg('flat', 'qModeFlat')}</div>
           ${q.mode === 'flat'
             ? `<input type="number" step="1" class="w80" data-quote="flat" data-num="1" value="${esc(q.flat)}"> €`
             : `<input type="number" step="1" class="w80" data-quote="pct" data-num="1" value="${esc(q.pct)}"> %`}
         </div></div>
-      <label class="field"><span>${esc(t('qValidity'))}</span><input type="number" step="1" class="w80" data-quote="validity" data-num="1" value="${esc(q.validity)}"></label>
+      <div class="row">
+        <label class="field"><span>${esc(t('qQty'))}</span><input type="number" min="1" step="1" class="w80" data-quote="qty" data-num="1" value="${esc(q.qty)}"></label>
+        <label class="field"><span>${esc(t('qValidity'))}</span><input type="number" step="1" class="w80" data-quote="validity" data-num="1" value="${esc(q.validity)}"></label>
+      </div>
+      <div class="field"><span>${esc(t('qLabor'))}</span>
+        <div class="row qrow"><input type="number" min="0" step="0.25" class="w80" data-quote="laborH" data-num="1" value="${esc(q.laborH)}"> h ×
+          <input type="number" min="0" step="1" class="w80" data-quote="laborRate" data-num="1" value="${esc(q.laborRate)}"> €/h</div></div>
+      <div class="row">
+        <label class="field"><span>${esc(t('qExtraPiece'))}</span><div class="qrow"><input type="number" min="0" step="0.1" class="w80" data-quote="extraPiece" data-num="1" value="${esc(q.extraPiece)}"> €</div></label>
+        <label class="field"><span>${esc(t('qShipping'))}</span><div class="qrow"><input type="number" min="0" step="0.5" class="w80" data-quote="shipping" data-num="1" value="${esc(q.shipping)}"> €</div></label>
+      </div>
+      <div class="field"><span>${esc(t('qDiscount'))}</span>
+        <div class="row qrow"><input type="number" min="0" max="100" step="1" class="w80" data-quote="discountPct" data-num="1" value="${esc(q.discountPct)}"> %
+          ${esc(t('qDiscountFrom'))} <input type="number" min="2" step="1" class="w80" data-quote="discountFrom" data-num="1" value="${esc(q.discountFrom)}"> ${esc(t('qPiecesShort'))}</div></div>
+      <div class="row qrow">
+        <label class="check"><input type="checkbox" data-qvat ${q.vat ? 'checked' : ''}> ${esc(t('qVat'))}</label>
+        <input type="number" min="0" step="1" class="w80" data-quote="vatPct" data-num="1" value="${esc(q.vatPct)}"> %</div>
       <label class="field"><span>${esc(t('qNotes'))}</span><textarea rows="3" data-quote="notes">${esc(q.notes)}</textarea></label>
       <label class="check"><input type="checkbox" data-qdetail ${q.detail ? 'checked' : ''}> ${esc(t('qDetail'))}</label>
       <button class="btn primary" data-act="quoteExport" ${loadedFiles().length ? '' : 'disabled'}>🧾 ${esc(t('qExport'))}</button>`);
@@ -1798,8 +1824,8 @@
       const el = e.target;
 
       // scomposizione visibile nel preventivo (v1.3)
-      if (el.hasAttribute('data-qdetail')) {
-        M.store.quote.detail = el.checked;
+      if (el.hasAttribute('data-qdetail') || el.hasAttribute('data-qvat')) {
+        M.store.quote[el.hasAttribute('data-qvat') ? 'vat' : 'detail'] = el.checked;
         persist();
         const prev = $('#qprev');
         if (prev) prev.innerHTML = `<style>${QP_CSS}</style>` + quoteInner();

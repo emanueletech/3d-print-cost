@@ -182,7 +182,11 @@ function emptyState() {
     layerHeight: 0.2,  // e altezza layer
     history: [],       // registro costi (v1.3): stampe salvate, solo in locale
     // preventivo per clienti (v1.3): intestazione, logo e margine ricordati tra sessioni
-    quote: { biz: '', contact: '', logo: '', mode: 'pct', pct: 30, flat: 10, notes: '', validity: 30, detail: true },
+    quote: {
+      biz: '', contact: '', logo: '', mode: 'pct', pct: 30, flat: 10, notes: '', validity: 30, detail: true,
+      // v1.4.5: pezzi, manodopera, extra, spedizione, sconto quantità, IVA (vedi renderer/quote.js)
+      qty: 1, laborH: 0, laborRate: 20, extraPiece: 0, shipping: 0, discountPct: 0, discountFrom: 10, vat: false, vatPct: 22,
+    },
   };
 }
 

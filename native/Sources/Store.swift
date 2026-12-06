@@ -153,6 +153,35 @@ struct QuoteSettings: Codable, Hashable {
     var notes = ""
     var validity: Int = 30  // giorni
     var detail = true       // mostra costo di produzione e margine
+    // v1.4.5: il progetto caricato è UN pezzo; il conto completo è in AppModel.quoteNumbers
+    var qty: Int = 1               // pezzi
+    var laborH: Double = 0         // ore di manodopera per pezzo (rifinitura, montaggio)
+    var laborRate: Double = 20     // tariffa oraria
+    var extraPiece: Double = 0     // viti, inserti… per pezzo
+    var shipping: Double = 0       // imballaggio e spedizione, una volta per ordine
+    var discountPct: Double = 0    // sconto quantità…
+    var discountFrom: Int = 10     // …da questo numero di pezzi
+    var vat = false
+    var vatPct: Double = 22
+}
+
+// Decodifica tollerante: gli store salvati prima della v1.4.5 non hanno i campi
+// nuovi, e il Codable sintetizzato fallirebbe (perdendo tutto il preventivo).
+// Nell'estensione, così resta anche l'init a membri con i valori predefiniti.
+extension QuoteSettings {
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func get<T: Decodable>(_ k: CodingKeys, _ d: T) -> T { (try? c.decodeIfPresent(T.self, forKey: k)) ?? d }
+        biz = get(.biz, biz); contact = get(.contact, contact)
+        if let v = try? c.decodeIfPresent(String.self, forKey: .logo) { logo = v }
+        mode = get(.mode, mode); pct = get(.pct, pct); flat = get(.flat, flat)
+        notes = get(.notes, notes); validity = get(.validity, validity); detail = get(.detail, detail)
+        qty = get(.qty, qty); laborH = get(.laborH, laborH); laborRate = get(.laborRate, laborRate)
+        extraPiece = get(.extraPiece, extraPiece); shipping = get(.shipping, shipping)
+        discountPct = get(.discountPct, discountPct); discountFrom = get(.discountFrom, discountFrom)
+        vat = get(.vat, vat); vatPct = get(.vatPct, vatPct)
+    }
 }
 
 /// Una stampa salvata nel registro costi (v1.3). Vive solo nello store locale.

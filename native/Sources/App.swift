@@ -621,11 +621,50 @@ final class AppModel: ObservableObject {
     /// nome del cliente: per-preventivo, non finisce nello store
     @Published var quoteClient = ""
 
-    /// margine e prezzo finale a partire dal costo reale del progetto caricato
-    var quoteNumbers: (cost: Double, margin: Double, final: Double) {
-        let c = cost.total
-        let margin = quote.mode == "flat" ? quote.flat : c * quote.pct / 100
-        return (c, margin, c + margin)
+    /// Prezzo del preventivo: stesso conto di app/renderer/quote.js (Electron).
+    /// Il progetto caricato è UN pezzo. Per pezzo: produzione + manodopera + extra
+    /// + margine (su questa somma, o fisso) − sconto quantità dalla soglia;
+    /// poi × pezzi, + spedizione una volta per ordine, + IVA se attiva.
+    var quoteNumbers: QuoteNumbers {
+        let q = quote
+        let qty = max(1, q.qty)
+        let production = max(0, cost.total)
+        let hours = max(0, q.laborH)
+        let labor = hours * max(0, q.laborRate)
+        let extra = max(0, q.extraPiece)
+        let base = production + labor + extra
+        let margin = q.mode == "flat" ? max(0, q.flat) : base * max(0, q.pct) / 100
+        let discountPct = qty >= max(2, q.discountFrom) ? min(100, max(0, q.discountPct)) : 0
+        let discount = (base + margin) * discountPct / 100
+        let perPiece = base + margin - discount
+        let shipping = max(0, q.shipping)
+        let net = perPiece * Double(qty) + shipping
+        let vatPct = q.vat ? max(0, q.vatPct) : 0
+        let vat = net * vatPct / 100
+        let k = Double(qty)   // importi già moltiplicati per i pezzi, come nel documento
+        return QuoteNumbers(qty: qty, laborHours: hours, vatPct: vatPct, discountPct: discountPct,
+                            production: production * k, labor: labor * k, extra: extra * k,
+                            margin: margin * k, discount: discount * k, shipping: shipping,
+                            perPiece: perPiece, net: net, vat: vat, final: net + vat)
+    }
+
+    /// testo con i segnaposto %@ riempiti in ordine. Non usa String(format:),
+    /// perché alcuni testi hanno un "%" letterale (es. "IVA %@%").
+    func tf(_ k: String, _ args: String...) -> String {
+        var out = t(k)
+        for a in args {
+            guard let r = out.range(of: "%@") else { break }
+            out.replaceSubrange(r, with: a)
+        }
+        return out
+    }
+
+    /// numero breve nel formato della lingua (0,75 in italiano, 0.75 in inglese)
+    func nf(_ v: Double) -> String {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: lang.localeId)
+        f.maximumFractionDigits = 2
+        return f.string(from: NSNumber(value: v)) ?? String(v)
     }
 
     // MARK: - Orientamento 3D (STL/OBJ/STEP)
@@ -692,6 +731,14 @@ func hms(_ s: Double) -> String {
 }
 /// formatta un valore in EUR nella valuta attualmente selezionata (con conversione)
 func eur(_ v: Double) -> String { Money.fmt(v) }
+
+/// risultato del preventivo (vedi AppModel.quoteNumbers)
+struct QuoteNumbers {
+    var qty: Int
+    var laborHours, vatPct, discountPct: Double
+    var production, labor, extra, margin, discount: Double  // già × pezzi
+    var shipping, perPiece, net, vat, final: Double
+}
 extension Color {
     init(hex: String) {
         var s = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
