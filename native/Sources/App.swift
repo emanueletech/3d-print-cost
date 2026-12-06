@@ -660,11 +660,10 @@ final class AppModel: ObservableObject {
     /// testo con i segnaposto %@ riempiti in ordine. Non usa String(format:),
     /// perché alcuni testi hanno un "%" letterale (es. "IVA %@%").
     func tf(_ k: String, _ args: String...) -> String {
-        var out = t(k)
-        for a in args {
-            guard let r = out.range(of: "%@") else { break }
-            out.replaceSubrange(r, with: a)
-        }
+        // Loc scrive %% i % dei testi con segnaposto (per String(format:)): qui tornano %
+        let parts = t(k).components(separatedBy: "%@").map { $0.replacingOccurrences(of: "%%", with: "%") }
+        var out = parts[0]
+        for (i, p) in parts.dropFirst().enumerated() { out += (i < args.count ? args[i] : "%@") + p }
         return out
     }
 

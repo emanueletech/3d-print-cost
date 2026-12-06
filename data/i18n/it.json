@@ -116,6 +116,7 @@
   "qNet": "Imponibile",
   "qVatLine": "IVA %@%",
   "qPerPiece": "Prezzo per pezzo: %@",
+  "qMadeWith": "Generato con %@",
   "qNotes": "Note in calce",
   "qDetail": "Mostra costo di produzione e margine",
   "qTitle": "Preventivo",

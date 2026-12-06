@@ -4,7 +4,8 @@
  *   docs/logo/   SVG e PNG: logo orizzontale, quadrato (icona), avatar (tutto campo)
  *   app/build/   icon.png (512) e icon.ico (16–256) per Windows e Linux
  *   native/      AppIcon_1024.png e AppIcon.icns (griglia macOS: 824 px su 1024),
- *                Logo/logo.png (logo orizzontale per la barra laterale del Mac)
+ *                Logo/logo.png (logo per la barra laterale del Mac) e Logo/icon.png
+ *                (marchio «Generato con 3D Print Cost» in fondo al preventivo del Mac)
  * Gli SVG si scrivono sempre; i PNG e le icone servono Playwright con Chromium
  * (npm i -g playwright): senza, lo script lo dice e si ferma dopo gli SVG.
  * Uso: node scripts/make-logo.js
@@ -82,6 +83,7 @@ function icns(entries) {
   // Windows e Linux: margine come le icone di sistema; sotto i 48 px a tutto campo
   const icon = Logo.svg('icon', 'i');
   const win = (s) => png(icon, s, s, s >= 48 ? Math.round(s * 0.83) : s);
+  w('native/Logo/icon.png', await png(icon, 96)); // marchio in fondo al preventivo del Mac
   w('app/build/icon.png', await win(512));
   const sizes = [16, 24, 32, 48, 64, 128, 256];
   const icoPngs = [];
