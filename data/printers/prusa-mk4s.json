@@ -4,5 +4,6 @@
   "wearPerHour": 0.12,
   "setupCost": 0.15,
   "source": "Official Prusa Research specifications: average power consumption ~80 W when printing PLA.",
-  "measured": true
+  "measured": true,
+  "contributors": ["anushkasingh-commits"]
 }
