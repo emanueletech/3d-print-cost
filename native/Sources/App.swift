@@ -755,4 +755,10 @@ extension Color {
         let v = UInt64(s, radix: 16) ?? 0
         self.init(.sRGB, red: Double((v>>16)&0xff)/255, green: Double((v>>8)&0xff)/255, blue: Double(v&0xff)/255)
     }
+    /// "#rrggbb" in sRGB (per salvare il colore scelto con ColorPicker)
+    var hexString: String {
+        guard let c = NSColor(self).usingColorSpace(.sRGB) else { return "#22242b" }
+        let v = [c.redComponent, c.greenComponent, c.blueComponent].map { min(255, max(0, Int(($0 * 255).rounded()))) }
+        return String(format: "#%02x%02x%02x", v[0], v[1], v[2])
+    }
 }
