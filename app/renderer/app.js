@@ -1889,6 +1889,20 @@
       if (stage.mood && stage.mood !== 'work') hideStage();
     });
 
+    /* logo del preventivo trascinato sulla finestra: stesso formato e limite del pulsante */
+    const IMAGE_RE = /\.(png|jpe?g|webp)$/i;
+    const setQuoteLogo = (file) => {
+      if (file.size > 2 * 1024 * 1024) return toast(t('qLogoBig'));
+      const reader = new FileReader();
+      reader.onload = () => {
+        M.store.quote.logo = String(reader.result);
+        persist();
+        setSection('quote');
+        toast(t('qLogoSet'));
+      };
+      reader.readAsDataURL(file);
+    };
+
     /* trascinamento dei file sulla finestra */
     const dropzone = $('#drag');
     dropzone.innerHTML = `<div class="nozzy-drag">${Nozzy.svg('excited')}</div>`;
@@ -1903,7 +1917,11 @@
     document.addEventListener('drop', (e) => {
       e.preventDefault();
       over(false);
-      const paths = [...e.dataTransfer.files].map((f) => api.pathFor(f)).filter(Boolean);
+      const dropped = [...e.dataTransfer.files];
+      // un'immagine trascinata diventa il logo del preventivo
+      const image = dropped.find((f) => IMAGE_RE.test(f.name));
+      if (image) setQuoteLogo(image);
+      const paths = dropped.filter((f) => f !== image).map((f) => api.pathFor(f)).filter(Boolean);
       const models = paths.filter((p) => /\.(stl|obj|step|stp)$/i.test(p));
       addPaths(paths);
       if (models.length && !paths.some((p) => /\.3mf$/i.test(p))) loadModel(models[0]);

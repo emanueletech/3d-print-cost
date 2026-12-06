@@ -86,6 +86,7 @@
   "qLogoPick": "Cargar logo…",
   "qLogoDel": "Quitar logo",
   "qLogoBig": "Logo demasiado grande: máximo 2 MB.",
+  "qLogoSet": "Logo del presupuesto actualizado.",
   "qClient": "Cliente (opcional)",
   "qMargin": "Margen",
   "qModePct": "Porcentaje",

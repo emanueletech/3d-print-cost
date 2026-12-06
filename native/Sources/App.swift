@@ -322,6 +322,14 @@ final class AppModel: ObservableObject {
             } else if ["stl", "obj", "step", "stp"].contains((low as NSString).pathExtension) {
                 section = .orient
                 loadMesh(p)
+            } else if let mime = ["png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+                                  "webp": "image/webp"][(low as NSString).pathExtension] {
+                // un'immagine trascinata diventa il logo del preventivo (stesso limite del pulsante)
+                guard let data = try? Data(contentsOf: URL(fileURLWithPath: p)) else { continue }
+                if data.count > 2 * 1024 * 1024 { flash("qLogoBig"); continue }
+                quote.logo = "data:\(mime);base64,\(data.base64EncodedString())"
+                section = .quote
+                flash("qLogoSet")
             } else {
                 rejected = true   // es. G-code puro: senza metadati 3mf non c'è nulla da leggere
             }
