@@ -28,17 +28,46 @@ final class AppModel: ObservableObject {
     // tag affiliato BLOCCATO al valore incorporato: non modificabile dall'utente (app dell'autore)
     func amazonURL(_ query: String) -> String { Store.amazonSearch(query, tag: Store.defaultAmazonTag) }
 
-    /// versione Pro (preventivi senza filigrana né marchio), acquistata nel bot Telegram: si salva il codice firmato e lo si riverifica a ogni avvio
-    /// (scrivere a mano un valore nelle preferenze non basta)
-    @Published var pro: Bool = Verify.validPro(UserDefaults.standard.string(forKey: "pro_code") ?? "")
-    @discardableResult
-    func tryPro(_ code: String) -> Bool {
-        let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard Verify.validPro(c) else { return false }
-        UserDefaults.standard.set(c, forKey: "pro_code")
+    /// versione Pro (preventivi senza filigrana né marchio). Due strade:
+    /// - codice firmato dal bot Telegram (Stars): riverificato offline a ogni avvio, scrivere
+    ///   a mano un valore nelle preferenze non basta;
+    /// - chiave di licenza Lemon Squeezy (carta o PayPal): attivata online, ricontrollata
+    ///   all'avvio (recheckProKey), tolta solo se Lemon dice che non vale più.
+    @Published var pro: Bool = AppModel.hasPro()
+    private static func savedKey() -> Lemon.Saved? {
+        UserDefaults.standard.data(forKey: "pro_lemon").flatMap { try? JSONDecoder().decode(Lemon.Saved.self, from: $0) }
+    }
+    private static func hasPro() -> Bool {
+        Verify.validPro(UserDefaults.standard.string(forKey: "pro_code") ?? "")
+            || savedKey().map { Lemon.isKey($0.key) && !$0.instance.isEmpty } == true
+    }
+    private func proActivated() {
         pro = true
         showStage(NozzyStage(mood: .happy, title: t("qProThanks")), for: 2.6)
-        return true
+    }
+    /// codice Pro del bot (offline, subito) o chiave di licenza (online): nil = attivata,
+    /// altrimenti la chiave di traduzione dell'errore da mostrare
+    func tryPro(_ code: String) async -> String? {
+        let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        if Verify.validPro(c) {
+            UserDefaults.standard.set(c, forKey: "pro_code")
+            proActivated(); return nil
+        }
+        guard Lemon.isKey(c) else { return "qProBad" }
+        switch await Lemon.activate(c, name: "3D Print Cost · macOS") {
+        case .ok(let saved):
+            UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: "pro_lemon")
+            proActivated(); return nil
+        case .limit: return "qProLimit"
+        case .net: return "qProNet"
+        case .off: return "qProOff"
+        case .bad: return "qProBad"
+        }
+    }
+    func recheckProKey() async {
+        guard let s = AppModel.savedKey(), await Lemon.check(s) == false else { return }
+        UserDefaults.standard.removeObject(forKey: "pro_lemon")
+        pro = AppModel.hasPro()
     }
     /// Apre un link social. Per i link Telegram usa l'app nativa (tg://) quando è installata:
     /// evita la scheda t.me nel browser che poi rilancia Telegram a ogni avvio del browser.
@@ -56,7 +85,7 @@ final class AppModel: ObservableObject {
               url.host == "pro" || url.path.hasPrefix("/pro"),
               let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value
         else { return }
-        tryPro(t)
+        Task { _ = await tryPro(t) }
     }
 
     func t(_ k: String) -> String { Loc.s[k]?[lang.rawValue] ?? Loc.s[k]?["en"] ?? k }
@@ -90,6 +119,7 @@ final class AppModel: ObservableObject {
         selPrinterID = s.printers.first?.id
         if let p = s.printers.first { watts = p.watts }
         checkUpdate()
+        Task { await recheckProKey() }
     }
 
     // MARK: - Controllo aggiornamenti (release GitHub più recente; muto se offline)

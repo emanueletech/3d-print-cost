@@ -23,6 +23,68 @@ enum Verify {
     }
 }
 
+// MARK: - Chiave di licenza Lemon Squeezy (Pro con carta o PayPal, senza Telegram)
+// Come app/lib/lemon.js: API pubblica delle licenze, nessuna chiave API nell'app.
+// validate controlla negozio e prodotto dell'autore, activate lega la chiave a questo
+// Mac; all'avvio la si ricontrolla e la Pro si toglie solo se Lemon dice che non vale.
+enum Lemon {
+    struct Saved: Codable, Equatable { var key: String; var instance: String }
+    enum Outcome: Equatable { case ok(Saved), bad, limit, net, off }
+
+    static func isKey(_ s: String) -> Bool {
+        let k = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        return k.range(of: "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$",
+                       options: .regularExpression) != nil
+    }
+    static var configured: Bool { !Author.lemonStoreId.isEmpty && !Author.lemonProductId.isEmpty }
+
+    private struct NetError: Error {}
+    /// risposta JSON; NetError se non arriva una risposta definitiva (rete, 5xx, 429)
+    private static func call(_ action: String, _ fields: [String: String]) async throws -> [String: Any] {
+        guard let url = URL(string: "https://api.lemonsqueezy.com/v1/licenses/\(action)") else { throw NetError() }
+        var req = URLRequest(url: url, timeoutInterval: 15)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var c = URLComponents(); c.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
+        req.httpBody = (c.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let code = (resp as? HTTPURLResponse)?.statusCode, code < 500, code != 429,
+              let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { throw NetError() }
+        return j
+    }
+    private static func ours(_ j: [String: Any]) -> Bool {
+        guard let m = j["meta"] as? [String: Any] else { return false }
+        func str(_ v: Any?) -> String { v.map { "\($0)" } ?? "" }
+        return str(m["store_id"]) == Author.lemonStoreId && str(m["product_id"]) == Author.lemonProductId
+    }
+
+    static func activate(_ input: String, name: String) async -> Outcome {
+        let key = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isKey(key) else { return .bad }
+        guard configured else { return .off }
+        do {
+            let v = try await call("validate", ["license_key": key])
+            let status = (v["license_key"] as? [String: Any])?["status"] as? String
+            guard ours(v), let st = status, st != "disabled", st != "expired" else { return .bad }
+            let a = try await call("activate", ["license_key": key, "instance_name": name])
+            guard a["activated"] as? Bool == true, ours(a),
+                  let inst = (a["instance"] as? [String: Any])?["id"].map({ "\($0)" }), !inst.isEmpty
+            else { return "\(a["error"] ?? "")".lowercased().contains("limit") ? .limit : .bad }
+            return .ok(Saved(key: key, instance: inst))
+        } catch { return .net }
+    }
+
+    /// true = vale, false = Lemon dice che non vale più, nil = non si sa (rete)
+    static func check(_ s: Saved) async -> Bool? {
+        guard isKey(s.key), !s.instance.isEmpty else { return false }
+        guard configured else { return nil }
+        guard let j = try? await call("validate", ["license_key": s.key, "instance_id": s.instance]) else { return nil }
+        return j["valid"] as? Bool == true && ours(j)
+    }
+}
+
 extension Data {
     /// da stringa esadecimale (lunghezza pari); nil se non valida
     init?(hexString: String) {
@@ -66,6 +128,10 @@ enum Author {
     /// pagina del sito che rimanda al checkout con carta o PayPal (Lemon Squeezy): il link vero
     /// sta in pro/index.html, così si cambia senza una nuova versione dell'app
     static let proCardPage = "https://emanueletech.github.io/3d-print-cost/pro/"
+    /// negozio e prodotto Lemon Squeezy della Pro: si accettano solo chiavi di licenza di
+    /// questi (come app/lib/store.js). Vuoti = carta e PayPal non ancora attivi.
+    static let lemonStoreId = ""
+    static let lemonProductId = ""
     /// chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
     /// La chiave privata sta solo sul server del bot: vedi BOT.md.
     static let botPublicKey = "a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff"

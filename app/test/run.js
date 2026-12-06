@@ -713,5 +713,66 @@ check('preventivo: IVA sull\'imponibile, valori strani non rompono il conto', ()
   assert.strictEqual(z.qty, 1); near(z.final, 12.2); // IVA vuota → 22%
 });
 
-fs.rmSync(tmp, { recursive: true, force: true });
-console.log(`\n${passed} test superati.`);
+/* ---------- chiave di licenza Lemon Squeezy (server finto) ---------- */
+
+const lemon = require('../lib/lemon');
+const KEY = '38b1460a-5104-4067-a91d-77b872934d51';
+// risponde come l'API delle licenze: meta.store_id / product_id dicono di chi è la chiave
+function fakeLemon({ store = 11, product = 22, status = 'inactive', limit = false, down = false } = {}) {
+  const calls = [];
+  const fetchImpl = async (url, opt) => {
+    const action = url.split('/').pop(), body = Object.fromEntries(new URLSearchParams(opt.body));
+    calls.push([action, body]);
+    if (down) throw new Error('offline');
+    const meta = { store_id: store, product_id: product, order_id: 1 };
+    const reply = (status2, j) => ({ status: status2, json: async () => j });
+    if (body.license_key !== KEY) return reply(404, { valid: false, error: 'license_key not found', meta: null });
+    if (action === 'validate') {
+      if (body.instance_id && body.instance_id !== 'inst-1') return reply(404, { valid: false, meta });
+      return reply(200, { valid: true, license_key: { status }, meta });
+    }
+    if (limit) return reply(400, { activated: false, error: 'This license key has reached the activation limit.', meta });
+    return reply(200, { activated: true, instance: { id: 'inst-1' }, meta });
+  };
+  return { fetchImpl, calls };
+}
+
+async function lemonChecks() {
+  const name = 'chiave Lemon Squeezy: attiva, ricontrolla, rifiuta negozi altrui e chiavi finte';
+  const saved = { s: store.Author.lemonStoreId, p: store.Author.lemonProductId };
+  try {
+    store.Author.lemonStoreId = '';
+    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon().fetchImpl), { ok: false, reason: 'off' });
+    store.Author.lemonStoreId = '11'; store.Author.lemonProductId = '22';
+    const ok = fakeLemon();
+    const r = await lemon.activate(`  ${KEY}\n`, '3D Print Cost · Linux', ok.fetchImpl);
+    assert.ok(r.ok && r.proKey.instance === 'inst-1' && lemon.hasKey(r.proKey), JSON.stringify(r));
+    assert.deepStrictEqual(ok.calls.map((c) => c[0]), ['validate', 'activate']);
+    assert.strictEqual(await lemon.check({ key: KEY, instance: 'inst-1' }, fakeLemon().fetchImpl), true);
+    assert.strictEqual(await lemon.check({ key: KEY, instance: 'altro' }, fakeLemon().fetchImpl), false, 'instance rimossa');
+    assert.strictEqual(await lemon.check({ key: KEY, instance: 'inst-1' }, fakeLemon({ store: 99 }).fetchImpl), false);
+    assert.strictEqual(await lemon.check({ key: KEY, instance: 'inst-1' }, fakeLemon({ down: true }).fetchImpl), null, 'offline: resta');
+    const other = fakeLemon({ store: 99 });
+    assert.deepStrictEqual(await lemon.activate(KEY, 'x', other.fetchImpl), { ok: false, reason: 'bad' });
+    assert.strictEqual(other.calls.length, 1, 'chiave di un altro negozio: nessuna attivazione consumata');
+    const fake = '00000000-0000-0000-0000-000000000000';
+    assert.deepStrictEqual(await lemon.activate(fake, 'x', fakeLemon().fetchImpl), { ok: false, reason: 'bad' });
+    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon({ status: 'disabled' }).fetchImpl), { ok: false, reason: 'bad' });
+    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon({ limit: true }).fetchImpl), { ok: false, reason: 'limit' });
+    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon({ down: true }).fetchImpl), { ok: false, reason: 'net' });
+    assert.deepStrictEqual(await lemon.activate('non-una-chiave', 'x', fakeLemon().fetchImpl), { ok: false, reason: 'bad' });
+    assert.ok(!lemon.hasKey({ key: 'abc', instance: 'i' }) && !lemon.hasKey(null));
+  } finally {
+    store.Author.lemonStoreId = saved.s; store.Author.lemonProductId = saved.p;
+  }
+  passed++;
+  console.log(`  ✓ ${name}`);
+}
+
+lemonChecks().then(() => {
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(`\n${passed} test superati.`);
+}).catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

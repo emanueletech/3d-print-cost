@@ -23,6 +23,10 @@ const Author = {
   // pagina del sito che rimanda al checkout con carta o PayPal (Lemon Squeezy): il link
   // vero sta in pro/index.html, così si cambia senza una nuova versione dell'app
   proCardPage: 'https://emanueletech.github.io/3d-print-cost/pro/',
+  // negozio e prodotto Lemon Squeezy della Pro: l'app accetta solo chiavi di licenza
+  // di questi (app/lib/lemon.js). Vuoti = carta e PayPal non ancora attivi.
+  lemonStoreId: '',
+  lemonProductId: '',
   // chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
   // La chiave privata sta solo sul server del bot: vedi native/BOT.md.
   botPublicKey: 'a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff',

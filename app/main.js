@@ -15,6 +15,7 @@ const community = require('./lib/community');
 const threemf = require('./lib/threemf');
 const slicer = require('./lib/slicer');
 const pro = require('./lib/pro');
+const lemon = require('./lib/lemon');
 const { Author } = store;
 
 const isMac = process.platform === 'darwin';
@@ -60,6 +61,21 @@ function patchState(patch) {
   state = { ...state, ...patch };
   store.save(state);
   return state;
+}
+
+/* ---------- versione Pro ---------- */
+
+const isPro = (s) => pro.validPro(s.pro) || lemon.hasKey(s.proKey);
+const platformName = () => (isMac ? 'macOS' : isWin ? 'Windows' : 'Linux');
+
+/** Pro da chiave Lemon Squeezy: all'avvio la ricontrolla; la toglie solo se Lemon dice che non vale */
+async function recheckProKey() {
+  if (!lemon.hasKey(state.proKey)) return;
+  const ok = await lemon.check(state.proKey);
+  if (ok !== false) return;
+  const had = isPro(state);
+  patchState({ proKey: null });
+  if (had && !isPro(state) && win) win.webContents.send('pro-off');
 }
 
 /* ---------- deep link + file da riga di comando ---------- */
@@ -296,12 +312,13 @@ function registerIPC() {
     return out;
   });
 
-  // il codice Pro resta nel processo principale: al renderer arriva solo se è valido,
-  // e quello che il renderer salva non lo tocca (incollare "pro": true nello store non basta)
-  const forRenderer = (s) => ({ ...s, pro: pro.validPro(s.pro) });
+  // codice Pro e chiave Lemon Squeezy restano nel processo principale: al renderer arriva
+  // solo «Pro sì/no», e quello che il renderer salva non li tocca (incollare "pro": true
+  // nello store non basta)
+  const forRenderer = ({ proKey: _k, ...s }) => ({ ...s, pro: isPro(s) });
   ipcMain.handle('store:load', () => forRenderer(state));
   ipcMain.handle('store:save', (_e, patch) => {
-    const { pro: _ignored, ...rest } = patch || {};
+    const { pro: _ignored, proKey: _ignored2, ...rest } = patch || {};
     return forRenderer(patchState(rest));
   });
   // liste di fabbrica: servono ai pulsanti "ripristina predefiniti" e ai preset materiali
@@ -423,10 +440,16 @@ function registerIPC() {
     }
   });
 
-  ipcMain.handle('pro:code', (_e, code) => {
-    const ok = pro.validPro(code);
-    if (ok) patchState({ pro: String(code).trim() });
-    return ok;
+  // codice Pro del bot (verifica offline) oppure chiave di licenza Lemon Squeezy (online)
+  ipcMain.handle('pro:code', async (_e, code) => {
+    if (pro.validPro(code)) {
+      patchState({ pro: String(code).trim() });
+      return { ok: true };
+    }
+    if (!lemon.isKey(code)) return { ok: false, reason: 'bad' };
+    const r = await lemon.activate(code, `3D Print Cost · ${platformName()}`);
+    if (r.ok) patchState({ proKey: r.proKey });
+    return { ok: r.ok, reason: r.reason };
   });
   ipcMain.handle('pro:openBot', () => {
     openExternal(Author.telegramProBot);
@@ -547,6 +570,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     handleArgv(process.argv.slice(1));
     startUpdates();
+    setTimeout(recheckProKey, 4000);
 
     app.on('activate', () => {
       if (!BrowserWindow.getAllWindows().length) createWindow();

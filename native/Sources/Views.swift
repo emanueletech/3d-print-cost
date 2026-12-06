@@ -904,7 +904,13 @@ struct QuoteView: View {
     @State private var flatText = ""
     @State private var validityText = ""
     @State private var proCode = ""
-    @State private var proBad = false
+    @State private var proErr: String? = nil   // chiave di traduzione dell'errore
+    @State private var proBusy = false          // la chiave di licenza si verifica online
+    private func submitPro() {
+        guard !proBusy else { return }
+        proBusy = true
+        Task { proErr = await m.tryPro(proCode); proBusy = false }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(m.t("sQuote")).foregroundStyle(.secondary).font(.system(size: 13)).padding(.top, 6)
@@ -989,12 +995,14 @@ struct QuoteView: View {
                             HStack(spacing: 6) {
                                 TextField(m.t("qProCode"), text: $proCode)
                                     .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
-                                    .onSubmit { proBad = !m.tryPro(proCode) }
-                                    .onChange(of: proCode) { proBad = false }
-                                Button(m.t("qProActivate")) { proBad = !m.tryPro(proCode) }.controlSize(.small)
+                                    .onSubmit { submitPro() }
+                                    .onChange(of: proCode) { proErr = nil }
+                                Button(m.t("qProActivate")) { submitPro() }.controlSize(.small).disabled(proBusy)
+                                if proBusy { ProgressView().controlSize(.small) }
                             }
-                            if proBad {
-                                Text(m.t("qProBad")).font(.system(size: 11)).foregroundStyle(.red)
+                            if let e = proErr {
+                                Text(m.t(e)).font(.system(size: 11)).foregroundStyle(.red)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .padding(10)
