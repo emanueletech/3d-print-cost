@@ -22,6 +22,22 @@ enum Verify {
     static func validCode(_ input: String) -> Bool {
         validToken(input.trimmingCharacters(in: .whitespacesAndNewlines))
     }
+
+    /// Versione Pro (preventivi senza filigrana né marchio), pagamento unico: non scade.
+    /// messaggio firmato = "printcost:pro:<id>"   (id: lettere, cifre, _ e -, max 40)
+    /// codice = "PRO-<id>.<firma Ed25519 in hex>"   — come app/lib/unlock.js
+    static func validPro(_ input: String) -> Bool {
+        let code = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard code.hasPrefix("PRO-"), let dot = code.lastIndex(of: ".") else { return false }
+        let id = String(code[code.index(code.startIndex, offsetBy: 4)..<dot])
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
+        guard (1...40).contains(id.count), id.unicodeScalars.allSatisfy(allowed.contains),
+              let sig = Data(hexString: String(code[code.index(after: dot)...])), sig.count == 64,
+              let raw = Data(hexString: Author.unlockPublicKey),
+              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw)
+        else { return false }
+        return key.isValidSignature(sig, for: Data("printcost:pro:\(id)".utf8))
+    }
 }
 
 extension Data {
@@ -64,6 +80,8 @@ enum Author {
     static let linktree = "https://linktr.ee/emanuele_tech"
     /// deep-link al bot che verifica l'iscrizione al canale e rimanda lo sblocco
     static let telegramBot = "https://t.me/emanueletech_bot?start=unlock"
+    /// stesso bot: acquisto della versione Pro (Telegram Stars, carta o PayPal), rimanda il codice Pro
+    static let telegramProBot = "https://t.me/emanueletech_bot?start=pro"
     /// chiave PUBBLICA Ed25519 (hex) che verifica i token firmati dal bot.
     /// La chiave privata sta solo sul server del bot: vedi BOT_UNLOCK.md.
     static let unlockPublicKey = "a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff"

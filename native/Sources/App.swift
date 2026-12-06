@@ -38,6 +38,19 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(true, forKey: "follow_clicked")
     }
     private func setUnlocked() { unlocked = true; UserDefaults.standard.set(true, forKey: "app_unlocked") }
+    /// versione Pro: si salva il codice firmato e lo si riverifica a ogni avvio
+    /// (scrivere a mano un valore nelle preferenze non basta)
+    @Published var pro: Bool = Verify.validPro(UserDefaults.standard.string(forKey: "pro_code") ?? "")
+    @discardableResult
+    func tryPro(_ code: String) -> Bool {
+        let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Verify.validPro(c) else { return false }
+        UserDefaults.standard.set(c, forKey: "pro_code")
+        pro = true
+        setUnlocked()
+        showStage(NozzyStage(mood: .happy, title: t("qProThanks")), for: 2.6)
+        return true
+    }
     func unlockHonor() { setUnlocked() }
     /// sblocco cross-device: codice corto ricevuto dal bot (per chi usa Telegram dal telefono)
     @discardableResult
@@ -59,6 +72,13 @@ final class AppModel: ObservableObject {
     /// gestisce il ritorno dal bot: printcost://unlock?t=<exp>.<hmac>
     func handleURL(_ url: URL) {
         guard url.scheme?.lowercased() == Author.urlScheme else { return }
+        // printcost://pro?t=<codice Pro> dal bot dopo l'acquisto
+        if url.host == "pro" || url.path.hasPrefix("/pro") {
+            if let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value {
+                tryPro(t)
+            }
+            return
+        }
         let isUnlock = (url.host == "unlock") || url.path.contains("unlock")
         guard isUnlock,
               let t = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "t" })?.value,

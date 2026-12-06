@@ -219,6 +219,23 @@ check('una chiave privata diversa non sblocca', () => {
   const sig = crypto.sign(null, Buffer.from(`printcost:unlock:${exp}`), intruder.privateKey).toString('hex');
   assert.ok(!unlock.validToken(`${exp}.${sig}`));
 });
+const signPro = (id, key = botKeys.privateKey) =>
+  `PRO-${id}.${crypto.sign(null, Buffer.from(`printcost:pro:${id}`), key).toString('hex')}`;
+check('codice Pro: firmato dal bot vale per sempre, anche dal link', () => {
+  const c = signPro('ls-12345');
+  assert.ok(unlock.validPro(c));
+  assert.ok(unlock.validPro(`  ${c}\n`), 'incollato con spazi');
+  assert.strictEqual(unlock.proFromURL(`printcost://pro?t=${encodeURIComponent(c)}`), c);
+  assert.strictEqual(unlock.proFromURL(`printcost://unlock?t=${encodeURIComponent(c)}`), null, 'host sbagliato');
+});
+check('codice Pro: niente id alterati, firme altrui o token di sblocco', () => {
+  const c = signPro('tg-777');
+  assert.ok(!unlock.validPro(c.replace('tg-777', 'tg-778')), 'id alterato');
+  assert.ok(!unlock.validPro(signPro('pp-1', crypto.generateKeyPairSync('ed25519').privateKey)), 'altra chiave');
+  assert.ok(!unlock.validPro(signToken(Math.floor(Date.now() / 1000) + 600)), 'il token di sblocco non è un codice Pro');
+  assert.ok(!unlock.validToken(c), 'il codice Pro non è un token di sblocco');
+  for (const bad of ['', null, true, 'PRO-.abc', 'PRO-x y.' + 'a'.repeat(128)]) assert.ok(!unlock.validPro(bad));
+});
 check('la chiave pubblica di produzione è un hex Ed25519 plausibile', () => {
   assert.match(realPublicKey, /^[0-9a-f]{64}$/);
 });

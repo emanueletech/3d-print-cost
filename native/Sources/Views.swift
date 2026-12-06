@@ -982,6 +982,8 @@ struct QuoteView: View {
     @State private var pctText = ""
     @State private var flatText = ""
     @State private var validityText = ""
+    @State private var proCode = ""
+    @State private var proBad = false
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(m.t("sQuote")).foregroundStyle(.secondary).font(.system(size: 13)).padding(.top, 6)
@@ -1041,6 +1043,35 @@ struct QuoteView: View {
                         if m.quote.accent.lowercased() != QuoteSettings.defaultAccent {
                             Button(m.t("qAccentReset")) { m.quote.accent = QuoteSettings.defaultAccent }.controlSize(.small)
                         }
+                    }
+                }
+                // marchio 3D Print Cost: filigrana e «Generato con» finché non c'è la versione Pro
+                VStack(alignment: .leading, spacing: 6) {
+                    caption(m.t("qProTitle"))
+                    if m.pro {
+                        Label(m.t("qProOn"), systemImage: "checkmark.seal.fill")
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.green)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(m.t("qProText")).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button { m.openSocial(Author.telegramProBot) } label: {
+                                Label(m.t("qProBuy"), systemImage: "sparkles")
+                            }.buttonStyle(.borderedProminent).controlSize(.small)
+                            HStack(spacing: 6) {
+                                TextField(m.t("qProCode"), text: $proCode)
+                                    .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
+                                    .onSubmit { proBad = !m.tryPro(proCode) }
+                                    .onChange(of: proCode) { proBad = false }
+                                Button(m.t("qProActivate")) { proBad = !m.tryPro(proCode) }.controlSize(.small)
+                            }
+                            if proBad {
+                                Text(m.t("qProBad")).font(.system(size: 11)).foregroundStyle(.red)
+                            }
+                        }
+                        .padding(10)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: "9575ff").opacity(0.14)))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: "9575ff").opacity(0.35)))
                     }
                 }
                 field(m.t("qBiz"), $m.quote.biz)
@@ -1299,16 +1330,18 @@ struct QuotePaper: View {
                 Text(q.notes).font(.system(size: 10)).foregroundStyle(dim)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 18)
             }
-            // marchio: l'icona dell'app e «Generato con 3D Print Cost»
-            HStack(spacing: 7) {
-                if let icon = QuotePaper.mark {
-                    Image(nsImage: icon).resizable().interpolation(.high).frame(width: 16, height: 16)
-                }
-                let made = m.tf("qMadeWith", "\u{1}").components(separatedBy: "\u{1}")
-                let name = Text("3D Print Cost").fontWeight(.semibold).foregroundStyle(Color(hex: "5b36f2"))
-                Text("\(made.first ?? "")\(name)\(made.count > 1 ? made[1] : "")")
-                    .font(.system(size: 10)).foregroundStyle(Color(hex: "9aa1b0"))
-            }.padding(.top, 24)
+            // marchio: l'icona dell'app e «Generato con 3D Print Cost» (tolto dalla versione Pro)
+            if !m.pro {
+                HStack(spacing: 7) {
+                    if let icon = QuotePaper.mark {
+                        Image(nsImage: icon).resizable().interpolation(.high).frame(width: 16, height: 16)
+                    }
+                    let made = m.tf("qMadeWith", "\u{1}").components(separatedBy: "\u{1}")
+                    let name = Text("3D Print Cost").fontWeight(.semibold).foregroundStyle(Color(hex: "5b36f2"))
+                    Text("\(made.first ?? "")\(name)\(made.count > 1 ? made[1] : "")")
+                        .font(.system(size: 10)).foregroundStyle(Color(hex: "9aa1b0"))
+                }.padding(.top, 24)
+            }
         }
         .padding(38)
         .frame(width: 595, alignment: .leading)
@@ -1318,7 +1351,7 @@ struct QuotePaper: View {
             GeometryReader { g in
                 ZStack {
                     Color.white
-                    if let wm = LogoMark.image {
+                    if !m.pro, let wm = LogoMark.image {
                         Image(nsImage: wm).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
                             .frame(width: g.size.width * 0.8)
                             .opacity(0.07)

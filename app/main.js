@@ -24,6 +24,7 @@ let win = null;
 let state = null;
 /** deep-link di sblocco arrivato prima che la finestra fosse pronta */
 let pendingUnlock = false;
+let pendingPro = false;
 /** file .3mf da riga di comando / "Apri con" prima che il renderer fosse pronto */
 let pendingFiles = [];
 
@@ -76,9 +77,19 @@ function handleUnlockURL(url) {
   return true;
 }
 
+/** printcost://pro?t=… dal bot dopo l'acquisto: preventivi senza marchio (e app sbloccata) */
+function handleProURL(url) {
+  const code = unlock.proFromURL(url);
+  if (!code) return false;
+  patchState({ pro: code, unlocked: true });
+  if (win) win.webContents.send('pro');
+  else pendingPro = true;
+  return true;
+}
+
 function handleArgv(argv) {
   for (const a of argv) {
-    if (typeof a === 'string' && a.toLowerCase().startsWith(`${Author.urlScheme}://`)) handleUnlockURL(a);
+    if (typeof a === 'string' && a.toLowerCase().startsWith(`${Author.urlScheme}://`)) handleUnlockURL(a) || handleProURL(a);
   }
   const files = collect3mf(argv);
   if (!files.length) return;
@@ -288,14 +299,21 @@ function registerIPC() {
 
   // il renderer segnala di essere pronto: gli si passa quanto arrivato prima
   ipcMain.handle('app:ready', () => {
-    const out = { unlocked: pendingUnlock, files: pendingFiles.slice() };
+    const out = { unlocked: pendingUnlock, pro: pendingPro, files: pendingFiles.slice() };
     pendingUnlock = false;
+    pendingPro = false;
     pendingFiles = [];
     return out;
   });
 
-  ipcMain.handle('store:load', () => state);
-  ipcMain.handle('store:save', (_e, patch) => patchState(patch || {}));
+  // il codice Pro resta nel processo principale: al renderer arriva solo se è valido,
+  // e quello che il renderer salva non lo tocca (incollare "pro": true nello store non basta)
+  const forRenderer = (s) => ({ ...s, pro: unlock.validPro(s.pro) });
+  ipcMain.handle('store:load', () => forRenderer(state));
+  ipcMain.handle('store:save', (_e, patch) => {
+    const { pro, ...rest } = patch || {};
+    return forRenderer(patchState(rest));
+  });
   // liste di fabbrica: servono ai pulsanti "ripristina predefiniti" e ai preset materiali
   ipcMain.handle('store:defaults', () => ({
     materials: store.defaultMaterials(),
@@ -427,6 +445,15 @@ function registerIPC() {
   });
   ipcMain.handle('unlock:openBot', () => {
     openExternal(Author.telegramBot);
+    return true;
+  });
+  ipcMain.handle('pro:code', (_e, code) => {
+    const ok = unlock.validPro(code);
+    if (ok) patchState({ pro: String(code).trim(), unlocked: true });
+    return ok;
+  });
+  ipcMain.handle('pro:openBot', () => {
+    openExternal(Author.telegramProBot);
     return true;
   });
 

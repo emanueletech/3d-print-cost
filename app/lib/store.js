@@ -20,6 +20,8 @@ const Author = {
   linktree: 'https://linktr.ee/emanuele_tech',
   // bot che verifica l'iscrizione al canale e rimanda il token di sblocco
   telegramBot: 'https://t.me/emanueletech_bot?start=unlock',
+  // stesso bot: acquisto della versione Pro (Telegram Stars, carta o PayPal), rimanda il codice Pro
+  telegramProBot: 'https://t.me/emanueletech_bot?start=pro',
   // chiave PUBBLICA Ed25519 (hex) che verifica i token firmati dal bot.
   // La chiave privata sta solo sul server del bot: vedi native/BOT_UNLOCK.md.
   unlockPublicKey: 'a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff',
