@@ -1,0 +1,8 @@
+{
+  "name": "Creality K1 Series (K1, K1C, K1 Max)",
+  "watts": 170,
+  "wearPerHour": 0.09,
+  "setupCost": 0.15,
+  "source": "Community smart-plug readings of the K1 series while printing PLA (r/crealityk1: ~170 W at 220 °C hotend / 45 °C bed, ~10 W idle; a long K1 print averaged ~132 W). The K1 Max draws somewhat more; treat as an estimate.",
+  "contributors": ["lb1192176991-lab"]
+}
