@@ -642,6 +642,10 @@ check('issue chiuse dalla PR: "Closes #11", "fixes #3", non "see #5"', () => {
   assert.deepStrictEqual(bot.closedIssues('Adds SUNLU.\n\nCloses #11.'), [11]);
   assert.deepStrictEqual(bot.closedIssues('Fixes #3 and resolves: #4, see #5'), [3, 4]);
   assert.deepStrictEqual(bot.closedIssues(null), []);
+  assert.deepStrictEqual(bot.titleIssues('data: add Polymaker filament presets (#10)'), [10]);
+  assert.deepStrictEqual(bot.titleIssues('data: add K1 #9'), []);
+  assert.ok(bot.REQUEST.test('Add printer: Creality K1 series') && bot.REQUEST.test('Add filament brand: Polymaker'));
+  assert.ok(!bot.REQUEST.test('Bug: the app crashes'));
 });
 
 check('crediti a un altro, markup e valori strani non passano', () => {
