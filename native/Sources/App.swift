@@ -217,11 +217,24 @@ final class AppModel: ObservableObject {
     var colorRows: [ColorRow] {
         var per: [String: Double] = [:]
         for p in includedPlates { for (k, g) in p.colorGrams { per[k, default: 0] += g } }
-        return per.map { (k, g) in
+        let rows = per.map { (k, g) in
             let parts = k.split(separator: "|", maxSplits: 1).map(String.init)
             return ColorRow(hex: parts[0], type: parts.count > 1 ? parts[1] : "PLA Basic", grams: g)
         }.sorted { $0.grams > $1.grams }
+        // magazzino (v1.4.4): più colori possono finire sullo stesso materiale, la scorta si consuma in ordine
+        var left: [UUID: Double] = [:]
+        return rows.map { r in
+            guard let mat = material(forHex: r.hex, type: r.type), let kg = mat.stockKg else { return r }
+            var out = r
+            let stockG = left[mat.id] ?? max(0, kg * 1000)
+            out.stockG = stockG
+            out.shortG = max(0, r.grams - stockG)
+            left[mat.id] = max(0, stockG - r.grams)
+            return out
+        }
     }
+    /// colori del progetto per cui la scorta non basta
+    var shortRows: [ColorRow] { colorRows.filter { $0.stockG != nil && $0.shortG > 0 } }
     var totalSpools: Int { colorRows.reduce(0) { $0 + $1.spools } }
 
     var unitPrice: (price: Double, label: String) {
@@ -529,12 +542,50 @@ final class AppModel: ObservableObject {
     func logEntry(name: String, plates: [PlateInfo]) {
         guard let p = selectedPrinter, !plates.isEmpty else { return }
         let s = sideBreakdown(plates, printer: p)
+        let used = consumeStock(plates)
         history.insert(HistoryEntry(date: Date(), name: name, printer: p.name,
                                     plates: s.plateCount, grams: s.grams, seconds: s.seconds,
                                     material: s.cost.material, energy: s.cost.energy, wear: s.cost.wear,
-                                    setup: s.cost.setup, failure: s.cost.failure, total: s.cost.total),
+                                    setup: s.cost.setup, failure: s.cost.failure, total: s.cost.total,
+                                    stock: used),
                        at: 0)
-        flash("histSaved")
+        let out = used.reduce(0) { $0 + $1.kg }
+        if out > 0 { flashText(String(format: t("histSavedStock"), "\(Int((out * 1000).rounded())) g")) } else { flash("histSaved") }
+    }
+
+    // MARK: - Magazzino delle bobine (v1.4.4)
+
+    private func round3(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
+
+    /// salvando una stampa nel registro, i grammi usati escono dalla scorta (solo dove è impostata, mai sotto zero)
+    func consumeStock(_ plates: [PlateInfo]) -> [StockUse] {
+        var per: [String: Double] = [:]
+        for p in plates { for (k, g) in p.colorGrams { per[k, default: 0] += g } }
+        var mats = materials
+        var used: [UUID: Double] = [:]
+        for (k, g) in per where g > 0 {
+            let parts = k.split(separator: "|", maxSplits: 1).map(String.init)
+            guard let mat = material(forHex: parts[0], type: parts.count > 1 ? parts[1] : "PLA Basic"),
+                  let i = mats.firstIndex(where: { $0.id == mat.id }), let s = mats[i].stockKg else { continue }
+            let kg = min(s, g / 1000)
+            guard kg > 0 else { continue }
+            mats[i].stockKg = round3(s - kg)
+            used[mat.id, default: 0] += kg
+        }
+        if !used.isEmpty { materials = mats }
+        return used.map { StockUse(material: $0.key, kg: round3($0.value)) }
+    }
+
+    /// cancellando una voce del registro, quanto era uscito dalla scorta ci torna
+    func deleteHistory(_ e: HistoryEntry) {
+        if let used = e.stock, !used.isEmpty {
+            var mats = materials
+            for u in used where u.kg > 0 {
+                if let i = mats.firstIndex(where: { $0.id == u.material }), let s = mats[i].stockKg { mats[i].stockKg = round3(s + u.kg) }
+            }
+            materials = mats
+        }
+        history.removeAll { $0.id == e.id }
     }
 
     /// un'unica voce per tutto il progetto caricato (tutti i file, piatti inclusi)

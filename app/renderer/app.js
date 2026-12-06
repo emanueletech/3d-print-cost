@@ -193,16 +193,22 @@
   const totalPlates = () => includedPlates().length;
   const totalHours = () => totalSeconds() / 3600;
 
-  function colorRows() {
+  const perColorOf = (plates) => {
     const per = {};
-    for (const p of includedPlates())
-      for (const [k, g] of Object.entries(p.colorGrams)) per[k] = (per[k] || 0) + g;
-    return Object.entries(per)
+    for (const p of plates)
+      for (const [k, g] of Object.entries(p.colorGrams || {})) per[k] = (per[k] || 0) + g;
+    return per;
+  };
+
+  /** colori del progetto; le bobine da comprare tengono conto della scorta (StockLib) */
+  function colorRows() {
+    const rows = Object.entries(perColorOf(includedPlates()))
       .map(([k, grams]) => {
         const [hex, type = 'PLA Basic'] = k.split('|');
-        return { hex, type, grams, spools: Math.max(1, Math.ceil(grams / 1000)), name: filamentName(hex, type) };
+        return { hex, type, grams, name: filamentName(hex, type) };
       })
       .sort((a, b) => b.grams - a.grams);
+    return StockLib.need(rows, materialFor);
   }
 
   const totalSpools = () => colorRows().reduce((s, r) => s + r.spools, 0);
@@ -540,9 +546,12 @@
       setup: b.setup,
       failure: b.failure,
       total: b.total,
+      // magazzino: i grammi escono dalla scorta; cancellando la voce tornano indietro
+      stock: StockLib.consume(perColorOf(plates), materialFor),
     });
     persist();
-    toast(t('histSaved'));
+    const out = M.store.history[0].stock.reduce((s, u) => s + u.kg, 0);
+    toast(out > 0 ? fmt(t('histSavedStock'), `${Math.round(out * 1000)} g`) : t('histSaved'));
     render();
   }
 
@@ -752,6 +761,16 @@
       ${btn ? `<button class="btn small" data-open="${esc(url)}">${esc(btn)} ↗</button>` : ''}</div>`;
   }
 
+  /** magazzino: Nozzy avvisa se per il progetto la scorta non basta */
+  function shortAsk(rows) {
+    const short = rows.filter((r) => r.stockG != null && r.shortG > 0);
+    if (!short.length) return '';
+    const list = short.map((r) => `${r.type} ${r.name} (${fmt(t('stockShortG'), `${Math.round(r.shortG)} g`)})`).join(', ');
+    return `<div class="ask short-ask"><span class="ask-nozzy">${Nozzy.svg('sad')}</span>
+      <span class="ask-text">${esc(fmt(t('stockShortAsk'), list))}</span>
+      <button class="btn small" data-goto="colors">${esc(t('nColors'))} →</button></div>`;
+  }
+
   /** riquadro sui watt della stampante scelta: stimati → chiede la misura; misurati → ringrazia */
   function wattsAsk() {
     const p = selectedPrinter();
@@ -864,7 +883,7 @@
         <span class="val">${esc(eur(v))}</span></div>`;
 
     return `<div class="sub">${esc(sub)}</div>
-    <div class="grid3">${cards}</div>
+    <div class="grid3">${cards}</div>${shortAsk(rows)}
     <div class="grid2 gap">
       ${card(`<div class="k">${esc(t('kByColor'))}</div>
         <div class="donut-wrap"><div class="donut" style="background:conic-gradient(${stops})"></div>
@@ -1046,13 +1065,23 @@
     return `<div class="sub">${esc(t('sColors'))}</div>${sourcePicker()}
       ${card(`<table class="tbl">
         <thead><tr><th>${esc(t('thSpool'))}</th><th class="n">${esc(t('thGrams'))}</th><th class="n">${esc(t('thUsed'))}</th>
-        <th class="n">${esc(t('thQty'))}</th><th class="n">${esc(t('thUnit'))}</th><th class="n">${esc(t('thTot'))}</th></tr></thead>
-        <tbody id="colorsBody">${colorsBody()}</tbody></table>`, 'pad0')}`;
+        <th class="n">${esc(t('thStock'))}</th><th class="n">${esc(t('thQty'))}</th><th class="n">${esc(t('thUnit'))}</th><th class="n">${esc(t('thTot'))}</th></tr></thead>
+        <tbody id="colorsBody">${colorsBody()}</tbody></table>`, 'pad0')}
+      <div class="note" style="margin-top:8px">${esc(t('stockColorsNote'))}</div>`;
+  }
+
+  /** scorta del materiale abbinato al colore: in arancione se non basta */
+  function stockCell(r) {
+    if (r.stockG == null) return `<td class="n dim" title="${esc(t('stockUnset'))}">—</td>`;
+    const kg = `${(r.stockG / 1000).toFixed(2)} kg`;
+    return r.shortG > 0
+      ? `<td class="n short" title="${esc(fmt(t('stockShortG'), `${Math.round(r.shortG)} g`))}">${esc(kg)}</td>`
+      : `<td class="n green">${esc(kg)}</td>`;
   }
 
   function colorsBody() {
     const rows = colorRows();
-    if (!rows.length) return `<tr><td colspan="6" class="empty">${esc(t('noColors'))}</td></tr>`;
+    if (!rows.length) return `<tr><td colspan="7" class="empty">${esc(t('noColors'))}</td></tr>`;
     const u = unitPrice();
     const usedCost = (r) => {
       const mat = materialFor(r.hex, r.type);
@@ -1062,12 +1091,12 @@
       rows
         .map(
           (r) => `<tr><td><span class="sw" style="background:${esc(r.hex)}"></span>${esc(r.type)} ${esc(r.name)}</td>
-        <td class="n">${Math.round(r.grams)}</td><td class="n dim">${esc(eur(usedCost(r)))}</td><td class="n">${r.spools}</td>
+        <td class="n">${Math.round(r.grams)}</td><td class="n dim">${esc(eur(usedCost(r)))}</td>${stockCell(r)}<td class="n">${r.spools}</td>
         <td class="n">${esc(eur(u.price))}</td><td class="n b">${esc(eur(r.spools * u.price))}</td></tr>`
         )
         .join('') +
       `<tr class="tot"><td><b>${esc(t('total'))}</b></td><td class="n b">${Math.round(totalGrams())}</td>
-        <td class="n b">${esc(eur(costBreakdown().material))}</td>
+        <td class="n b">${esc(eur(costBreakdown().material))}</td><td></td>
         <td class="n b">${totalSpools()}</td><td class="n dim">${esc(u.label)}</td><td class="n b green">${esc(eur(filamentCost()))}</td></tr>`
     );
   }
@@ -1109,7 +1138,7 @@
         <td class="n sale">${onSale(m) ? `<span class="badge green">${esc(t('onSaleBadge'))}</span>` : ''}
           <input type="number" step="0.5" class="w60 r" placeholder="—" data-mat="${i}:salePrice" value="${m.salePrice != null && m.salePrice > 0 ? esc(m.salePrice) : ''}"></td>
         <td class="n"><input type="number" step="0.01" class="w70 r" data-mat="${i}:densityGcm3" value="${esc(m.densityGcm3)}"></td>
-        <td class="n"><input type="number" step="0.1" class="w60 r" data-mat="${i}:stockKg" value="${m.stockKg != null ? esc(m.stockKg) : ''}"></td>
+        <td class="n"><input type="number" step="0.1" class="w60 r${StockLib.isLow(m) ? ' low' : ''}" title="${esc(StockLib.isLow(m) ? t('stockLow') : '')}" data-mat="${i}:stockKg" value="${m.stockKg != null ? esc(m.stockKg) : ''}"></td>
         <td class="n"><button class="x cart" data-buy="${i}" title="${esc(t('amazonSearch'))}">🛒</button>
           <button class="x" data-matdel="${i}">✕</button></td></tr>`
       )
@@ -1146,6 +1175,7 @@
         <th class="n">${esc(t('mDensity'))}</th><th class="n">${esc(t('mStock'))}</th><th></th>
       </tr></thead><tbody>${rows}</tbody></table>`, 'pad0')}
       <div class="note">${esc(t('offersNote'))}</div>
+      <div class="note" style="margin-top:6px">📦 ${esc(t('stockNote'))}</div>
       <div class="note dim">ⓘ ${esc(t('affiliate'))}</div>
       ${askNozzy(t('askAddBrand'), t('btnAdd'), FORM.brand)}`;
   }
@@ -1504,7 +1534,8 @@
 
       const hdel = hit('data-histdel');
       if (hdel) {
-        M.store.history.splice(+hdel.getAttribute('data-histdel'), 1);
+        const [gone] = M.store.history.splice(+hdel.getAttribute('data-histdel'), 1);
+        if (gone && gone.stock) StockLib.restore(M.store.materials, gone.stock);
         persist();
         return render();
       }
@@ -1728,6 +1759,7 @@
         if (!m) return;
         if (field === 'brand' || field === 'name' || field === 'type' || field === 'colorHex') m[field] = el.value;
         else if (field === 'salePrice' || field === 'stockKg') m[field] = el.value === '' ? null : num(el.value);
+        if (field === 'stockKg') el.classList.toggle('low', StockLib.isLow(m));
         else m[field] = num(el.value);
         // il badge "offerta" è l'unica cosa che cambia nella riga: si aggiorna a mano
         if (field === 'salePrice' || field === 'costPerKg') {
