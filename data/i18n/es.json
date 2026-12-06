@@ -156,6 +156,7 @@
   "matUsed": "usado en impresión",
   "ifBuy": "si las compras",
   "sMaterials": "El coste real usa €/kg y densidad de cada material.",
+  "mBrand": "Marca",
   "mName": "Nombre",
   "mType": "Tipo",
   "mColor": "Color",

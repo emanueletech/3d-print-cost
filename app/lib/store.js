@@ -39,7 +39,8 @@ function amazonSearch(query, tag = DEFAULT_AMAZON_TAG) {
 
 /* ---------- default: vivono in data/ (vedi CONTRIBUTING.md) ---------- */
 
-const mat = (name, type, colorHex, costPerKg, densityGcm3 = 1.24) => ({
+const mat = (name, type, colorHex, costPerKg, densityGcm3 = 1.24, brand = '') => ({
+  brand,
   name,
   type,
   colorHex,
@@ -114,7 +115,7 @@ function loadDefaultMaterialData(dir = data.dataDir(), presetList = loadPresetDa
   const out = [];
   for (const r of Array.isArray(refs) ? refs : []) {
     const p = presetList.find((x) => x.brand === r.brand && x.type === r.type && x.colorName === r.colorName);
-    if (p) out.push(mat(p.colorName, p.type, p.hex, p.costPerKg, p.density));
+    if (p) out.push(mat(p.colorName, p.type, p.hex, p.costPerKg, p.density, p.brand));
   }
   return out;
 }
@@ -209,12 +210,32 @@ function load() {
   for (const p of s.printers) {
     if (!p.slicing || !p.slicing.code) p.slicing = specs.get(p.name) || p.slicing || null;
   }
+  // migrazione v1.4.3: i materiali salvati prima non sapevano la marca; la si ricava dai preset
+  const list = presets();
+  for (const m of s.materials) if (m && typeof m.brand !== 'string') m.brand = guessBrand(m, list);
   // la voce generica resta sempre in fondo alla lista
   s.printers = [
     ...s.printers.filter((p) => !GENERIC_PRINTERS.has(p.name)),
     ...s.printers.filter((p) => GENERIC_PRINTERS.has(p.name)),
   ];
   return s;
+}
+
+/**
+ * La marca di un materiale salvato senza marca: il preset con stesso tipo, nome e colore,
+ * poi stesso tipo e nome, poi il tipo se lo vende una marca sola ("PLA Basic" → Bambu Lab).
+ * Se resta ambigua, stringa vuota: l'utente la scrive nella tabella.
+ */
+function guessBrand(m, list = presets()) {
+  const low = (v) => String(v || '').trim().toLowerCase();
+  const sameType = list.filter((p) => low(p.type) === low(m.type));
+  const byName = sameType.filter((p) => low(p.colorName) === low(m.name));
+  const exact = byName.find((p) => low(p.hex) === low(m.colorHex));
+  if (exact) return exact.brand;
+  const brandsOf = (arr) => [...new Set(arr.map((p) => p.brand))];
+  if (brandsOf(byName).length === 1) return byName[0].brand;
+  const typeBrands = brandsOf(sameType);
+  return typeBrands.length === 1 ? typeBrands[0] : '';
 }
 
 function save(state) {
@@ -237,6 +258,7 @@ module.exports = {
   loadPrinterData,
   presets,
   presetBrands,
+  guessBrand,
   loadPresetData,
   loadDefaultMaterialData,
   init,

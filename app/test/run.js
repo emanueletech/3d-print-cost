@@ -237,6 +237,19 @@ check('salva e ricarica il database', () => {
   assert.strictEqual(back.kwh, 0.31);
   assert.strictEqual(back.materials[0].salePrice, 15);
 });
+check('i materiali hanno la marca; quelli salvati prima la ricavano dai preset', () => {
+  assert.ok(store.load().materials.every((m) => m.brand === 'Bambu Lab'), 'i default sono Bambu Lab');
+  const s = store.load();
+  s.materials = [
+    { name: 'Black', type: 'PLA+', colorHex: '#1A1A1A', costPerKg: 18.99, densityGcm3: 1.24 }, // SUNLU (eSun lo chiama "Nero")
+    { name: 'Nero', type: 'PLA+', colorHex: '#1A1A1A', costPerKg: 19.99, densityGcm3: 1.24 }, // eSun
+    { name: 'Nuovo', type: 'PLA Basic', colorHex: '#8E9089', costPerKg: 22.99, densityGcm3: 1.24 }, // solo Bambu vende "PLA Basic"
+    { name: 'Viola', type: 'PLA+', colorHex: '#7B2D8E', costPerKg: 20, densityGcm3: 1.24 }, // PLA+ di più marche: non si indovina
+    { brand: '', name: 'Mio', type: 'PLA Basic', colorHex: '#123456', costPerKg: 20, densityGcm3: 1.24 }, // marca tolta dall'utente: resta vuota
+  ];
+  store.save(s);
+  assert.deepStrictEqual(store.load().materials.map((m) => m.brand), ['SUNLU', 'eSun', 'Bambu Lab', '', '']);
+});
 check('migrazione: reinserisce le stampanti predefinite mancanti', () => {
   const s = store.load();
   s.printers = s.printers.filter((p) => p.name !== 'Snapmaker U1');
@@ -377,7 +390,7 @@ check('materiali: marche nell\'ordine del file d\'ordine, "Generico" in fondo, m
   assert.strictEqual(presets[0].hex, '#ABCDEF', 'esadecimale in maiuscolo');
   const mats = store.loadDefaultMaterialData(dir);
   assert.strictEqual(mats.length, 1, 'un riferimento a un preset che non esiste viene saltato');
-  assert.deepStrictEqual(mats[0], { name: 'Rosso', type: 'PLA', colorHex: '#112233', costPerKg: 18, densityGcm3: 1.24, stockKg: null, salePrice: null });
+  assert.deepStrictEqual(mats[0], { brand: 'Alfa', name: 'Rosso', type: 'PLA', colorHex: '#112233', costPerKg: 18, densityGcm3: 1.24, stockKg: null, salePrice: null });
 });
 check('lingue: ordine, varianti .mac escluse, menu con ripiego inglese', () => {
   const i18nLib = require('../lib/i18n');
