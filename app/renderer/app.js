@@ -1103,7 +1103,7 @@
         (m, i) => `<tr>
         <td><input type="color" data-mat="${i}:colorHex" value="${esc(/^#[0-9a-f]{6}$/i.test(m.colorHex) ? m.colorHex : '#8E9089')}"></td>
         <td><input type="text" class="w90" placeholder="—" data-mat="${i}:brand" value="${esc(m.brand || '')}"></td>
-        <td><input type="text" data-mat="${i}:name" value="${esc(m.name)}"></td>
+        <td><input type="text" class="wname" data-mat="${i}:name" value="${esc(m.name)}"></td>
         <td><input type="text" class="w90" data-mat="${i}:type" value="${esc(m.type)}"></td>
         <td class="n"><input type="number" step="0.5" class="w70 r" data-mat="${i}:costPerKg" value="${esc(m.costPerKg)}"></td>
         <td class="n sale">${onSale(m) ? `<span class="badge green">${esc(t('onSaleBadge'))}</span>` : ''}
@@ -1140,7 +1140,7 @@
         <button class="btn small" data-open="https://eu.store.bambulab.com/collections/pla">🏷 Bambu Store</button>
         <button class="btn small" data-open="${esc(amazonURL('filamento stampa 3d 1kg'))}">🏷 ${esc(t('checkOffers'))}</button>
       </div>
-      ${card(`<table class="tbl edit"><thead><tr>
+      ${card(`<table class="tbl edit mats"><thead><tr>
         <th>${esc(t('mColor'))}</th><th>${esc(t('mBrand'))}</th><th>${esc(t('mName'))}</th><th>${esc(t('mType'))}</th>
         <th class="n">${esc(t('mCost'))}</th><th class="n">${esc(t('mSale'))}</th>
         <th class="n">${esc(t('mDensity'))}</th><th class="n">${esc(t('mStock'))}</th><th></th>

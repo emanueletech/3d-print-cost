@@ -261,6 +261,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .tbl .r { text-align: right; }
 .tbl .w60 { width: 58px; } .tbl .w70 { width: 68px; }
 .tbl .w80 { width: 78px; } .tbl .w90 { width: 92px; }
+/* Materiali: con la finestra stretta le colonne non si stringono fino a tagliare prezzi e nomi */
+.tbl.mats .w60 { min-width: 58px; } .tbl.mats .w70 { min-width: 68px; }
+.tbl.mats .w90 { min-width: 92px; } .tbl.mats .wname { min-width: 96px; }
 /* prezzo in offerta e pulsanti di riga restano su una riga sola */
 td.sale, .tbl.edit td:last-child { white-space: nowrap; }
 .tbl.edit td:last-child { width: 62px; }
@@ -444,6 +447,9 @@ input, textarea { user-select: text; }
 @media (max-width: 1120px) {
   .grid3 { grid-template-columns: repeat(2, 1fr); }
   .orient { grid-template-columns: 1fr; }
+  /* finestra stretta: celle più compatte, così la tabella Materiali (con la Marca) sta nella scheda */
+  .tbl.mats td { padding: 4px 3px; }
+  .tbl.mats th { padding: 9px 5px; }
 }
 
 /* popover di dettaglio per colore (schede Materiale della panoramica) */
