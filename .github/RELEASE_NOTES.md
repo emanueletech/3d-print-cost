@@ -1,57 +1,37 @@
 ## 🇮🇹 Novità
 
-**Aggiornamenti automatici su Windows e Linux.** Con l'installer di Windows, l'AppImage o il .deb, l'app scarica da sola le versioni nuove. Quando il download è finito compare **Riavvia e aggiorna**; se non lo premi, l'aggiornamento si installa la prossima volta che chiudi l'app. La versione portatile di Windows e quella per macOS continuano a segnalarti la versione nuova con un link.
-
-**Preventivo completo.** Il progetto caricato vale come un pezzo, e il **Preventivo** ora calcola tutto l'ordine:
-- **Pezzi**: il prezzo si moltiplica per la quantità;
-- **Manodopera per pezzo**: ore × tariffa oraria, per rifinitura e montaggio;
-- **Extra per pezzo**: viti, inserti magnetici e simili;
-- **Sconto quantità**: una percentuale che scatta da un certo numero di pezzi in su;
-- **Imballaggio e spedizione**: si aggiungono una sola volta per ordine;
-- **IVA**: se la attivi, il documento mostra imponibile, IVA e totale.
-
-Con più pezzi, sotto il totale compare anche il prezzo per pezzo. Se lasci 1 pezzo e i campi nuovi a zero, il prezzo è lo stesso di prima.
+**Logo del preventivo trascinandolo sulla finestra.** Prima, trascinando un'immagine sull'app compariva l'errore "non è un .3mf". Ora un PNG, JPG o WebP trascinato in qualsiasi punto della finestra diventa il logo del **Preventivo**: l'app apre la sezione e Nozzy festeggia. Il limite è lo stesso del pulsante **Carica logo…** (2 MB); se l'immagine è più grande, Nozzy te lo dice.
 
 ### Pacchetti
 
 | Sistema | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.5.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.5.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.6.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.6.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — richiede macOS 26 su Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.5.AppImage` — oppure `3D-Print-Cost-1.4.5.deb` |
+| **Linux** | `3D-Print-Cost-1.4.6.AppImage` — oppure `3D-Print-Cost-1.4.6.deb` |
 
 I pacchetti non hanno una firma digitale a pagamento: al primo avvio i sistemi mostrano un avviso; le istruzioni per superarlo sono nel README.
 
 ### Aggiornamento dalle versioni precedenti
 
-I dati salvati (materiali, stampanti, storico, impostazioni e preventivo) restano dove sono. **Questa versione va scaricata a mano un'ultima volta**: dalla 1.4.5 in poi, installer di Windows, AppImage e .deb si aggiornano da soli. Chi usa la **1.0 deve aggiornare**: verifica lo sblocco col vecchio schema e non è più compatibile con il bot.
+I dati salvati (materiali, stampanti, storico, impostazioni e preventivo) restano dove sono. Se hai la **1.4.5** con l'installer di Windows, l'AppImage o il .deb, l'aggiornamento arriva da solo: quando compare **Riavvia e aggiorna** premilo, oppure chiudi l'app e si installa. Con le versioni precedenti, la versione portatile di Windows o il Mac, scaricala da qui. Chi usa la **1.0 deve aggiornare**: verifica lo sblocco col vecchio schema e non è più compatibile con il bot.
 
 ---
 
 ## 🇺🇸 What's new
 
-**Automatic updates on Windows and Linux.** With the Windows installer, the AppImage or the .deb, the app downloads new versions by itself. When the download is done, **Restart and update** appears; if you don't press it, the update is installed the next time you close the app. The Windows portable version and the macOS app still announce new versions with a link.
-
-**Complete quote.** The loaded project counts as one piece, and the **Quote** now prices the whole order:
-- **Pieces**: the price is multiplied by the quantity;
-- **Labor per piece**: hours × hourly rate, for finishing and assembly;
-- **Extras per piece**: screws, magnetic inserts and the like;
-- **Quantity discount**: a percentage that kicks in from a given number of pieces;
-- **Packaging and shipping**: added once per order;
-- **VAT**: when you turn it on, the document shows subtotal, VAT and total.
-
-With more than one piece, the price per piece also appears under the total. If you keep 1 piece and the new fields at zero, the price is the same as before.
+**Drag the quote logo onto the window.** Before, dragging an image onto the app showed the "not a .3mf" error. Now a PNG, JPG or WebP dropped anywhere on the window becomes the **Quote** logo: the app opens that section and Nozzy celebrates. The limit is the same as the **Load logo…** button (2 MB); if the image is bigger, Nozzy tells you.
 
 ### Packages
 
 | System | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.5.exe` (installer) — or `3D-Print-Cost-Portable-1.4.5.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.6.exe` (installer) — or `3D-Print-Cost-Portable-1.4.6.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — requires macOS 26 on Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.5.AppImage` — or `3D-Print-Cost-1.4.5.deb` |
+| **Linux** | `3D-Print-Cost-1.4.6.AppImage` — or `3D-Print-Cost-1.4.6.deb` |
 
 The packages carry no paid code-signing certificate: systems show a warning on first launch; the README explains how to get past it.
 
 ### Upgrading from previous versions
 
-Your saved data (materials, printers, history, settings and quote) stays where it is. **This version has to be downloaded by hand one last time**: from 1.4.5 on, the Windows installer, AppImage and .deb update themselves. Anyone still on **1.0 must update**: it verifies the unlock with the old scheme and no longer works with the bot.
+Your saved data (materials, printers, history, settings and quote) stays where it is. If you have **1.4.5** with the Windows installer, the AppImage or the .deb, the update arrives by itself: press **Restart and update** when it appears, or just close the app and it installs. With older versions, the Windows portable version or the Mac, download it from here. Anyone still on **1.0 must update**: it verifies the unlock with the old scheme and no longer works with the bot.
