@@ -7,7 +7,7 @@
 <title>3D Print Cost Pro</title>
 <link rel="icon" type="image/png" href="../app/build/icon.png">
 <!--
-  Pulsante «Carta o PayPal» della versione Pro (Author.proCardPage nell'app).
+  Pulsante «Carta» della versione Pro (Author.proCardPage nell'app).
   CHECKOUT = link di acquisto di Polar (prodotto → Checkout Links,
   https://buy.polar.sh/polar_cl_…). Se c'è, la pagina ci rimanda subito; se è vuoto mostra il bot
   Telegram, dove intanto si paga con le Stars. Cambiarlo non richiede una nuova
@@ -34,7 +34,7 @@
 <main>
   <img src="../app/build/icon.png" alt="">
   <h1>3D Print Cost Pro</h1>
-  <p id="msg">Card and PayPal payments are coming soon. In the meantime you can get Pro with Telegram Stars.</p>
+  <p id="msg">Card payments are coming soon. In the meantime you can get Pro with Telegram Stars.</p>
   <a class="btn" id="go" href="https://t.me/emanueletech_bot?start=pro">⭐ Telegram</a>
 </main>
 <script>
@@ -46,7 +46,7 @@
   } else if (it) {
     document.documentElement.lang = 'it';
     document.getElementById('msg').textContent =
-      'Il pagamento con carta o PayPal arriva a breve. Intanto puoi avere la Pro con le Telegram Stars.';
+      'Il pagamento con la carta arriva a breve. Intanto puoi avere la Pro con le Telegram Stars.';
   }
 </script>
 </body>

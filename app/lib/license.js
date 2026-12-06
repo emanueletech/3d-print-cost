@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Versione Pro comprata con carta o PayPal su Polar (polar.sh), senza Telegram:
+ * Versione Pro comprata con la carta su Polar (polar.sh), senza Telegram:
  * l'acquirente riceve una chiave di licenza (PRINTCOST-<UUID>) e la incolla nel
  * Preventivo, nello stesso campo del codice Pro. L'app usa l'API pubblica delle
  * licenze di Polar (customer-portal), che non vuole token: nell'app non c'è
