@@ -1102,6 +1102,7 @@
       .map(
         (m, i) => `<tr>
         <td><input type="color" data-mat="${i}:colorHex" value="${esc(/^#[0-9a-f]{6}$/i.test(m.colorHex) ? m.colorHex : '#8E9089')}"></td>
+        <td><input type="text" class="w90" placeholder="—" data-mat="${i}:brand" value="${esc(m.brand || '')}"></td>
         <td><input type="text" data-mat="${i}:name" value="${esc(m.name)}"></td>
         <td><input type="text" class="w90" data-mat="${i}:type" value="${esc(m.type)}"></td>
         <td class="n"><input type="number" step="0.5" class="w70 r" data-mat="${i}:costPerKg" value="${esc(m.costPerKg)}"></td>
@@ -1140,7 +1141,7 @@
         <button class="btn small" data-open="${esc(amazonURL('filamento stampa 3d 1kg'))}">🏷 ${esc(t('checkOffers'))}</button>
       </div>
       ${card(`<table class="tbl edit"><thead><tr>
-        <th>${esc(t('mColor'))}</th><th>${esc(t('mName'))}</th><th>${esc(t('mType'))}</th>
+        <th>${esc(t('mColor'))}</th><th>${esc(t('mBrand'))}</th><th>${esc(t('mName'))}</th><th>${esc(t('mType'))}</th>
         <th class="n">${esc(t('mCost'))}</th><th class="n">${esc(t('mSale'))}</th>
         <th class="n">${esc(t('mDensity'))}</th><th class="n">${esc(t('mStock'))}</th><th></th>
       </tr></thead><tbody>${rows}</tbody></table>`, 'pad0')}
@@ -1365,6 +1366,7 @@
     const p = items[M.presetItem || 0] || items[0];
     if (!p) return;
     M.store.materials.unshift({
+      brand: p.brand,
       name: p.colorName,
       type: p.type,
       colorHex: p.hex,
@@ -1585,7 +1587,7 @@
       const buy = hit('data-buy');
       if (buy) {
         const m = M.store.materials[+buy.getAttribute('data-buy')];
-        return m && api.open(amazonURL(`${m.type} ${m.name} filamento 1kg`));
+        return m && api.open(amazonURL(`${m.brand ? m.brand + ' ' : ''}${m.type} ${m.name} filamento 1kg`));
       }
 
       const matdel = hit('data-matdel');
@@ -1658,7 +1660,7 @@
         case 'addPreset':
           return addPreset();
         case 'addBlank':
-          M.store.materials.unshift({ name: 'Nuovo', type: 'PLA Basic', colorHex: '#8E9089', costPerKg: 22.99, densityGcm3: 1.24, stockKg: null, salePrice: null });
+          M.store.materials.unshift({ brand: '', name: 'Nuovo', type: 'PLA Basic', colorHex: '#8E9089', costPerKg: 22.99, densityGcm3: 1.24, stockKg: null, salePrice: null });
           persist();
           return render();
         case 'resetMaterials':
@@ -1724,7 +1726,7 @@
         const [i, field] = mat.split(':');
         const m = M.store.materials[+i];
         if (!m) return;
-        if (field === 'name' || field === 'type' || field === 'colorHex') m[field] = el.value;
+        if (field === 'brand' || field === 'name' || field === 'type' || field === 'colorHex') m[field] = el.value;
         else if (field === 'salePrice' || field === 'stockKg') m[field] = el.value === '' ? null : num(el.value);
         else m[field] = num(el.value);
         // il badge "offerta" è l'unica cosa che cambia nella riga: si aggiorna a mano

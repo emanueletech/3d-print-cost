@@ -113,6 +113,7 @@ struct Material: Identifiable, Codable, Hashable {
     var densityGcm3: Double  // densità (per volume→peso e viceversa)
     var stockKg: Double?     // scorta disponibile (opzionale)
     var salePrice: Double?   // € per kg in offerta (se presente, usato al posto del listino)
+    var brand: String? = nil // marca; nil = salvato prima della 1.4.3 (la si ricava dai preset al caricamento)
     /// prezzo effettivo: l'offerta se c'è ed è più bassa, altrimenti il listino
     var effectiveCostPerKg: Double {
         if let s = salePrice, s > 0, s < costPerKg { return s }
@@ -216,12 +217,27 @@ enum Store {
             for i in s.printers.indices where s.printers[i].slicing == nil || s.printers[i].slicing?.code == nil {
                 if let spec = specs[s.printers[i].name] { s.printers[i].slicing = spec }
             }
+            // migrazione v1.4.3: i materiali salvati prima non sapevano la marca; la si ricava dai preset
+            for i in s.materials.indices where s.materials[i].brand == nil { s.materials[i].brand = guessBrand(s.materials[i]) }
             // tiene la voce generica ("Altra") sempre in fondo
             let generic: Set<String> = ["Altra", "Other", "Otra", "Autre", "—"]
             s.printers = s.printers.filter { !generic.contains($0.name) } + s.printers.filter { generic.contains($0.name) }
             return s
         }
         return StoreData(materials: defaultMaterials(), printers: defaultPrinters(), failurePct: 7, kwh: 0.209, currency: "eur", eurRate: 1.0, amazonTag: defaultAmazonTag, nozzle: 0.4, layerHeight: 0.20)
+    }
+
+    /// La marca di un materiale salvato senza marca: il preset con stesso tipo, nome e colore,
+    /// poi stesso tipo e nome, poi il tipo se lo vende una marca sola ("PLA Basic" → Bambu Lab).
+    /// Se resta ambigua, stringa vuota: l'utente la scrive nella tabella. Come guessBrand in app/lib/store.js.
+    static func guessBrand(_ m: Material) -> String {
+        let low = { (s: String) in s.trimmingCharacters(in: .whitespaces).lowercased() }
+        let sameType = presets().filter { low($0.type) == low(m.type) }
+        let byName = sameType.filter { low($0.colorName) == low(m.name) }
+        if let exact = byName.first(where: { low($0.hex) == low(m.colorHex) }) { return exact.brand }
+        if Set(byName.map(\.brand)).count == 1, let b = byName.first?.brand { return b }
+        let typeBrands = Set(sameType.map(\.brand))
+        return typeBrands.count == 1 ? typeBrands.first! : ""
     }
 
     /// tag affiliato incorporato e bloccato (app dell'autore)
@@ -282,7 +298,7 @@ enum Store {
         let id = UUID()
         let brand: String; let type: String; let colorName: String
         let hex: String; let costPerKg: Double; let density: Double
-        func make() -> Material { Material(name: colorName, type: type, colorHex: hex, costPerKg: costPerKg, densityGcm3: density) }
+        func make() -> Material { Material(name: colorName, type: type, colorHex: hex, costPerKg: costPerKg, densityGcm3: density, brand: brand) }
     }
     private struct FilamentFile: Decodable {
         struct Item: Decodable { var type: String; var colorName: String; var hex: String; var costPerKg: Double; var density: Double }

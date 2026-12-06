@@ -156,6 +156,7 @@
   "matUsed": "used in this print",
   "ifBuy": "if you buy them",
   "sMaterials": "Real cost uses each color's material €/kg and density.",
+  "mBrand": "Brand",
   "mName": "Name",
   "mType": "Type",
   "mColor": "Color",

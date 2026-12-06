@@ -1524,7 +1524,7 @@ struct MaterialsView: View {
             }
             HStack {
                 Menu {
-                    Button(m.t("blankMaterial")) { m.materials.insert(Material(name: "Nuovo", type: "PLA Basic", colorHex: "#8E9089", costPerKg: 22.99, densityGcm3: 1.24), at: 0) }
+                    Button(m.t("blankMaterial")) { m.materials.insert(Material(name: "Nuovo", type: "PLA Basic", colorHex: "#8E9089", costPerKg: 22.99, densityGcm3: 1.24, brand: ""), at: 0) }
                     Divider()
                     ForEach(Store.presetBrandOrder, id: \.self) { brand in
                         Menu(brand) {
@@ -1552,6 +1552,7 @@ struct MaterialsView: View {
                 VStack(spacing: 0) {
                     HStack {
                         Text(m.t("mColor")).frame(width: 40, alignment: .leading)
+                        Text(m.t("mBrand")).frame(width: 90, alignment: .leading)
                         Text(m.t("mName")).frame(maxWidth: .infinity, alignment: .leading)
                         Text(m.t("mType")).frame(width: 96, alignment: .leading)
                         Text(m.t("mCost")).frame(width: 66, alignment: .trailing)
@@ -1565,6 +1566,7 @@ struct MaterialsView: View {
                             ColorPicker("", selection: Binding(
                                 get: { Color(hex: mat.colorHex) },
                                 set: { mat.colorHex = $0.hex6 }), supportsOpacity: false).labelsHidden().frame(width: 40, alignment: .leading)
+                            TextField("—", text: Binding(get: { mat.brand ?? "" }, set: { mat.brand = $0 })).textFieldStyle(.plain).frame(width: 90, alignment: .leading)
                             TextField("", text: $mat.name).textFieldStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
                             TextField("", text: $mat.type).textFieldStyle(.plain).frame(width: 96, alignment: .leading)
                             TextField("", value: $mat.costPerKg, format: .number).textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 66)
@@ -1577,7 +1579,7 @@ struct MaterialsView: View {
                             }.frame(width: 84, alignment: .trailing)
                             TextField("", value: $mat.densityGcm3, format: .number).textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 86)
                             TextField("", value: Binding(get: { mat.stockKg ?? 0 }, set: { mat.stockKg = $0 }), format: .number).textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 58)
-                            Button { openURL(m.amazonURL("\(mat.type) \(mat.name) filamento 1kg")) } label: { Image(systemName: "cart") }
+                            Button { openURL(m.amazonURL("\((mat.brand ?? "").isEmpty ? "" : mat.brand! + " ")\(mat.type) \(mat.name) filamento 1kg")) } label: { Image(systemName: "cart") }
                                 .buttonStyle(.plain).foregroundStyle(.orange).frame(width: 24).help(m.t("amazonSearch"))
                             Button { m.materials.removeAll { $0.id == mat.id } } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary).frame(width: 26)
                         }.font(.system(size: 13)).padding(.horizontal, 10).padding(.vertical, 6).overlay(Rectangle().fill(.white.opacity(0.06)).frame(height: 1), alignment: .top)
