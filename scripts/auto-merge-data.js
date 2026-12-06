@@ -97,6 +97,13 @@ function closedIssues(body) {
   return [...out];
 }
 
+/** the request issues a PR title points to, like "data: add Polymaker filament presets (#10)" */
+function titleIssues(title) {
+  return [...String(title || '').matchAll(/\(#(\d+)\)/g)].map((m) => Number(m[1]));
+}
+// only issues opened from the request templates are closed through a title reference
+const REQUEST = /^add (printer|filament brand)\s*:/i;
+
 const list = (items) => items.map((s) => `- ${s}`).join('\n');
 
 /** every string in a value, to look for markup */
@@ -220,13 +227,27 @@ async function main() {
   if (DRY) {
     console.log(`DRY RUN: would squash-merge #${PR} at ${pr.head.sha.slice(0, 7)} (${names.join(', ')})`);
   } else {
-    // sha: merge exactly the commit that was checked, not a newer push
-    await api('PUT', `repos/${REPO}/pulls/${PR}/merge`, { merge_method: 'squash', sha: pr.head.sha, commit_title: `${pr.title} (#${PR})` });
+    // sha: merge exactly the commit that was checked, not a newer push.
+    // Two PRs opened together race: if the other one lands first GitHub answers 405
+    // "Base branch was modified", so wait a moment and try again.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await api('PUT', `repos/${REPO}/pulls/${PR}/merge`, { merge_method: 'squash', sha: pr.head.sha, commit_title: `${pr.title} (#${PR})` });
+        break;
+      } catch (e) {
+        if (attempt >= 4 || !/→ 405: Base branch was modified/.test(e.message)) throw e;
+        console.log(`Base branch moved, retrying the merge (${attempt})…`);
+        await new Promise((r) => setTimeout(r, 5000 * attempt));
+      }
+    }
     await label(false);
-    // "Closes #11" non chiude la issue quando il merge lo fa il token di Actions: la chiude il bot
-    for (const n of closedIssues(pr.body)) {
+    // "Closes #11" non chiude la issue quando il merge lo fa il token di Actions: la chiude il bot.
+    // Anche "(#10)" nel titolo, ma solo per le issue di richiesta (titolo "Add printer: …" / "Add filament brand: …")
+    const byTitle = new Set(titleIssues(pr.title));
+    for (const n of new Set([...closedIssues(pr.body), ...byTitle])) {
       const issue = await get(`repos/${REPO}/issues/${n}`).catch(() => null);
       if (!issue || issue.pull_request || issue.state !== 'open') continue;
+      if (!closedIssues(pr.body).includes(n) && !REQUEST.test(issue.title)) continue;
       await api('POST', `repos/${REPO}/issues/${n}/comments`, { body: `Done in #${PR}, thanks @${author}! 🎉` });
       await api('PATCH', `repos/${REPO}/issues/${n}`, { state: 'closed', state_reason: 'completed' });
     }
@@ -236,4 +257,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { ALLOWED, extraChecks, closedIssues };
+module.exports = { ALLOWED, extraChecks, closedIssues, titleIssues, REQUEST };
