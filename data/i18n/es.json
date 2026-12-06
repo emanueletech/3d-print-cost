@@ -116,6 +116,7 @@
   "qNet": "Base imponible",
   "qVatLine": "IVA %@%",
   "qPerPiece": "Precio por pieza: %@",
+  "qMadeWith": "Generado con %@",
   "qNotes": "Notas al pie",
   "qDetail": "Mostrar coste de producción y margen",
   "qTitle": "Presupuesto",

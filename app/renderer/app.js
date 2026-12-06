@@ -689,10 +689,12 @@
       <div class="qp-total"><span>${esc(t('qTotal'))}</span><b>${esc(eur(n.final))}</b></div>
       ${n.qty > 1 ? `<div class="qp-per">${esc(fmt(t('qPerPiece'), eur(n.perPiece)))}${n.vatPct > 0 ? ` + ${esc(fmt(t('qVatLine'), nf(n.vatPct)))}` : ''}</div>` : ''}
       ${q.notes ? `<div class="qp-notes">${esc(q.notes)}</div>` : ''}
-      <div class="qp-foot">Costo Stampa 3D</div>
+      <div class="qp-foot"><span class="qp-mark" aria-hidden="true">${QP_MARK}</span><span>${fmt(esc(t('qMadeWith')), '<b>3D Print Cost</b>')}</span></div>
     </div>`;
   }
 
+  // marchio in fondo al preventivo: l'icona dell'app e «Generato con 3D Print Cost»
+  const QP_MARK = window.Logo ? Logo.svg('icon', 'qpmark') : '';
   const QP_ACCENT = '#22242b'; // colore predefinito del documento (lo stesso del testo)
   const QP_CSS = `
     .qp { background: #ffffff; color: #22242b; border-radius: 10px; padding: 34px 38px;
@@ -717,7 +719,9 @@
     .qp-sub { border-top: 1px solid #e6e8ee; margin-top: 6px; padding-top: 10px; }
     .qp-per { text-align: right; color: #6a7183; font-size: 11px; margin-top: 4px; }
     .qp-notes { margin-top: 20px; color: #6a7183; font-size: 11px; white-space: pre-wrap; }
-    .qp-foot { margin-top: 26px; color: #c3c8d4; font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; }`;
+    .qp-foot { margin-top: 26px; display: flex; align-items: center; gap: 7px; color: #9aa1b0; font-size: 10px; }
+    .qp-foot b { color: #5b36f2; font-weight: 600; }
+    .qp-mark svg { display: block; width: 16px; height: 16px; }`;
 
   /** pagina completa per la stampa in PDF (A4, sfondo bianco pieno) */
   function quoteDocHTML() {

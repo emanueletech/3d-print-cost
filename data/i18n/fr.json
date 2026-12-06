@@ -116,6 +116,7 @@
   "qNet": "Total HT",
   "qVatLine": "TVA %@%",
   "qPerPiece": "Prix par pièce : %@",
+  "qMadeWith": "Réalisé avec %@",
   "qNotes": "Notes de bas de page",
   "qDetail": "Afficher coût de production et marge",
   "qTitle": "Devis",

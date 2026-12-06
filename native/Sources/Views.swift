@@ -1206,6 +1206,9 @@ struct NumField: View {
 /// @ObservedObject è essenziale: con un riferimento semplice SwiftUI vedrebbe
 /// la vista "immutata" e l'anteprima non seguirebbe ciò che si scrive nel modulo.
 struct QuotePaper: View {
+    /// icona dell'app per il marchio in fondo (native/Logo/icon.png, da scripts/make-logo.js)
+    static let mark: NSImage? = Bundle.main.url(forResource: "icon", withExtension: "png", subdirectory: "logo")
+        .flatMap { NSImage(contentsOf: $0) }
     @ObservedObject var m: AppModel
     var body: some View {
         let ink = Color(red: 0.13, green: 0.14, blue: 0.17)
@@ -1296,8 +1299,16 @@ struct QuotePaper: View {
                 Text(q.notes).font(.system(size: 10)).foregroundStyle(dim)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 18)
             }
-            Text("COSTO STAMPA 3D").font(.system(size: 8, weight: .semibold)).tracking(1.5)
-                .foregroundStyle(dim.opacity(0.55)).padding(.top, 24)
+            // marchio: l'icona dell'app e «Generato con 3D Print Cost»
+            HStack(spacing: 7) {
+                if let icon = QuotePaper.mark {
+                    Image(nsImage: icon).resizable().interpolation(.high).frame(width: 16, height: 16)
+                }
+                let made = m.tf("qMadeWith", "\u{1}").components(separatedBy: "\u{1}")
+                let name = Text("3D Print Cost").fontWeight(.semibold).foregroundStyle(Color(hex: "5b36f2"))
+                Text("\(made.first ?? "")\(name)\(made.count > 1 ? made[1] : "")")
+                    .font(.system(size: 10)).foregroundStyle(Color(hex: "9aa1b0"))
+            }.padding(.top, 24)
         }
         .padding(38)
         .frame(width: 595, alignment: .leading)

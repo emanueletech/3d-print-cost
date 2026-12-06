@@ -116,6 +116,7 @@
   "qNet": "Subtotal",
   "qVatLine": "VAT %@%",
   "qPerPiece": "Price per piece: %@",
+  "qMadeWith": "Made with %@",
   "qNotes": "Footer notes",
   "qDetail": "Show production cost and margin",
   "qTitle": "Quote",
