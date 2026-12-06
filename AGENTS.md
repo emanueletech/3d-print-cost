@@ -53,8 +53,13 @@ con titolo e testo codificati per URL). La pull request la apre lui.
   nuova in `app/package.json` (il merge della PR "Release X.Y.Z"), avvia da solo
   `windows-installer.yml` con `release_tag=vX.Y.Z`. Prima controlla che
   `native/Info.plist` e `.github/RELEASE_NOTES.md` siano della stessa versione;
-  se il tag esiste già non fa niente. Per una release basta quindi preparare il
-  ramo (versione nei due file + note) e far unire la PR.
+  se il tag esiste già non fa niente.
+
+Come si fa una release (scelta del proprietario): niente PR. Il commit con la
+versione alzata in `app/package.json` e `native/Info.plist` e le note IT/EN in
+`.github/RELEASE_NOTES.md` va direttamente su `main`, solo dopo che il
+proprietario ha visto le note in chat e ha detto di pubblicare. Il push avvia
+`release-auto.yml`; poi si controllano asset, note, sito e pacchetti.
 
 ## Lingue
 
