@@ -90,6 +90,13 @@ async function label(on) {
   else await api('DELETE', `repos/${REPO}/issues/${PR}/labels/${encodeURIComponent(LABEL)}`).catch(() => {});
 }
 
+/** the issues a PR body closes with GitHub's keywords ("Closes #11", "fixes #3") */
+function closedIssues(body) {
+  const out = new Set();
+  for (const m of String(body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi)) out.add(Number(m[1]));
+  return [...out];
+}
+
 const list = (items) => items.map((s) => `- ${s}`).join('\n');
 
 /** every string in a value, to look for markup */
@@ -216,10 +223,17 @@ async function main() {
     // sha: merge exactly the commit that was checked, not a newer push
     await api('PUT', `repos/${REPO}/pulls/${PR}/merge`, { merge_method: 'squash', sha: pr.head.sha, commit_title: `${pr.title} (#${PR})` });
     await label(false);
+    // "Closes #11" non chiude la issue quando il merge lo fa il token di Actions: la chiude il bot
+    for (const n of closedIssues(pr.body)) {
+      const issue = await get(`repos/${REPO}/issues/${n}`).catch(() => null);
+      if (!issue || issue.pull_request || issue.state !== 'open') continue;
+      await api('POST', `repos/${REPO}/issues/${n}/comments`, { body: `Done in #${PR}, thanks @${author}! 🎉` });
+      await api('PATCH', `repos/${REPO}/issues/${n}`, { state: 'closed', state_reason: 'completed' });
+    }
   }
   await say(`Thanks @${author}! 🎉 **${names.join(', ')}** passed every check and was merged automatically.\n\nIt reaches the apps with the next release: data updates go out every week. Your name will appear in the app's **Thanks to** card (Costs & Setup).`);
   console.log('Merged.');
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { ALLOWED, extraChecks };
+module.exports = { ALLOWED, extraChecks, closedIssues };

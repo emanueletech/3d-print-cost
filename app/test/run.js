@@ -625,6 +625,12 @@ check('marca regolare del suo autore: nessun problema', () => {
   assert.deepStrictEqual(bot.extraChecks('data/printers/x.json', okPrinter('X', { contributors: ['Someone'] }), 'someone'), []);
 });
 
+check('issue chiuse dalla PR: "Closes #11", "fixes #3", non "see #5"', () => {
+  assert.deepStrictEqual(bot.closedIssues('Adds SUNLU.\n\nCloses #11.'), [11]);
+  assert.deepStrictEqual(bot.closedIssues('Fixes #3 and resolves: #4, see #5'), [3, 4]);
+  assert.deepStrictEqual(bot.closedIssues(null), []);
+});
+
 check('crediti a un altro, markup e valori strani non passano', () => {
   const p = okPrinter('X', { contributors: ['other'] });
   assert.ok(bot.extraChecks('data/printers/x.json', p, 'me').some((m) => m.includes('contributors')));
