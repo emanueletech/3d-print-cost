@@ -1892,13 +1892,14 @@
     /* logo del preventivo trascinato sulla finestra: stesso formato e limite del pulsante */
     const IMAGE_RE = /\.(png|jpe?g|webp)$/i;
     const setQuoteLogo = (file) => {
-      if (file.size > 2 * 1024 * 1024) return toast(t('qLogoBig'));
+      if (file.size > 2 * 1024 * 1024) return oops(t('qLogoBig'));
       const reader = new FileReader();
       reader.onload = () => {
         M.store.quote.logo = String(reader.result);
         persist();
         setSection('quote');
-        toast(t('qLogoSet'));
+        // Nozzy festeggia il logo nuovo, come quando un costo è pronto
+        showStage('happy', t('qLogoSet'), file.name, 2600);
       };
       reader.readAsDataURL(file);
     };
