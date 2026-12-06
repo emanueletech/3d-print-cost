@@ -315,7 +315,10 @@ function registerIPC() {
   // codice Pro e chiave Lemon Squeezy restano nel processo principale: al renderer arriva
   // solo «Pro sì/no», e quello che il renderer salva non li tocca (incollare "pro": true
   // nello store non basta)
-  const forRenderer = ({ proKey: _k, ...s }) => ({ ...s, pro: isPro(s) });
+  const forRenderer = (st) => {
+    const { proKey: _k, ...s } = st;
+    return { ...s, pro: isPro(st) };
+  };
   ipcMain.handle('store:load', () => forRenderer(state));
   ipcMain.handle('store:save', (_e, patch) => {
     const { pro: _ignored, proKey: _ignored2, ...rest } = patch || {};
