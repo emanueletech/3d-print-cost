@@ -691,5 +691,35 @@ check('magazzino: salvare nello storico toglie i grammi, cancellare li rimette',
   assert.deepStrictEqual(mats.map((m) => m.stockKg), [null, 0.1, 1]);
 });
 
+const quote = require('../renderer/quote');
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
+
+check('preventivo: con 1 pezzo e i campi nuovi a zero è il conto di prima', () => {
+  const r = quote.compute({ mode: 'pct', pct: 50 }, 10);
+  assert.strictEqual(r.qty, 1);
+  near(r.margin, 5); near(r.final, 15); near(r.perPiece, 15);
+  near(quote.compute({ mode: 'flat', flat: 4 }, 10).final, 14);
+});
+
+check('preventivo: manodopera ed extra entrano nella base del margine', () => {
+  const r = quote.compute({ mode: 'pct', pct: 10, laborH: 0.5, laborRate: 20, extraPiece: 2 }, 8);
+  near(r.labor, 10); near(r.extra, 2); near(r.margin, 2); near(r.final, 22);
+});
+
+check('preventivo: sconto solo dalla soglia, spedizione una volta per ordine', () => {
+  const q = { mode: 'pct', pct: 0, qty: 9, discountPct: 10, discountFrom: 10, shipping: 6 };
+  near(quote.compute(q, 10).final, 96); // 9 × 10 + 6, sotto la soglia
+  const r = quote.compute({ ...q, qty: 10 }, 10);
+  assert.strictEqual(r.discountPct, 10);
+  near(r.discount, 10); near(r.perPiece, 9); near(r.final, 96); // 10 × 9 + 6
+});
+
+check('preventivo: IVA sull\'imponibile, valori strani non rompono il conto', () => {
+  const r = quote.compute({ mode: 'pct', pct: 0, shipping: 5, vat: true, vatPct: '22' }, 95);
+  near(r.net, 100); near(r.vat, 22); near(r.final, 122);
+  const z = quote.compute({ mode: 'pct', pct: 'abc', qty: -3, laborH: -1, vat: true, vatPct: '' }, 10);
+  assert.strictEqual(z.qty, 1); near(z.final, 12.2); // IVA vuota → 22%
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${passed} test superati.`);

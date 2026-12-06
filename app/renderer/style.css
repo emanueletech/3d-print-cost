@@ -505,6 +505,8 @@ input, textarea { user-select: text; }
 }
 .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--dim); cursor: pointer; }
 .check input { accent-color: var(--accent); }
+.qrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); }
+.qrow input[type="number"] { width: 84px; flex: none; }
 .logorow { display: flex; align-items: center; gap: 8px; }
 .logothumb {
   height: 34px; max-width: 130px; object-fit: contain;

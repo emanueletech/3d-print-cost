@@ -38,7 +38,7 @@
 | 💶 | Costo reale: materiale, energia, usura, avvii e quota fallimenti | Real cost: material, energy, wear, startups and failure allowance |
 | ⇄ | Confronta lo stesso progetto su un'altra stampante | Compare the same project on another printer |
 | 📒 | Storico dei costi con totali mensili ed export CSV | Cost history with monthly totals and CSV export |
-| 🧾 | Preventivo per il cliente in PDF, con logo e margine | Customer quote as a PDF, with logo and margin |
+| 🧾 | Preventivo per il cliente in PDF: logo, margine, manodopera, pezzi con sconto, spedizione e IVA | Customer quote as a PDF: logo, margin, labor, quantity discount, shipping and VAT |
 | 🌍 | Italiano, English, Español, Français | Italian, English, Spanish, French |
 
 <table>

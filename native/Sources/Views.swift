@@ -1045,11 +1045,52 @@ struct QuoteView: View {
                         }
                     }
                 }
+                HStack(alignment: .top, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        caption(m.t("qQty"))
+                        NumField(value: Binding(get: { Double(m.quote.qty) },
+                                                set: { m.quote.qty = max(1, Int($0.rounded())) }))
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        caption(m.t("qValidity"))
+                        TextField("", text: $validityText).frame(width: 70)
+                            .onAppear { validityText = String(m.quote.validity) }
+                            .onChange(of: validityText) { _, v in if let i = Int(v), i > 0 { m.quote.validity = i } }
+                    }
+                }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(m.t("qValidity").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
-                    TextField("", text: $validityText).frame(width: 80)
-                        .onAppear { validityText = String(m.quote.validity) }
-                        .onChange(of: validityText) { _, v in if let i = Int(v), i > 0 { m.quote.validity = i } }
+                    caption(m.t("qLabor"))
+                    HStack(spacing: 6) {
+                        NumField(value: $m.quote.laborH)
+                        Text("h ×").foregroundStyle(.secondary)
+                        NumField(value: $m.quote.laborRate)
+                        Text("€/h").foregroundStyle(.secondary)
+                    }
+                }
+                HStack(alignment: .top, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        caption(m.t("qExtraPiece"))
+                        HStack(spacing: 6) { NumField(value: $m.quote.extraPiece); Text("€").foregroundStyle(.secondary) }
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        caption(m.t("qShipping"))
+                        HStack(spacing: 6) { NumField(value: $m.quote.shipping); Text("€").foregroundStyle(.secondary) }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    caption(m.t("qDiscount"))
+                    HStack(spacing: 6) {
+                        NumField(value: $m.quote.discountPct)
+                        Text("% \(m.t("qDiscountFrom"))").foregroundStyle(.secondary)
+                        NumField(value: Binding(get: { Double(m.quote.discountFrom) },
+                                                set: { m.quote.discountFrom = max(2, Int($0.rounded())) }))
+                        Text(m.t("qPiecesShort")).foregroundStyle(.secondary)
+                    }
+                }
+                HStack(spacing: 6) {
+                    Toggle(m.t("qVat"), isOn: $m.quote.vat).font(.system(size: 12))
+                    NumField(value: $m.quote.vatPct)
+                    Text("%").foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(m.t("qNotes").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
@@ -1064,6 +1105,11 @@ struct QuoteView: View {
                     .disabled(m.loaded.isEmpty)
             }
         }
+    }
+
+    func caption(_ label: String) -> some View {
+        Text(label.uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder func field(_ label: String, _ text: Binding<String>) -> some View {
@@ -1109,6 +1155,21 @@ struct QuoteView: View {
     }
 }
 
+/// Campo numerico del preventivo: tiene il proprio testo e aggiorna il valore
+/// a ogni battuta (accetta anche la virgola), così l'anteprima segue subito.
+struct NumField: View {
+    @Binding var value: Double
+    var width: CGFloat = 70
+    @State private var text = ""
+    var body: some View {
+        TextField("", text: $text).frame(width: width)
+            .onAppear { text = String(format: "%g", value) }
+            .onChange(of: text) { _, v in
+                if let d = Double(v.replacingOccurrences(of: ",", with: ".")) { value = d }
+            }
+    }
+}
+
 /// Il foglio del preventivo: carta bianca, stessa resa a schermo e nel PDF.
 /// @ObservedObject è essenziale: con un riferimento semplice SwiftUI vedrebbe
 /// la vista "immutata" e l'anteprima non seguirebbe ciò che si scrive nel modulo.
@@ -1148,11 +1209,24 @@ struct QuotePaper: View {
                 specRow(m.t("thPlates"), "\(m.totalPlates)", dim: dim)
                 specRow(m.t("kTime"), hms(m.totalSeconds), dim: dim)
                 specRow(m.t("kMat"), "\(Int(m.totalGrams)) g", dim: dim)
+                if n.qty > 1 { specRow(m.t("qPieces"), "\(n.qty)", dim: dim) }
             }.padding(.bottom, 16)
 
             if q.detail {
-                costLine(m.t("qProduction"), eur(n.cost))
-                costLine(m.t("qMarginLine"), eur(n.margin))
+                costLine(m.t("qProduction"), eur(n.production))
+                if n.labor > 0 { costLine(m.tf("qLaborLine", "\(m.nf(n.laborHours * Double(n.qty))) h"), eur(n.labor)) }
+                if n.extra > 0 { costLine(m.t("qExtraLine"), eur(n.extra)) }
+                // con la manodopera su una riga sua, il margine resta solo margine
+                costLine(m.t(n.labor > 0 ? "qMarginOnly" : "qMarginLine"), eur(n.margin))
+                if n.discount > 0 { costLine(m.tf("qDiscountLine", m.nf(n.discountPct)), "− " + eur(n.discount)) }
+            } else if n.qty > 1 {
+                costLine(m.tf("qPiecesLine", "\(n.qty)", eur(n.perPiece)), eur(n.perPiece * Double(n.qty)))
+            }
+            if n.shipping > 0 { costLine(m.t("qShippingLine"), eur(n.shipping)) }
+            if n.vatPct > 0 {
+                Rectangle().fill(Color(red: 0.9, green: 0.91, blue: 0.93)).frame(height: 1).padding(.top, 6).padding(.bottom, 4)
+                costLine(m.t("qNet"), eur(n.net))
+                costLine(m.tf("qVatLine", m.nf(n.vatPct)), eur(n.vat))
             }
             Rectangle().fill(ink).frame(height: 2).padding(.top, 10)
             HStack(alignment: .firstTextBaseline) {
@@ -1160,6 +1234,11 @@ struct QuotePaper: View {
                 Spacer()
                 Text(eur(n.final)).font(.system(size: 22, weight: .bold)).monospacedDigit()
             }.padding(.top, 10)
+            if n.qty > 1 {
+                Text(m.tf("qPerPiece", eur(n.perPiece)) + (n.vatPct > 0 ? " + " + m.tf("qVatLine", m.nf(n.vatPct)) : ""))
+                    .font(.system(size: 10)).foregroundStyle(dim)
+                    .frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 3)
+            }
 
             if !q.notes.isEmpty {
                 Text(q.notes).font(.system(size: 10)).foregroundStyle(dim)
