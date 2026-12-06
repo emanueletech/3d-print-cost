@@ -775,6 +775,8 @@
           <div class="qrow"><button class="btn small primary" data-act="proBuy">⭐ ${esc(t('qProStars'))}</button>
             <button class="btn small primary" data-act="proCard">💳 ${esc(t('qProCard'))}</button></div>
           <p class="hint">${esc(t('qProHint'))}</p>
+          ${M.github ? `<button class="btn small" data-act="proGitHub"${M.ghBusy ? ' disabled' : ''}>🤝 ${esc(t('qProGitHub'))}</button>` : ''}
+          ${M.ghMsg ? `<p class="hint gh">${M.ghMsg}</p>` : ''}
           <div class="qrow"><input type="text" id="proCode" placeholder="${esc(t('qProCode'))}" autocomplete="off" spellcheck="false">
             <button class="btn small" data-act="proCode">${esc(t('qProActivate'))}</button></div>
           <div class="err" id="proErr" hidden>${esc(t('qProBad'))}</div></div></div>`;
@@ -1508,6 +1510,32 @@
     }
     proOn();
   }
+  // contributori: accesso con GitHub (device flow), poi controllo dell'elenco su GitHub
+  async function proGitHub() {
+    if (M.ghBusy) return;
+    M.ghBusy = true;
+    M.ghMsg = '';
+    render();
+    const s = await api.githubStart();
+    if (s.error) {
+      M.ghBusy = false;
+      M.ghMsg = esc(t(s.error === 'off' ? 'qProGhFail' : 'qProNet'));
+      return render();
+    }
+    M.ghMsg = fmt(esc(t('qProGhCode')), `<b class="code">${esc(s.code)}</b>`);
+    render();
+    const r = await api.githubWait();
+    if (r.reason === 'cancelled') return; // è partito un altro accesso
+    M.ghBusy = false;
+    if (r.ok) {
+      M.ghMsg = '';
+      return proOn();
+    }
+    M.ghMsg = r.reason === 'notContributor'
+      ? fmt(esc(t('qProGhNot')), `<b>${esc(r.login || '')}</b>`)
+      : esc(t(r.reason === 'net' ? 'qProNet' : 'qProGhFail'));
+    render();
+  }
   function proOn() {
     M.store.pro = true;
     render();
@@ -1760,6 +1788,8 @@
           return api.openProBot();
         case 'proCard':
           return api.openProCard();
+        case 'proGitHub':
+          return proGitHub();
         case 'proCode':
           return submitPro();
         default:
@@ -2003,6 +2033,7 @@
     const [store, info, defaults] = await Promise.all([api.loadStore(), api.info(), api.defaults()]);
     M.store = store;
     M.bambu = info.bambu;
+    M.github = !!info.github;
     // lingua: scelta salvata → lingua di sistema → inglese (per i sistemi non IT/EN/ES/FR)
     M.lang = store.lang
       || (LANGS.find((l) => l.id === (info.locale || 'en').slice(0, 2)) || LANGS.find((l) => l.id === 'en')).id;

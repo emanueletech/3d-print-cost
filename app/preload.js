@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld('api', {
   proCode: (code) => ipcRenderer.invoke('pro:code', code),
   openProBot: () => ipcRenderer.invoke('pro:openBot'),
   openProCard: () => ipcRenderer.invoke('pro:openCard'),
+  githubStart: () => ipcRenderer.invoke('pro:githubStart'),
+  githubWait: () => ipcRenderer.invoke('pro:githubWait'),
 
   open: (url) => ipcRenderer.invoke('shell:open', url),
 

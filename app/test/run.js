@@ -772,7 +772,74 @@ async function licenseChecks() {
   console.log(`  ✓ ${name}`);
 }
 
-licenseChecks().then(() => {
+/* ---------- contributori: accesso con GitHub (server finto) ---------- */
+
+const github = require('../lib/github');
+const contributorsScript = require('../../scripts/contributors');
+
+function fakeGitHub({ list = ['Anna-Dev'], polls = 1, deny = false, revoked = false, down = false } = {}) {
+  let n = 0;
+  const fetchImpl = async (url, opt) => {
+    if (down) throw new Error('offline');
+    const rep = (status, json) => ({ status, json: async () => json });
+    if (url.startsWith('https://github.com/login/device/code')) {
+      return rep(200, { device_code: 'dev-1', user_code: 'ABCD-1234', verification_uri: 'https://github.com/login/device', interval: 5, expires_in: 900 });
+    }
+    if (url.startsWith('https://github.com/login/oauth/access_token')) {
+      if (deny) return rep(200, { error: 'access_denied' });
+      return rep(200, n++ < polls ? { error: 'authorization_pending' } : { access_token: 'gho_tok' });
+    }
+    if (url.startsWith('https://api.github.com/user')) {
+      const auth = opt.headers.Authorization;
+      if (revoked || auth !== 'Bearer gho_tok') return rep(401, { message: 'Bad credentials' });
+      return rep(200, { login: 'anna-dev' });
+    }
+    if (url.includes('/pro/contributors.json')) return rep(200, { contributors: list });
+    return rep(404, {});
+  };
+  return fetchImpl;
+}
+
+async function githubChecks() {
+  const name = 'contributori: accesso con GitHub, elenco dei contributori e revoca';
+  const saved = store.Author.githubClientId;
+  const nap = async () => {};
+  try {
+    store.Author.githubClientId = '';
+    assert.deepStrictEqual(await github.start(fakeGitHub()), { error: 'off' });
+    store.Author.githubClientId = 'Iv1.test';
+    const f = fakeGitHub({ polls: 2 });
+    const flow = await github.start(f);
+    assert.strictEqual(flow.code, 'ABCD-1234');
+    const w = await github.wait(flow, f, nap);
+    assert.deepStrictEqual(w, { token: 'gho_tok' });
+    const c = await github.claim(w.token, f);
+    assert.ok(c.ok && c.proGitHub.login === 'anna-dev' && github.has(c.proGitHub), 'maiuscole nell elenco non contano');
+    assert.strictEqual(await github.check(c.proGitHub, fakeGitHub()), true);
+    assert.strictEqual(await github.check(c.proGitHub, fakeGitHub({ list: ['altro'] })), false, 'contributo tolto');
+    assert.strictEqual(await github.check(c.proGitHub, fakeGitHub({ revoked: true })), false, 'accesso revocato');
+    assert.strictEqual(await github.check(c.proGitHub, fakeGitHub({ down: true })), null, 'offline: resta');
+    const no = await github.claim('gho_tok', fakeGitHub({ list: [] }));
+    assert.deepStrictEqual(no, { ok: false, reason: 'notContributor', login: 'anna-dev' });
+    assert.deepStrictEqual(await github.wait(await github.start(f), fakeGitHub({ deny: true }), nap), { error: 'denied' });
+    assert.deepStrictEqual(await github.wait({ ...flow, expires: Date.now() - 1 }, f, nap), { error: 'expired' });
+    assert.ok(!github.has({ token: '', login: 'x' }) && !github.has(null));
+    // elenco generato dai crediti di data/
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-contrib-'));
+    for (const sub of ['printers', 'filaments', 'i18n']) fs.mkdirSync(path.join(d, sub));
+    fs.writeFileSync(path.join(d, 'printers', 'p.json'), JSON.stringify({ name: 'P', contributors: ['Zed', '@anna-dev', 'bad name!'] }));
+    fs.writeFileSync(path.join(d, 'filaments', 'f.json'), JSON.stringify({ brand: 'F', contributors: ['ANNA-DEV'] }));
+    fs.writeFileSync(path.join(d, 'i18n', 'de.json'), JSON.stringify({ _language: { contributors: ['bob'] } }));
+    assert.deepStrictEqual(contributorsScript.collect(d), ['anna-dev', 'bob', 'Zed']);
+    fs.rmSync(d, { recursive: true, force: true });
+  } finally {
+    store.Author.githubClientId = saved;
+  }
+  passed++;
+  console.log(`  ✓ ${name}`);
+}
+
+licenseChecks().then(githubChecks).then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${passed} test superati.`);
 }).catch((e) => {

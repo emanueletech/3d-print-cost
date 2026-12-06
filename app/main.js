@@ -4,7 +4,7 @@
  * Tutto ciò che tocca il disco, i processi esterni o il codice Pro vive qui:
  * il renderer parla solo tramite i canali IPC dichiarati in preload.js.
  */
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, clipboard } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -16,6 +16,7 @@ const threemf = require('./lib/threemf');
 const slicer = require('./lib/slicer');
 const pro = require('./lib/pro');
 const license = require('./lib/license');
+const github = require('./lib/github');
 const { Author } = store;
 
 const isMac = process.platform === 'darwin';
@@ -65,18 +66,22 @@ function patchState(patch) {
 
 /* ---------- versione Pro ---------- */
 
-const isPro = (s) => pro.validPro(s.pro) || license.hasKey(s.proKey);
+const isPro = (s) => pro.validPro(s.pro) || license.hasKey(s.proKey) || github.has(s.proGitHub);
 const platformName = () => (isMac ? 'macOS' : isWin ? 'Windows' : 'Linux');
 
-/** Pro da chiave di licenza Polar: all'avvio la ricontrolla; la toglie solo se Polar dice che non vale */
+/**
+ * Pro da chiave di licenza Polar o da contributore GitHub: all'avvio la ricontrolla e
+ * la toglie solo se Polar o GitHub dicono che non vale più (senza rete resta)
+ */
 async function recheckProKey() {
-  if (!license.hasKey(state.proKey)) return;
-  const ok = await license.check(state.proKey);
-  if (ok !== false) return;
   const had = isPro(state);
-  patchState({ proKey: null });
+  if (license.hasKey(state.proKey) && (await license.check(state.proKey)) === false) patchState({ proKey: null });
+  if (github.has(state.proGitHub) && (await github.check(state.proGitHub)) === false) patchState({ proGitHub: null });
   if (had && !isPro(state) && win) win.webContents.send('pro-off');
 }
+
+/** accesso con GitHub in corso (device flow): uno alla volta */
+let ghFlow = null;
 
 /* ---------- deep link + file da riga di comando ---------- */
 
@@ -302,6 +307,7 @@ function registerIPC() {
     locale: app.getLocale(),
     bambu: slicer.findBambu(state.bambuPath) || '',
     userData: app.getPath('userData'),
+    github: !!Author.githubClientId, // pulsante «Accedi con GitHub» per i contributori
   }));
 
   // il renderer segnala di essere pronto: gli si passa quanto arrivato prima
@@ -316,12 +322,12 @@ function registerIPC() {
   // solo «Pro sì/no», e quello che il renderer salva non li tocca (incollare "pro": true
   // nello store non basta)
   const forRenderer = (st) => {
-    const { proKey: _k, ...s } = st;
+    const { proKey: _k, proGitHub: _g, ...s } = st;
     return { ...s, pro: isPro(st) };
   };
   ipcMain.handle('store:load', () => forRenderer(state));
   ipcMain.handle('store:save', (_e, patch) => {
-    const { pro: _ignored, proKey: _ignored2, ...rest } = patch || {};
+    const { pro: _ignored, proKey: _ignored2, proGitHub: _ignored3, ...rest } = patch || {};
     return forRenderer(patchState(rest));
   });
   // liste di fabbrica: servono ai pulsanti "ripristina predefiniti" e ai preset materiali
@@ -453,6 +459,28 @@ function registerIPC() {
     const r = await license.activate(code, `3D Print Cost · ${platformName()}`);
     if (r.ok) patchState({ proKey: r.proKey });
     return { ok: r.ok, reason: r.reason };
+  });
+  // contributori: accesso con GitHub. start mostra il codice (già copiato) e apre la pagina,
+  // wait aspetta l'autorizzazione e controlla l'elenco dei contributori
+  ipcMain.handle('pro:githubStart', async () => {
+    if (ghFlow) ghFlow.cancelled = true;
+    const flow = await github.start();
+    if (flow.error) return { error: flow.error };
+    ghFlow = flow;
+    clipboard.writeText(flow.code);
+    openExternal(flow.url);
+    return { code: flow.code, url: flow.url };
+  });
+  ipcMain.handle('pro:githubWait', async () => {
+    const flow = ghFlow;
+    if (!flow) return { ok: false, reason: 'expired' };
+    const r = await github.wait(flow, fetch, undefined, () => flow.cancelled);
+    if (flow.cancelled) return { ok: false, reason: 'cancelled' };
+    ghFlow = null;
+    if (r.error) return { ok: false, reason: r.error };
+    const c = await github.claim(r.token);
+    if (c.ok) patchState({ proGitHub: c.proGitHub });
+    return { ok: c.ok, reason: c.reason, login: c.login };
   });
   ipcMain.handle('pro:openBot', () => {
     openExternal(Author.telegramProBot);

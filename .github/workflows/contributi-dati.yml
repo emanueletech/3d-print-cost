@@ -21,6 +21,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  actions: write # lancia contributori-pro.yml dopo un merge
 
 concurrency:
   group: contributi-dati-${{ github.event.pull_request.number || inputs.pr }}

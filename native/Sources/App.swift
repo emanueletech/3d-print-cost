@@ -37,9 +37,13 @@ final class AppModel: ObservableObject {
     private static func savedKey() -> License.Saved? {
         UserDefaults.standard.data(forKey: "pro_license").flatMap { try? JSONDecoder().decode(License.Saved.self, from: $0) }
     }
+    private static func savedGitHub() -> GitHubPro.Saved? {
+        UserDefaults.standard.data(forKey: "pro_github").flatMap { try? JSONDecoder().decode(GitHubPro.Saved.self, from: $0) }
+    }
     private static func hasPro() -> Bool {
         Verify.validPro(UserDefaults.standard.string(forKey: "pro_code") ?? "")
             || savedKey().map { License.isKey($0.key) && !$0.activation.isEmpty } == true
+            || savedGitHub().map { !$0.token.isEmpty } == true
     }
     private func proActivated() {
         pro = true
@@ -65,9 +69,49 @@ final class AppModel: ObservableObject {
         }
     }
     func recheckProKey() async {
-        guard let s = AppModel.savedKey(), await License.check(s) == false else { return }
-        UserDefaults.standard.removeObject(forKey: "pro_license")
+        if let s = AppModel.savedKey(), await License.check(s) == false {
+            UserDefaults.standard.removeObject(forKey: "pro_license")
+        }
+        if let g = AppModel.savedGitHub(), await GitHubPro.check(g) == false {
+            UserDefaults.standard.removeObject(forKey: "pro_github")
+        }
         pro = AppModel.hasPro()
+    }
+
+    // MARK: contributori: accesso con GitHub
+    @Published var ghCode: String? = nil     // codice da inserire su github.com/login/device
+    @Published var ghMsg: String? = nil      // stato o errore, già tradotto
+    private var ghRun = 0                     // un nuovo accesso rende vecchio quello in corso
+    func githubPro() async {
+        ghRun += 1
+        let run = ghRun
+        ghCode = nil; ghMsg = nil
+        guard let flow = await GitHubPro.start() else {
+            if run == ghRun { ghMsg = t(GitHubPro.configured ? "qProNet" : "qProGhFail") }
+            return
+        }
+        guard run == ghRun else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(flow.code, forType: .string)
+        if let u = URL(string: flow.url) { NSWorkspace.shared.open(u) }
+        ghCode = flow.code
+        ghMsg = tf("qProGhCode", flow.code)
+        let w = await GitHubPro.wait(flow)
+        guard run == ghRun else { return }
+        ghCode = nil
+        switch w {
+        case .denied, .expired: ghMsg = t("qProGhFail")
+        case .net: ghMsg = t("qProNet")
+        case .token(let tok):
+            switch await GitHubPro.claim(tok) {
+            case .ok(let saved):
+                UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: "pro_github")
+                ghMsg = nil
+                proActivated()
+            case .notContributor(let login): ghMsg = tf("qProGhNot", login)
+            case .net: ghMsg = t("qProNet")
+            }
+        }
     }
     /// Apre un link social. Per i link Telegram usa l'app nativa (tg://) quando è installata:
     /// evita la scheda t.me nel browser che poi rilancia Telegram a ogni avvio del browser.

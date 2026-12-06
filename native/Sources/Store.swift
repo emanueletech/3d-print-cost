@@ -88,6 +88,97 @@ enum License {
     }
 }
 
+// MARK: - Pro per i contributori: accesso con GitHub (device flow)
+// Come app/lib/github.js: Client ID pubblico (Author.githubClientId), nessun permesso,
+// nessun segreto. Il nome utente deve stare in pro/contributors.json su main, generato da
+// scripts/contributors.js con i crediti di data/. All'avvio si ricontrolla: token revocato
+// o contributo tolto → la Pro si toglie; senza rete resta.
+enum GitHubPro {
+    struct Saved: Codable, Equatable { var token: String; var login: String }
+    struct Flow { var device: String; var code: String; var url: String; var interval: Int; var expires: Date }
+    enum Wait { case token(String), denied, expired, net }
+    enum Outcome: Equatable { case ok(Saved), notContributor(String), net }
+    enum Who { case user(String), revoked, unknown }
+
+    static var configured: Bool { !Author.githubClientId.isEmpty }
+    private static let listURL = "https://raw.githubusercontent.com/emanueletech/3d-print-cost/main/pro/contributors.json"
+
+    private static func req(_ url: String, body: [String: String]? = nil, token: String? = nil) async -> (Int, [String: Any]?)? {
+        guard let u = URL(string: url) else { return nil }
+        var r = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        r.setValue("application/json", forHTTPHeaderField: "Accept")
+        r.setValue("3D-Print-Cost", forHTTPHeaderField: "User-Agent")
+        if let body {
+            r.httpMethod = "POST"
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        }
+        if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        guard let (data, resp) = try? await URLSession.shared.data(for: r),
+              let code = (resp as? HTTPURLResponse)?.statusCode else { return nil }
+        return (code, (try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
+    }
+
+    static func start() async -> Flow? {
+        guard configured,
+              let (st, j) = await req("https://github.com/login/device/code", body: ["client_id": Author.githubClientId, "scope": ""]),
+              st == 200, let j, let dev = j["device_code"] as? String, let code = j["user_code"] as? String
+        else { return nil }
+        let interval = max(5, (j["interval"] as? Int) ?? 5)
+        let expires = Date().addingTimeInterval(Double((j["expires_in"] as? Int) ?? 900))
+        return Flow(device: dev, code: code, url: (j["verification_uri"] as? String) ?? "https://github.com/login/device",
+                    interval: interval, expires: expires)
+    }
+
+    static func wait(_ f: Flow) async -> Wait {
+        var interval = f.interval
+        while Date() < f.expires {
+            try? await Task.sleep(nanoseconds: UInt64(interval) * 1_000_000_000)
+            guard let (_, j) = await req("https://github.com/login/oauth/access_token", body: [
+                "client_id": Author.githubClientId, "device_code": f.device,
+                "grant_type": "urn:ietf:params:oauth:grant-type:device_code"]), let j else { continue }
+            if let tok = j["access_token"] as? String, !tok.isEmpty { return .token(tok) }
+            switch j["error"] as? String {
+            case "authorization_pending": continue
+            case "slow_down": interval = (j["interval"] as? Int) ?? interval + 5
+            case "access_denied": return .denied
+            case "expired_token": return .expired
+            default: return .net
+            }
+        }
+        return .expired
+    }
+
+    static func who(_ token: String) async -> Who {
+        guard let (st, j) = await req("https://api.github.com/user", token: token) else { return .unknown }
+        if st == 401 { return .revoked }
+        if st == 200, let login = j?["login"] as? String { return .user(login) }
+        return .unknown
+    }
+
+    static func contributors() async -> [String]? {
+        guard let (st, j) = await req(listURL + "?t=\(Int(Date().timeIntervalSince1970))"), st == 200,
+              let list = j?["contributors"] as? [String] else { return nil }
+        return list.map { $0.lowercased() }
+    }
+
+    static func claim(_ token: String) async -> Outcome {
+        guard case .user(let login) = await who(token), let list = await contributors() else { return .net }
+        return list.contains(login.lowercased()) ? .ok(Saved(token: token, login: login)) : .notContributor(login)
+    }
+
+    /// true = vale, false = non vale più, nil = non si sa (rete)
+    static func check(_ s: Saved) async -> Bool? {
+        switch await who(s.token) {
+        case .revoked: return false
+        case .unknown: return nil
+        case .user(let login):
+            guard let list = await contributors() else { return nil }
+            return list.contains(login.lowercased())
+        }
+    }
+}
+
 extension Data {
     /// da stringa esadecimale (lunghezza pari); nil se non valida
     init?(hexString: String) {
@@ -136,6 +227,9 @@ enum Author {
     /// ancora attivo; benefit vuoto = qualsiasi chiave dell'organizzazione.
     static let polarOrgId = "e87763b3-e6bc-4c0e-9aee-cc7cdf301a8d"
     static let polarBenefitId = "234e42dd-2cf8-4eca-abf2-4fafac6e1dc6"
+    /// OAuth App GitHub (device flow) per la Pro dei contributori: il Client ID è pubblico, il
+    /// client secret non serve e non va mai qui (come app/lib/store.js). Vuoto = pulsante nascosto.
+    static let githubClientId = ""
     /// chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
     /// La chiave privata sta solo sul server del bot: vedi BOT.md.
     static let botPublicKey = "a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff"

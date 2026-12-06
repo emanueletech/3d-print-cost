@@ -992,6 +992,19 @@ struct QuoteView: View {
                             }.buttonStyle(.borderedProminent).controlSize(.small)
                             Text(m.t("qProHint")).font(.system(size: 10.5)).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
+                            if GitHubPro.configured {
+                                Button { Task { await m.githubPro() } } label: {
+                                    Label(m.t("qProGitHub"), systemImage: "person.2.fill")
+                                }.controlSize(.small)
+                                if let code = m.ghCode {
+                                    Text(code).font(.system(size: 15, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(.green).textSelection(.enabled)
+                                }
+                                if let msg = m.ghMsg {
+                                    Text(msg).font(.system(size: 11))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
                             // campo su una riga sua: codice e chiave sono lunghi e il testo guida non si taglia
                             TextField(m.t("qProCode"), text: $proCode)
                                 .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))

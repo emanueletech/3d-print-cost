@@ -1,0 +1,52 @@
+name: Contributori Pro
+
+# Rigenera pro/contributors.json (scripts/contributors.js): gli account GitHub
+# nei crediti di data/. Le app lo leggono da main per dare la versione Pro a chi
+# ha contribuito e accede con GitHub. Se un contributo sparisce da data/, il suo
+# autore perde la Pro al controllo successivo dell'app.
+#
+# Parte a ogni push su main che tocca data/. I merge del bot dei contributi
+# (contributi-dati.yml) usano il token di Actions, che non fa partire i push:
+# per quelli il bot lancia questo workflow a mano (workflow_dispatch).
+on:
+  push:
+    branches: [main]
+    paths: ["data/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributori-pro
+  cancel-in-progress: false
+
+jobs:
+  aggiorna:
+    name: Aggiorna l'elenco
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Rigenera pro/contributors.json
+        run: |
+          node scripts/contributors.js
+          if git diff --quiet -- pro/contributors.json; then
+            echo "Nessun cambiamento"
+            exit 0
+          fi
+          git config user.name "Emanuele Esposito"
+          git config user.email "281643038+emanueletech@users.noreply.github.com"
+          git add pro/contributors.json
+          git commit -m "Contributori Pro aggiornati"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

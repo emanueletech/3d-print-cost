@@ -48,7 +48,7 @@ Your printer will appear in the app list after the existing ones and before "Oth
 | `source` | **Where the watts come from**, in a sentence: your smart-plug measurement, a link to the manufacturer's spec page or wiki, a review that measured it. It can't be empty: users trust these numbers. |
 | `slicing` | Optional: leave it out if you are not sure. It tells the app which slicer profile to use for this printer; the maintainer can add it later. The existing Bambu Lab, Elegoo and Snapmaker files show examples. |
 | `measured` | Optional: `true` if the watts come from a real measurement (smart plug) or official specs, `false` or left out if they are an estimate. With `false`, the app's mascot asks users of that printer to measure it. |
-| `contributors` | Optional: your GitHub username in a list, e.g. `["your-github-username"]` (no `@`). Your name then appears in the app's **Thanks to** card and next to the printer's watts. If someone already did the file, add your name after theirs. |
+| `contributors` | Optional: your GitHub username in a list, e.g. `["your-github-username"]` (no `@`). Your name then appears in the app's **Thanks to** card and next to the printer's watts, and once your contribution is merged you get the **Pro version** as a gift: in the app, under the quote, choose **Contributed? Sign in with GitHub**. If someone already did the file, add your name after theirs. |
 
 Numbers go **without quotes** and with a **dot** as decimal separator (`0.15`, not `"0,15"`).
 
@@ -190,7 +190,7 @@ La stampante comparirà nell'elenco dell'app dopo quelle esistenti e prima di "A
 | `source` | **Da dove vengono i watt**, in una frase: la tua misura con presa smart, il link alla scheda tecnica o alla wiki del produttore, una recensione che li ha misurati. Non può essere vuoto: chi usa l'app si fida di questi numeri. |
 | `slicing` | Facoltativo: se non sei sicuro non metterlo. Dice all'app quale profilo dello slicer usare per questa stampante; può aggiungerlo il manutentore. Gli esempi sono nei file Bambu Lab, Elegoo e Snapmaker già presenti. |
 | `measured` | Facoltativo: `true` se i watt vengono da una misura vera (presa smart) o dalla scheda ufficiale, `false` o assente se sono una stima. Con `false` la mascotte dell'app chiede a chi usa quella stampante di misurarla. |
-| `contributors` | Facoltativo: il tuo nome utente GitHub in una lista, es. `["il-tuo-utente-github"]` (senza `@`). Il tuo nome compare nella scheda **Grazie a** dell'app e accanto ai watt della stampante. Se il file l'ha fatto qualcun altro, aggiungi il tuo nome dopo il suo. |
+| `contributors` | Facoltativo: il tuo nome utente GitHub in una lista, es. `["il-tuo-utente-github"]` (senza `@`). Il tuo nome compare nella scheda **Grazie a** dell'app e accanto ai watt della stampante, e quando il contributo è integrato hai in regalo la **versione Pro**: nell'app, sotto il preventivo, scegli **Hai contribuito? Accedi con GitHub**. Se il file l'ha fatto qualcun altro, aggiungi il tuo nome dopo il suo. |
 
 I numeri vanno **senza virgolette** e con il **punto** come separatore decimale (`0.15`, non `"0,15"`).
 

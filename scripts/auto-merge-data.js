@@ -241,6 +241,10 @@ async function main() {
       }
     }
     await label(false);
+    // l'elenco dei contributori Pro (pro/contributors.json) si aggiorna con un push su main,
+    // ma i merge fatti dal token di Actions non fanno partire i workflow: lo si lancia a mano
+    await api('POST', `repos/${REPO}/actions/workflows/contributori-pro.yml/dispatches`, { ref: repo.default_branch })
+      .catch((e) => console.log(`contributori-pro non avviato: ${e.message}`));
     // "Closes #11" non chiude la issue quando il merge lo fa il token di Actions: la chiude il bot.
     // Anche "(#10)" nel titolo, ma solo per le issue di richiesta (titolo "Add printer: …" / "Add filament brand: …")
     const byTitle = new Set(titleIssues(pr.title));
@@ -252,7 +256,7 @@ async function main() {
       await api('PATCH', `repos/${REPO}/issues/${n}`, { state: 'closed', state_reason: 'completed' });
     }
   }
-  await say(`Thanks @${author}! 🎉 **${names.join(', ')}** passed every check and was merged automatically.\n\nIt reaches the apps with the next release: data updates go out every week. Your name will appear in the app's **Thanks to** card (Costs & Setup).`);
+  await say(`Thanks @${author}! 🎉 **${names.join(', ')}** passed every check and was merged automatically.\n\nIt reaches the apps with the next release: data updates go out every week. Your name will appear in the app's **Thanks to** card (Costs & Setup).\n\n🎁 As a thank-you you also get **3D Print Cost Pro** (quotes without watermark): in the app open **Quote**, then **Contributed? Sign in with GitHub**. It's active within a few minutes.`);
   console.log('Merged.');
 }
 
