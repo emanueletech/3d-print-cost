@@ -1349,43 +1349,6 @@
     </div>`;
   }
 
-  /* ---------- gate di sblocco ---------- */
-
-  function renderGate() {
-    const gate = $('#gate');
-    if (M.store.unlocked) {
-      gate.hidden = true;
-      gate.innerHTML = '';
-      return;
-    }
-    gate.hidden = false;
-    // flusso in due passi: 1) apri e segui uno dei profili → 2) si attiva lo sblocco Telegram
-    const followed = !!M.store.followClicked;
-    const dis = followed ? '' : 'disabled';
-    gate.innerHTML = `<div class="gatebox">
-      <div class="logo-gate" role="img" aria-label="${esc(t('brand'))}">${Logo.svg('h', 'gate')}</div>
-      <h1>${esc(t('gateTitle'))}</h1>
-      <p>${esc(t('gateBody'))}</p>
-      <div class="socials">
-        <button data-follow="${AUTHOR.instagram}"><i class="ig">${BRAND_ICONS.instagram}</i>Instagram</button>
-        <button data-follow="${AUTHOR.makerworld}"><i class="mw">${BRAND_ICONS.makerworld}</i>MakerWorld</button>
-        <button data-follow="${AUTHOR.youtube}"><i class="yt">${BRAND_ICONS.youtube}</i>YouTube</button>
-      </div>
-      <hr>
-      <div class="tgstep${followed ? '' : ' off'}">
-        <button class="btn tg" data-act="openBot" ${dis}>${BRAND_ICONS.telegram} ${esc(t('gateTelegram'))}</button>
-        <div class="note center">${esc(t(followed ? 'gateTgHint' : 'gateLocked'))}</div>
-        <div class="note center">${esc(t('gateCodeMobile'))}</div>
-        <div class="coderow">
-          <input id="unlockCode" placeholder="${esc(t('gateCodePlaceholder'))}" autocomplete="off" spellcheck="false" ${dis}>
-          <button class="btn primary" data-act="unlockCode" ${dis}>${esc(t('gateUnlock'))}</button>
-        </div>
-        <div class="err" id="codeErr" hidden>${esc(t('gateCodeWrong'))}</div>
-      </div>
-      <div class="note dim center">ⓘ ${esc(t('affiliate'))}</div>
-    </div>`;
-  }
-
   /* ---------- render ---------- */
 
   // logo nella barra laterale: generato una volta sola (la barra si ridisegna spesso)
@@ -1458,7 +1421,6 @@
     api.setMenuLang(lang);
     document.documentElement.lang = lang;
     render();
-    renderGate();
   }
 
   function addPreset() {
@@ -1540,22 +1502,8 @@
   }
   function proOn() {
     M.store.pro = true;
-    M.store.unlocked = true;
-    renderGate();
     render();
     showStage('happy', t('qProThanks'), '', 2600);
-  }
-
-  async function submitCode() {
-    const input = $('#unlockCode');
-    const ok = await api.unlockCode(input.value);
-    if (!ok) {
-      $('#codeErr').hidden = false;
-      input.classList.add('wrong');
-      return;
-    }
-    M.store.unlocked = true;
-    renderGate();
   }
 
   /* ---------- eventi ---------- */
@@ -1563,18 +1511,6 @@
   function bindEvents() {
     document.addEventListener('click', async (e) => {
       const hit = (attr) => e.target.closest(`[${attr}]`);
-
-      // follow dal gate: apre il profilo e abilita il passaggio Telegram
-      const fol = hit('data-follow');
-      if (fol) {
-        api.open(fol.getAttribute('data-follow'));
-        if (!M.store.followClicked) {
-          M.store.followClicked = true;
-          persist();
-          renderGate();
-        }
-        return;
-      }
 
       const open = hit('data-open');
       if (open) return api.open(open.getAttribute('data-open'));
@@ -1812,20 +1748,10 @@
           return render();
         case 'sliceOriented':
           return sliceOriented();
-        case 'openBot':
-          return api.openBot();
-        case 'unlockCode':
-          return submitCode();
         case 'proBuy':
           return api.openProBot();
         case 'proCode':
           return submitPro();
-        case 'unlockHonor':
-          if (await api.unlockHonor()) {
-            M.store.unlocked = true;
-            renderGate();
-          }
-          return;
         default:
           return;
       }
@@ -1898,7 +1824,6 @@
         return;
       }
 
-      if (el.id === 'unlockCode') $('#codeErr').hidden = true;
       if (el.id === 'proCode') { $('#proErr').hidden = true; el.classList.remove('wrong'); }
     });
 
@@ -1963,7 +1888,6 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target.id === 'unlockCode') submitCode();
       if (e.key === 'Enter' && e.target.id === 'proCode') submitPro();
     });
 
@@ -2049,11 +1973,6 @@
         <button class="btn small primary" data-install="1">${esc(t('updateRestart'))}</button>`)
     );
     api.onPro(proOn);
-    api.onUnlocked(() => {
-      M.store.unlocked = true;
-      renderGate();
-      toast(t('gateTitle'));
-    });
     api.onMenu(async (action) => {
       if (action === 'open3mf') return addPaths(await api.pickFiles());
       if (action === 'openModel') {
@@ -2083,13 +2002,8 @@
     api.setMenuLang(M.lang);
     bindEvents();
     render();
-    renderGate();
 
     const pending = await api.ready();
-    if (pending.unlocked) {
-      M.store.unlocked = true;
-      renderGate();
-    }
     if (pending.pro) proOn();
     if (pending.files.length) addPaths(pending.files);
   }
@@ -2097,7 +2011,6 @@
   /** un errore all'avvio non deve lasciare una finestra vuota e muta */
   function fatal(err) {
     console.error(err);
-    document.getElementById('gate').hidden = true;
     document.getElementById('main').innerHTML =
       `<h1>⚠️</h1><div class="card"><div class="empty">${esc(String((err && err.message) || err))}</div></div>`;
   }

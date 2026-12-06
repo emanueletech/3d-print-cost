@@ -76,7 +76,7 @@ function icns(entries) {
   w('docs/logo/logo-costo-stampa-3d-quadrato-1024.png', await png(SVG['logo-costo-stampa-3d-quadrato.svg'], 1024));
   w('docs/logo/avatar-costo-stampa-3d-400.png', await png(SVG['avatar-costo-stampa-3d.svg'], 400));
   w('docs/logo/avatar-costo-stampa-3d-1024.png', await png(SVG['avatar-costo-stampa-3d.svg'], 1024));
-  // Mac: logo per la barra laterale e la schermata di sblocco (disegnato a 3x)
+  // Mac: logo per la barra laterale e la filigrana del preventivo (disegnato a 3x)
   fs.mkdirSync(path.join(ROOT, 'native/Logo'), { recursive: true });
   w('native/Logo/logo.png', await png(H, 1064, Math.round(1064 * ratio)));
 

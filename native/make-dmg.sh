@@ -36,11 +36,11 @@ INSTALLAZIONE
 
    • Poi apri normalmente l'app da Applicazioni (o tasto destro → Apri).
 
-SBLOCCO
-L'app è gratuita: al primo avvio apri uno dei profili dell'autore
-(Instagram, MakerWorld o YouTube) e seguilo, poi premi «Sblocca con
-Telegram»: il bot ti manda il link che sblocca l'app (e l'invito al
-canale). Grazie del supporto!
+GRATIS
+L'app è gratuita e completa. Se ti è utile, segui l'autore dai link in
+basso nella barra laterale (Instagram, Telegram, MakerWorld). Per togliere
+filigrana e marchio dai preventivi c'è la versione Pro: Preventivo →
+«Rimuovi il marchio». Grazie del supporto!
 
 ────────────────────────────────────────────────────────────
 3D Print Cost — install (macOS)
@@ -59,11 +59,11 @@ INSTALL
 
    Then open it normally (or right-click → Open).
 
-UNLOCK
-Free app: on first launch open one of the author's profiles (Instagram,
-MakerWorld or YouTube) and follow him, then press "Unlock with Telegram":
-the bot sends you the link that unlocks the app (plus the channel invite).
-Thanks for the support!
+FREE
+The app is free and complete. If you find it useful, follow the author
+from the links at the bottom of the sidebar (Instagram, Telegram,
+MakerWorld). To remove the watermark and branding from quotes there's the
+Pro version: Quote → "Remove the branding". Thanks for the support!
 TXT
 
 echo "▸ Creo il DMG…"

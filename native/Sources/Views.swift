@@ -9,7 +9,7 @@ struct CostoStampaApp: App {
     var body: some Scene {
         WindowGroup {
             RootView().environmentObject(m).frame(minWidth: 1020, minHeight: 680)
-                .onOpenURL { m.handleURL($0) }     // ritorno dal bot Telegram → sblocco
+                .onOpenURL { m.handleURL($0) }     // ritorno dal bot Telegram → codice Pro
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -53,7 +53,6 @@ struct RootView: View {
             }
             if let n = m.notice { NoticeBar(text: n) }
             if let u = m.updateTag { UpdateBar(tag: u).frame(maxHeight: .infinity, alignment: .top).padding(.top, 16) }
-            if !m.unlocked { GateView() }        // schermata di sblocco all'avvio
         }
         .preferredColorScheme(.dark)
         // tabella del confronto stampanti (v1.3)
@@ -66,84 +65,6 @@ struct RootView: View {
             }
             return true
         }
-    }
-}
-
-// MARK: - Schermata di sblocco (follow-gate)
-
-struct GateView: View {
-    @EnvironmentObject var m: AppModel
-    @State private var code = ""
-    @State private var codeWrong = false
-    var body: some View {
-        ZStack {
-            AuroraBackground()
-            Rectangle().fill(.black.opacity(0.35)).ignoresSafeArea()
-            VStack(spacing: 16) {
-                LogoMark(width: 300).padding(.bottom, -2)
-                Text(m.t("gateTitle")).font(.system(size: 30, weight: .bold, design: .serif))
-                Text(m.t("gateBody")).font(.system(size: 14)).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center).frame(maxWidth: 430).fixedSize(horizontal: false, vertical: true)
-
-                // 1) prima il follow: apre il profilo e abilita il passaggio Telegram
-                HStack(spacing: 14) {
-                    follow("instagram", "camera.fill", "Instagram", Color(hex: "E4405F"), Author.instagram)
-                    follow("makerworld", "cube.fill", "MakerWorld", Color(hex: "00AE42"), Author.makerworld)
-                    follow("youtube", "play.rectangle.fill", "YouTube", Color(hex: "FF0000"), Author.youtube)
-                }
-
-                Divider().frame(width: 300).padding(.vertical, 2)
-
-                // 2) poi la verifica via Telegram — attiva solo dopo il follow
-                Group {
-                    Button { m.openSocial(Author.telegramBot) } label: {
-                        HStack(spacing: 8) { brandIcon("telegram", "paperplane.fill", 15); Text(m.t("gateTelegram")).fontWeight(.semibold) }
-                            .frame(maxWidth: 300).padding(.vertical, 4)
-                    }.buttonStyle(.borderedProminent).controlSize(.large).tint(Color(hex: "229ED9"))
-                    Text(m.t(m.followClicked ? "gateTgHint" : "gateLocked")).font(.system(size: 11.5)).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center).frame(maxWidth: 430)
-
-                    // token incollato a mano, per quando il deep-link non si apre
-                    VStack(spacing: 6) {
-                        Text(m.t("gateCodeMobile")).font(.system(size: 11.5)).foregroundStyle(.secondary)
-                        HStack(spacing: 8) {
-                            // accoglie il token firmato incollato (~140 caratteri), non più un codice a 6 cifre
-                            TextField(m.t("gateCodePlaceholder"), text: $code)
-                                .textFieldStyle(.plain).font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                                .multilineTextAlignment(.center).frame(width: 280)
-                                .padding(.vertical, 8).background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.12)))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(codeWrong ? Color.red : .white.opacity(0.2)))
-                                .onSubmit(submitCode)
-                            Button(m.t("gateUnlock")) { submitCode() }.buttonStyle(.borderedProminent).controlSize(.regular)
-                        }
-                        if codeWrong { Text(m.t("gateCodeWrong")).font(.system(size: 11)).foregroundStyle(.red) }
-                    }
-                }
-                .disabled(!m.followClicked)
-                .opacity(m.followClicked ? 1 : 0.55)
-
-                HStack(spacing: 7) {
-                    Image(systemName: "info.circle").font(.system(size: 10)).foregroundStyle(.tertiary)
-                    Text(m.t("affiliate")).font(.system(size: 10.5)).foregroundStyle(.tertiary)
-                }.padding(.top, 4)
-            }
-            .padding(38)
-            .background(RoundedRectangle(cornerRadius: 24).fill(.regularMaterial))
-            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.15)))
-            .shadow(color: .black.opacity(0.4), radius: 30, y: 16)
-            .frame(maxWidth: 540)
-        }
-        .preferredColorScheme(.dark)
-    }
-    func submitCode() { withAnimation { codeWrong = !m.tryUnlockCode(code) } }
-    @ViewBuilder func follow(_ brand: String, _ symbol: String, _ name: String, _ tint: Color, _ url: String) -> some View {
-        Button { m.followTapped(url) } label: {
-            VStack(spacing: 6) {
-                brandIcon(brand, symbol, 20).foregroundStyle(.white)
-                    .frame(width: 44, height: 44).background(Circle().fill(tint))
-                Text(name).font(.system(size: 10.5, weight: .medium))
-            }
-        }.buttonStyle(.plain)
     }
 }
 

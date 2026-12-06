@@ -6,7 +6,7 @@
  * tracciati, non un font.
  *
  * window.Logo.svg(layout, id) → SVG. layout:
- *   'h'      logo orizzontale (barra laterale, schermata di sblocco, README)
+ *   'h'      logo orizzontale (barra laterale, README)
  *   'icon'   icona dell'app: fondo viola con gli angoli arrotondati
  *   'square' la stessa icona a tutto campo (avatar dei social, ritaglio tondo)
  * id fa da prefisso di gradienti, maschere e filtri: due loghi nella stessa

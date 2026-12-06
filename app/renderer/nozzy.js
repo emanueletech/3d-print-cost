@@ -4,7 +4,7 @@
  * Nozzy.svg(umore) restituisce il disegno come SVG in linea; le animazioni sono in
  * style.css (classi .nozzy-*). Umori:
  *   idle     sorride e sbatte le palpebre (schermate vuote)
- *   wave     fa l'occhiolino e saluta dondolando (sblocco, panoramica vuota)
+ *   wave     fa l'occhiolino e saluta dondolando (panoramica vuota)
  *   excited  occhi grandi e bocca aperta (file trascinato sulla finestra)
  *   work     guarda in basso ed estrude filamento (slicing in corso)
  *   happy    occhi chiusi dalla gioia e saltella (costo pronto)

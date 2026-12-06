@@ -1,31 +1,14 @@
 import Foundation
 import CryptoKit
 
-// MARK: - Verifica token di sblocco (firma Ed25519 del bot)
+// MARK: - Verifica del codice Pro (firma Ed25519 del bot)
 // Il bot firma con la chiave PRIVATA, che vive solo sul suo server; l'app
 // incorpora la sola chiave PUBBLICA: nel sorgente e nel binario non c'è
 // alcun segreto, quindi il repository può essere pubblico.
 enum Verify {
-    /// messaggio firmato = "printcost:unlock:<expiryUnix>"
-    /// token = "<expiryUnix>.<firma Ed25519 in hex (128 caratteri)>"
-    static func validToken(_ token: String) -> Bool {
-        let parts = token.split(separator: ".", maxSplits: 1).map(String.init)
-        guard parts.count == 2, let exp = Double(parts[0]), exp >= Date().timeIntervalSince1970,
-              let sig = Data(hexString: parts[1]), sig.count == 64,
-              let raw = Data(hexString: Author.unlockPublicKey),
-              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw)
-        else { return false }
-        return key.isValidSignature(sig, for: Data("printcost:unlock:\(parts[0])".utf8))
-    }
-
-    /// codice incollato a mano nella schermata di sblocco: è lo stesso token
-    static func validCode(_ input: String) -> Bool {
-        validToken(input.trimmingCharacters(in: .whitespacesAndNewlines))
-    }
-
     /// Versione Pro (preventivi senza filigrana né marchio), pagamento unico: non scade.
     /// messaggio firmato = "printcost:pro:<id>"   (id: lettere, cifre, _ e -, max 40)
-    /// codice = "PRO-<id>.<firma Ed25519 in hex>"   — come app/lib/unlock.js
+    /// codice = "PRO-<id>.<firma Ed25519 in hex>"   — come app/lib/pro.js
     static func validPro(_ input: String) -> Bool {
         let code = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard code.hasPrefix("PRO-"), let dot = code.lastIndex(of: ".") else { return false }
@@ -33,7 +16,7 @@ enum Verify {
         let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
         guard (1...40).contains(id.count), id.unicodeScalars.allSatisfy(allowed.contains),
               let sig = Data(hexString: String(code[code.index(after: dot)...])), sig.count == 64,
-              let raw = Data(hexString: Author.unlockPublicKey),
+              let raw = Data(hexString: Author.botPublicKey),
               let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw)
         else { return false }
         return key.isValidSignature(sig, for: Data("printcost:pro:\(id)".utf8))
@@ -78,16 +61,11 @@ enum Author {
     static let youtube = "https://youtube.com/@emanuele_tech"
     static let tiktok = "https://www.tiktok.com/@emanuele_tech"
     static let linktree = "https://linktr.ee/emanuele_tech"
-    /// deep-link al bot che verifica l'iscrizione al canale e rimanda lo sblocco
-    static let telegramBot = "https://t.me/emanueletech_bot?start=unlock"
-    /// stesso bot: acquisto della versione Pro (Telegram Stars, carta o PayPal), rimanda il codice Pro
+    /// bot per l'acquisto della versione Pro (Telegram Stars, carta o PayPal): rimanda il codice Pro
     static let telegramProBot = "https://t.me/emanueletech_bot?start=pro"
-    /// chiave PUBBLICA Ed25519 (hex) che verifica i token firmati dal bot.
-    /// La chiave privata sta solo sul server del bot: vedi BOT_UNLOCK.md.
-    static let unlockPublicKey = "a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff"
-    /// consente lo sblocco "onore" per chi segue su IG/MakerWorld (non verificabile).
-    /// Metti false per accettare SOLO la verifica Telegram.
-    static let allowHonorUnlock = true
+    /// chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
+    /// La chiave privata sta solo sul server del bot: vedi BOT.md.
+    static let botPublicKey = "a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff"
     static let urlScheme = "printcost"
 
     /// Converte un link `https://t.me/<nome>[?start=x]` nel deep-link nativo `tg://resolve?...`.

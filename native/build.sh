@@ -28,10 +28,10 @@ for d in printers filaments i18n; do
   mkdir -p "$TMPAPP/Contents/Resources/data/$d"
   cp ../data/$d/*.json "$TMPAPP/Contents/Resources/data/$d/"
 done
-# loghi di Instagram, Telegram, YouTube e MakerWorld (barra laterale e sblocco)
+# loghi di Instagram, Telegram, YouTube e MakerWorld (crediti nella barra laterale)
 mkdir -p "$TMPAPP/Contents/Resources/social"
 cp Social/*.png "$TMPAPP/Contents/Resources/social/"
-# logo (barra laterale e sblocco) e icona (marchio del preventivo), da scripts/make-logo.js
+# logo (barra laterale) e icona (marchio del preventivo), da scripts/make-logo.js
 mkdir -p "$TMPAPP/Contents/Resources/logo"
 cp Logo/*.png "$TMPAPP/Contents/Resources/logo/"
 cp ../app/resources/remap.py "$TMPAPP/Contents/Resources/"

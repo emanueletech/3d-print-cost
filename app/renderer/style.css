@@ -99,7 +99,7 @@ aside .spacer { flex: 1; }
 }
 .crow { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 10.5px; }
 .crow b { flex: 1; }
-.crow button, .socials button {
+.crow button {
   width: 24px; height: 24px; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, .1); color: var(--dim); font-size: 11px; cursor: pointer;
 }
@@ -316,12 +316,8 @@ td.sale, .tbl.edit td:last-child { white-space: nowrap; }
 .btn.primary { background: var(--accent); border-color: transparent; color: #04121f; }
 .btn.primary:hover { background: #6cb6ff; }
 .btn.ghost { background: none; }
-.btn.tg { background: #229ed9; border-color: transparent; color: #fff; width: 300px; }
 .btn:disabled, input:disabled { opacity: .45; pointer-events: none; }
 
-/* passaggio Telegram del gate: spento finché non si apre uno dei profili */
-.tgstep { display: flex; flex-direction: column; align-items: center; gap: 13px; width: 100%; }
-.tgstep.off { opacity: .55; }
 
 select, input[type="text"], input[type="number"] {
   background: rgba(0, 0, 0, .28); color: var(--txt); font: inherit;
@@ -393,46 +389,6 @@ option { background: #18203a; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------- schermata di sblocco ---------- */
-
-.gate {
-  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
-  background: rgba(8, 11, 20, .55); backdrop-filter: blur(6px); padding: 24px;
-  overflow-y: auto;
-}
-.gatebox {
-  width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 13px;
-  padding: 34px; border-radius: 24px; text-align: center;
-  background: rgba(22, 28, 46, .92); border: 1px solid rgba(255, 255, 255, .15);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
-}
-.gatebox h1 { font-size: 28px; }
-.gatebox p { color: var(--dim); font-size: 13.5px; max-width: 430px; margin: 0; line-height: 1.5; }
-.gatebox hr { width: 300px; }
-.lock {
-  width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(74, 163, 255, .9); font-size: 26px; box-shadow: 0 0 26px rgba(74, 163, 255, .5);
-}
-.socials { display: flex; gap: 14px; }
-.socials button {
-  width: auto; height: auto; background: none; display: flex; flex-direction: column;
-  align-items: center; gap: 6px; font-size: 10.5px; color: var(--txt); font-weight: 500;
-}
-.socials i {
-  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-  font-size: 17px; font-style: normal;
-}
-.socials i svg { width: 20px; height: 20px; fill: #fff; }
-.socials .ig { background: #e4405f; } .socials .mw { background: #00ae42; } .socials .yt { background: #ff0000; }
-.btn.tg svg { width: 15px; height: 15px; fill: currentColor; vertical-align: -2px; margin-right: 4px; }
-.coderow { display: flex; gap: 8px; align-items: center; }
-/* accoglie il token firmato incollato (~140 caratteri), non più un codice a 6 cifre */
-#unlockCode {
-  width: 320px; text-align: center; font-size: 11.5px; font-weight: 600;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  padding: 11px 9px; user-select: text;
-}
-#unlockCode.wrong { border-color: #ff6b6b; }
 .err { color: #ff8787; font-size: 11px; }
 
 /* ---------- dettagli ---------- */
@@ -517,6 +473,7 @@ input, textarea { user-select: text; }
 .qpro .qrow { width: 100%; }
 .qpro .qrow input[type="text"] { flex: 1; min-width: 120px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
 .qpro.on { color: #7be0a6; font-size: 12.5px; font-weight: 600; }
+.qpro input.wrong { border-color: #ff6b6b; }
 .logorow { display: flex; align-items: center; gap: 8px; }
 .logothumb {
   height: 34px; max-width: 130px; object-fit: contain;
@@ -602,8 +559,7 @@ input, textarea { user-select: text; }
 }
 .nozzy-hero .nozzy-box { width: 92px; height: 92px; flex: none; }
 .nozzy-hero small { display: block; color: var(--dim); font-size: 12.5px; margin-top: 4px; }
-.nozzy-gate { width: 110px; height: 110px; margin-bottom: -6px; }
-.logo-gate svg { display: block; width: 300px; max-width: 100%; height: auto; }
+
 .dragoverlay.on { background: rgba(10, 14, 30, .55); backdrop-filter: blur(14px) saturate(1.2); }
 .dragoverlay .nozzy-drag { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; transform: translate(-50%, -50%); }
 /* Nozzy in primo piano: l'app si sfoca dietro di lui */

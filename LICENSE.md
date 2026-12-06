@@ -24,12 +24,11 @@ In caso di divergenze tra le due versioni, fa fede il testo italiano.
    raccolte di software, senza permesso scritto dell'autore. Il canale di distribuzione
    ufficiale è questo repository e le sue release.
 
-4. **Sblocco e crediti intatti.** Non è consentito rimuovere, disattivare, aggirare o
-   alterare il meccanismo di sblocco dell'app (follow dei profili dell'autore e verifica
-   via Telegram), né i crediti, i link social e i riferimenti all'autore, né ripuntarli
-   verso profili o canali diversi. Lo stesso vale per la filigrana e il marchio
-   «Generato con 3D Print Cost» dei preventivi e per la verifica del codice Pro: si
-   tolgono solo con un codice Pro acquistato.
+4. **Crediti, filigrana e marchio intatti.** Non è consentito rimuovere, disattivare o
+   alterare i crediti, i link social e i riferimenti all'autore, né ripuntarli verso
+   profili o canali diversi. Lo stesso vale per la filigrana e il marchio «Generato con
+   3D Print Cost» dei preventivi e per la verifica del codice Pro: si tolgono solo con
+   un codice Pro acquistato.
 
 5. **Contributi.** Inviando una pull request si concede all'autore il diritto, senza
    limiti di tempo, di usare, modificare e distribuire il contributo come parte del
@@ -58,12 +57,11 @@ In caso di divergenze tra le due versioni, fa fede il testo italiano.
    collections is not permitted without the author's written consent. The official
    distribution channel is this repository and its releases.
 
-4. **Unlock and credits stay intact.** Removing, disabling, bypassing or altering the
-   app's unlock mechanism (following the author's profiles and Telegram verification),
-   or the author's credits, social links and references, or repointing them to other
-   profiles or channels, is not permitted. The same applies to the watermark and the
-   “Made with 3D Print Cost” mark on quotes and to the Pro code check: they are removed
-   only with a purchased Pro code.
+4. **Credits, watermark and branding stay intact.** Removing, disabling or altering the
+   author's credits, social links and references, or repointing them to other profiles
+   or channels, is not permitted. The same applies to the watermark and the “Made with
+   3D Print Cost” mark on quotes and to the Pro code check: they are removed only with a
+   purchased Pro code.
 
 5. **Contributions.** By submitting a pull request you grant the author a perpetual
    right to use, modify and distribute the contribution as part of the project under

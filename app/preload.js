@@ -37,10 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   readMesh: (p) => ipcRenderer.invoke('mesh:read', p),
   sliceSTL: (name, buffer) => ipcRenderer.invoke('slicer:sliceSTL', { name, buffer }),
 
-  /* sblocco */
-  unlockCode: (code) => ipcRenderer.invoke('unlock:code', code),
-  unlockHonor: () => ipcRenderer.invoke('unlock:honor'),
-  openBot: () => ipcRenderer.invoke('unlock:openBot'),
+  /* versione Pro */
   proCode: (code) => ipcRenderer.invoke('pro:code', code),
   openProBot: () => ipcRenderer.invoke('pro:openBot'),
 
@@ -52,7 +49,6 @@ contextBridge.exposeInMainWorld('api', {
   pickQuoteLogo: () => ipcRenderer.invoke('quote:pickLogo'),
 
   /* eventi dal processo principale */
-  onUnlocked: (cb) => ipcRenderer.on('unlocked', () => cb()),
   onPro: (cb) => ipcRenderer.on('pro', () => cb()),
   onOpenFiles: (cb) => ipcRenderer.on('open-files', (_e, files) => cb(files)),
   onUpdate: (cb) => ipcRenderer.on('update-available', (_e, tag) => cb(tag)),

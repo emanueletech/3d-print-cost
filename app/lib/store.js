@@ -18,14 +18,11 @@ const Author = {
   youtube: 'https://youtube.com/@emanuele_tech',
   tiktok: 'https://www.tiktok.com/@emanuele_tech',
   linktree: 'https://linktr.ee/emanuele_tech',
-  // bot che verifica l'iscrizione al canale e rimanda il token di sblocco
-  telegramBot: 'https://t.me/emanueletech_bot?start=unlock',
-  // stesso bot: acquisto della versione Pro (Telegram Stars, carta o PayPal), rimanda il codice Pro
+  // bot per l'acquisto della versione Pro (Telegram Stars, carta o PayPal): rimanda il codice Pro
   telegramProBot: 'https://t.me/emanueletech_bot?start=pro',
-  // chiave PUBBLICA Ed25519 (hex) che verifica i token firmati dal bot.
-  // La chiave privata sta solo sul server del bot: vedi native/BOT_UNLOCK.md.
-  unlockPublicKey: 'a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff',
-  allowHonorUnlock: true,
+  // chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
+  // La chiave privata sta solo sul server del bot: vedi native/BOT.md.
+  botPublicKey: 'a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff',
   urlScheme: 'printcost',
 };
 
@@ -171,8 +168,6 @@ function emptyState() {
     currency: 'eur',
     eurRate: 1.0,
     lang: null,
-    unlocked: false,
-    followClicked: false,
     bambuPath: '',
     source: 'bambuRefill',
     msrp: 22.99,

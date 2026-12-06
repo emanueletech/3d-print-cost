@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Loghi dei profili dell'autore (barra laterale e schermata di sblocco).
+ * Loghi dei profili dell'autore (crediti nella barra laterale).
  * Instagram, Telegram e YouTube: Simple Icons (simpleicons.org, CC0).
  * MakerWorld: ricostruito dalla favicon di makerworld.com.
  * Le stesse forme, in PNG, sono in native/Social/ per l'app macOS.
