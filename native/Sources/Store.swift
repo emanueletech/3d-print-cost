@@ -23,65 +23,67 @@ enum Verify {
     }
 }
 
-// MARK: - Chiave di licenza Lemon Squeezy (Pro con carta o PayPal, senza Telegram)
-// Come app/lib/lemon.js: API pubblica delle licenze, nessuna chiave API nell'app.
-// validate controlla negozio e prodotto dell'autore, activate lega la chiave a questo
-// Mac; all'avvio la si ricontrolla e la Pro si toglie solo se Lemon dice che non vale.
-enum Lemon {
-    struct Saved: Codable, Equatable { var key: String; var instance: String }
+// MARK: - Chiave di licenza Polar (Pro con carta o PayPal, senza Telegram)
+// Come app/lib/license.js: API pubblica delle licenze di Polar (customer-portal), nessun
+// token nell'app. validate controlla organizzazione (lato Polar) e benefit della Pro,
+// activate lega la chiave a questo Mac; all'avvio la si ricontrolla e la Pro si toglie
+// solo se Polar risponde che non vale più (404).
+enum License {
+    struct Saved: Codable, Equatable { var key: String; var activation: String }
     enum Outcome: Equatable { case ok(Saved), bad, limit, net, off }
 
     static func isKey(_ s: String) -> Bool {
         let k = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        return k.range(of: "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$",
-                       options: .regularExpression) != nil
+        let uuid = "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"
+        return k.range(of: "^(?:[A-Za-z0-9_]{1,20}-)?\(uuid)$", options: .regularExpression) != nil
     }
-    static var configured: Bool { !Author.lemonStoreId.isEmpty && !Author.lemonProductId.isEmpty }
+    static var configured: Bool { !Author.polarOrgId.isEmpty }
 
     private struct NetError: Error {}
-    /// risposta JSON; NetError se non arriva una risposta definitiva (rete, 5xx, 429)
-    private static func call(_ action: String, _ fields: [String: String]) async throws -> [String: Any] {
-        guard let url = URL(string: "https://api.lemonsqueezy.com/v1/licenses/\(action)") else { throw NetError() }
+    /// codice HTTP e JSON di Polar; NetError se la risposta non arriva
+    private static func call(_ action: String, _ body: [String: String]) async throws -> (Int, [String: Any]?) {
+        guard let url = URL(string: "https://api.polar.sh/v1/customer-portal/license-keys/\(action)") else { throw NetError() }
         var req = URLRequest(url: url, timeoutInterval: 15)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        var c = URLComponents(); c.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
-        req.httpBody = (c.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var b = body; b["organization_id"] = Author.polarOrgId
+        req.httpBody = try? JSONSerialization.data(withJSONObject: b)
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              let code = (resp as? HTTPURLResponse)?.statusCode, code < 500, code != 429,
-              let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+              let code = (resp as? HTTPURLResponse)?.statusCode
         else { throw NetError() }
-        return j
+        return (code, (try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
     }
-    private static func ours(_ j: [String: Any]) -> Bool {
-        guard let m = j["meta"] as? [String: Any] else { return false }
-        func str(_ v: Any?) -> String { v.map { "\($0)" } ?? "" }
-        return str(m["store_id"]) == Author.lemonStoreId && str(m["product_id"]) == Author.lemonProductId
+    private static func benefitOK(_ j: [String: Any]) -> Bool {
+        Author.polarBenefitId.isEmpty || (j["benefit_id"] as? String) == Author.polarBenefitId
     }
 
-    static func activate(_ input: String, name: String) async -> Outcome {
+    static func activate(_ input: String, label: String) async -> Outcome {
         let key = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isKey(key) else { return .bad }
         guard configured else { return .off }
         do {
-            let v = try await call("validate", ["license_key": key])
-            let status = (v["license_key"] as? [String: Any])?["status"] as? String
-            guard ours(v), let st = status, st != "disabled", st != "expired" else { return .bad }
-            let a = try await call("activate", ["license_key": key, "instance_name": name])
-            guard a["activated"] as? Bool == true, ours(a),
-                  let inst = (a["instance"] as? [String: Any])?["id"].map({ "\($0)" }), !inst.isEmpty
-            else { return "\(a["error"] ?? "")".lowercased().contains("limit") ? .limit : .bad }
-            return .ok(Saved(key: key, instance: inst))
+            // prima validate (non consuma attivazioni)
+            let (vs, v) = try await call("validate", ["key": key])
+            if vs == 404 { return .bad }
+            guard vs == 200, let v else { return .net }
+            guard v["status"] as? String == "granted", benefitOK(v) else { return .bad }
+            let (st, a) = try await call("activate", ["key": key, "label": label])
+            if st == 403 { return .limit }   // la chiave è appena risultata valida
+            if st == 404 { return .bad }
+            guard st == 200, let id = a?["id"].map({ "\($0)" }), !id.isEmpty else { return .net }
+            return .ok(Saved(key: key, activation: id))
         } catch { return .net }
     }
 
-    /// true = vale, false = Lemon dice che non vale più, nil = non si sa (rete)
+    /// true = vale, false = Polar dice che non vale più, nil = non si sa (rete, risposte strane)
     static func check(_ s: Saved) async -> Bool? {
-        guard isKey(s.key), !s.instance.isEmpty else { return false }
+        guard isKey(s.key), !s.activation.isEmpty else { return false }
         guard configured else { return nil }
-        guard let j = try? await call("validate", ["license_key": s.key, "instance_id": s.instance]) else { return nil }
-        return j["valid"] as? Bool == true && ours(j)
+        guard let (st, j) = try? await call("validate", ["key": s.key, "activation_id": s.activation]) else { return nil }
+        if st == 404 { return false }
+        guard st == 200, let j else { return nil }
+        return j["status"] as? String == "granted" && benefitOK(j)
     }
 }
 
@@ -125,13 +127,14 @@ enum Author {
     static let linktree = "https://linktr.ee/emanuele_tech"
     /// bot della versione Pro: vende in Telegram Stars, riscatta le chiavi di carta/PayPal e manda il codice
     static let telegramProBot = "https://t.me/emanueletech_bot?start=pro"
-    /// pagina del sito che rimanda al checkout con carta o PayPal (Lemon Squeezy): il link vero
+    /// pagina del sito che rimanda al checkout con carta o PayPal (Polar): il link vero
     /// sta in pro/index.html, così si cambia senza una nuova versione dell'app
     static let proCardPage = "https://emanueletech.github.io/3d-print-cost/pro/"
-    /// negozio e prodotto Lemon Squeezy della Pro: si accettano solo chiavi di licenza di
-    /// questi (come app/lib/store.js). Vuoti = carta e PayPal non ancora attivi.
-    static let lemonStoreId = ""
-    static let lemonProductId = ""
+    /// organizzazione Polar dell'autore e benefit «License Keys» della Pro (come app/lib/store.js):
+    /// si accettano solo chiavi di questi. Organizzazione vuota = carta e PayPal non ancora
+    /// attivi; benefit vuoto = qualsiasi chiave dell'organizzazione.
+    static let polarOrgId = ""
+    static let polarBenefitId = ""
     /// chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
     /// La chiave privata sta solo sul server del bot: vedi BOT.md.
     static let botPublicKey = "a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff"

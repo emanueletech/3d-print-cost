@@ -713,63 +713,66 @@ check('preventivo: IVA sull\'imponibile, valori strani non rompono il conto', ()
   assert.strictEqual(z.qty, 1); near(z.final, 12.2); // IVA vuota → 22%
 });
 
-/* ---------- chiave di licenza Lemon Squeezy (server finto) ---------- */
+/* ---------- chiave di licenza Polar (server finto) ---------- */
 
-const lemon = require('../lib/lemon');
-const KEY = '38b1460a-5104-4067-a91d-77b872934d51';
-// risponde come l'API delle licenze: meta.store_id / product_id dicono di chi è la chiave
-function fakeLemon({ store = 11, product = 22, status = 'inactive', limit = false, down = false } = {}) {
+const license = require('../lib/license');
+const KEY = 'PRINTCOST-1C285B2D-6CE6-4BC7-B8BE-ADB6A7E304DA';
+const ORG = '7a1f2c3d-0000-4000-8000-000000000001', BEN = '7a1f2c3d-0000-4000-8000-0000000000b1';
+// risponde come l'API customer-portal: 404 per chiavi sconosciute, revocate o activation sbagliate
+function fakePolar({ benefit = BEN, limit = false, down = false, revoked = false } = {}) {
   const calls = [];
   const fetchImpl = async (url, opt) => {
-    const action = url.split('/').pop(), body = Object.fromEntries(new URLSearchParams(opt.body));
-    calls.push([action, body]);
+    const action = url.split('/').pop(), b = JSON.parse(opt.body);
+    calls.push([action, b]);
     if (down) throw new Error('offline');
-    const meta = { store_id: store, product_id: product, order_id: 1 };
-    const reply = (status2, j) => ({ status: status2, json: async () => j });
-    if (body.license_key !== KEY) return reply(404, { valid: false, error: 'license_key not found', meta: null });
+    const rep = (status, json) => ({ status, json: async () => json });
+    const lk = { id: 'lk-1', key: KEY, status: 'granted', benefit_id: benefit, organization_id: ORG };
+    if (b.organization_id !== ORG || b.key !== KEY || revoked) return rep(404, { error: 'ResourceNotFound', detail: 'License key not found' });
     if (action === 'validate') {
-      if (body.instance_id && body.instance_id !== 'inst-1') return reply(404, { valid: false, meta });
-      return reply(200, { valid: true, license_key: { status }, meta });
+      if (b.activation_id && b.activation_id !== 'act-1') return rep(404, { error: 'ResourceNotFound', detail: 'Activation not found' });
+      return rep(200, lk);
     }
-    if (limit) return reply(400, { activated: false, error: 'This license key has reached the activation limit.', meta });
-    return reply(200, { activated: true, instance: { id: 'inst-1' }, meta });
+    if (limit) return rep(403, { error: 'NotPermitted', detail: 'License key activation limit already reached' });
+    return rep(200, { id: 'act-1', license_key_id: 'lk-1', label: b.label, license_key: lk });
   };
   return { fetchImpl, calls };
 }
 
-async function lemonChecks() {
-  const name = 'chiave Lemon Squeezy: attiva, ricontrolla, rifiuta negozi altrui e chiavi finte';
-  const saved = { s: store.Author.lemonStoreId, p: store.Author.lemonProductId };
+async function licenseChecks() {
+  const name = 'chiave Polar: attiva, ricontrolla, rifiuta prodotti altrui e chiavi finte';
+  const saved = { o: store.Author.polarOrgId, b: store.Author.polarBenefitId };
   try {
-    store.Author.lemonStoreId = '';
-    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon().fetchImpl), { ok: false, reason: 'off' });
-    store.Author.lemonStoreId = '11'; store.Author.lemonProductId = '22';
-    const ok = fakeLemon();
-    const r = await lemon.activate(`  ${KEY}\n`, '3D Print Cost · Linux', ok.fetchImpl);
-    assert.ok(r.ok && r.proKey.instance === 'inst-1' && lemon.hasKey(r.proKey), JSON.stringify(r));
+    store.Author.polarOrgId = '';
+    assert.deepStrictEqual(await license.activate(KEY, 'x', fakePolar().fetchImpl), { ok: false, reason: 'off' });
+    store.Author.polarOrgId = ORG; store.Author.polarBenefitId = BEN;
+    const ok = fakePolar();
+    const r = await license.activate(`  ${KEY}\n`, '3D Print Cost · Linux', ok.fetchImpl);
+    assert.ok(r.ok && r.proKey.activation === 'act-1' && license.hasKey(r.proKey), JSON.stringify(r));
     assert.deepStrictEqual(ok.calls.map((c) => c[0]), ['validate', 'activate']);
-    assert.strictEqual(await lemon.check({ key: KEY, instance: 'inst-1' }, fakeLemon().fetchImpl), true);
-    assert.strictEqual(await lemon.check({ key: KEY, instance: 'altro' }, fakeLemon().fetchImpl), false, 'instance rimossa');
-    assert.strictEqual(await lemon.check({ key: KEY, instance: 'inst-1' }, fakeLemon({ store: 99 }).fetchImpl), false);
-    assert.strictEqual(await lemon.check({ key: KEY, instance: 'inst-1' }, fakeLemon({ down: true }).fetchImpl), null, 'offline: resta');
-    const other = fakeLemon({ store: 99 });
-    assert.deepStrictEqual(await lemon.activate(KEY, 'x', other.fetchImpl), { ok: false, reason: 'bad' });
-    assert.strictEqual(other.calls.length, 1, 'chiave di un altro negozio: nessuna attivazione consumata');
-    const fake = '00000000-0000-0000-0000-000000000000';
-    assert.deepStrictEqual(await lemon.activate(fake, 'x', fakeLemon().fetchImpl), { ok: false, reason: 'bad' });
-    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon({ status: 'disabled' }).fetchImpl), { ok: false, reason: 'bad' });
-    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon({ limit: true }).fetchImpl), { ok: false, reason: 'limit' });
-    assert.deepStrictEqual(await lemon.activate(KEY, 'x', fakeLemon({ down: true }).fetchImpl), { ok: false, reason: 'net' });
-    assert.deepStrictEqual(await lemon.activate('non-una-chiave', 'x', fakeLemon().fetchImpl), { ok: false, reason: 'bad' });
-    assert.ok(!lemon.hasKey({ key: 'abc', instance: 'i' }) && !lemon.hasKey(null));
+    assert.strictEqual(ok.calls[1][1].label, '3D Print Cost · Linux');
+    const pk = { key: KEY, activation: 'act-1' };
+    assert.strictEqual(await license.check(pk, fakePolar().fetchImpl), true);
+    assert.strictEqual(await license.check({ key: KEY, activation: 'altra' }, fakePolar().fetchImpl), false, 'activation tolta');
+    assert.strictEqual(await license.check(pk, fakePolar({ revoked: true }).fetchImpl), false, 'rimborso');
+    assert.strictEqual(await license.check(pk, fakePolar({ down: true }).fetchImpl), null, 'offline: resta');
+    const other = fakePolar({ benefit: 'altro-benefit' });
+    assert.deepStrictEqual(await license.activate(KEY, 'x', other.fetchImpl), { ok: false, reason: 'bad' });
+    assert.strictEqual(other.calls.length, 1, 'chiave di un altro prodotto: nessuna attivazione consumata');
+    const fake = 'PRINTCOST-00000000-0000-0000-0000-000000000000';
+    assert.deepStrictEqual(await license.activate(fake, 'x', fakePolar().fetchImpl), { ok: false, reason: 'bad' });
+    assert.deepStrictEqual(await license.activate(KEY, 'x', fakePolar({ limit: true }).fetchImpl), { ok: false, reason: 'limit' });
+    assert.deepStrictEqual(await license.activate(KEY, 'x', fakePolar({ down: true }).fetchImpl), { ok: false, reason: 'net' });
+    assert.deepStrictEqual(await license.activate('non-una-chiave', 'x', fakePolar().fetchImpl), { ok: false, reason: 'bad' });
+    assert.ok(license.isKey('1C285B2D-6CE6-4BC7-B8BE-ADB6A7E304DA'), 'anche senza prefisso');
+    assert.ok(!license.hasKey({ key: 'abc', activation: 'a' }) && !license.hasKey(null));
   } finally {
-    store.Author.lemonStoreId = saved.s; store.Author.lemonProductId = saved.p;
+    store.Author.polarOrgId = saved.o; store.Author.polarBenefitId = saved.b;
   }
   passed++;
   console.log(`  ✓ ${name}`);
 }
 
-lemonChecks().then(() => {
+licenseChecks().then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${passed} test superati.`);
 }).catch((e) => {

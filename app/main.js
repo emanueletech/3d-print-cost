@@ -15,7 +15,7 @@ const community = require('./lib/community');
 const threemf = require('./lib/threemf');
 const slicer = require('./lib/slicer');
 const pro = require('./lib/pro');
-const lemon = require('./lib/lemon');
+const license = require('./lib/license');
 const { Author } = store;
 
 const isMac = process.platform === 'darwin';
@@ -65,13 +65,13 @@ function patchState(patch) {
 
 /* ---------- versione Pro ---------- */
 
-const isPro = (s) => pro.validPro(s.pro) || lemon.hasKey(s.proKey);
+const isPro = (s) => pro.validPro(s.pro) || license.hasKey(s.proKey);
 const platformName = () => (isMac ? 'macOS' : isWin ? 'Windows' : 'Linux');
 
-/** Pro da chiave Lemon Squeezy: all'avvio la ricontrolla; la toglie solo se Lemon dice che non vale */
+/** Pro da chiave di licenza Polar: all'avvio la ricontrolla; la toglie solo se Polar dice che non vale */
 async function recheckProKey() {
-  if (!lemon.hasKey(state.proKey)) return;
-  const ok = await lemon.check(state.proKey);
+  if (!license.hasKey(state.proKey)) return;
+  const ok = await license.check(state.proKey);
   if (ok !== false) return;
   const had = isPro(state);
   patchState({ proKey: null });
@@ -312,7 +312,7 @@ function registerIPC() {
     return out;
   });
 
-  // codice Pro e chiave Lemon Squeezy restano nel processo principale: al renderer arriva
+  // codice Pro e chiave di licenza restano nel processo principale: al renderer arriva
   // solo «Pro sì/no», e quello che il renderer salva non li tocca (incollare "pro": true
   // nello store non basta)
   const forRenderer = (st) => {
@@ -443,14 +443,14 @@ function registerIPC() {
     }
   });
 
-  // codice Pro del bot (verifica offline) oppure chiave di licenza Lemon Squeezy (online)
+  // codice Pro del bot (verifica offline) oppure chiave di licenza Polar (online)
   ipcMain.handle('pro:code', async (_e, code) => {
     if (pro.validPro(code)) {
       patchState({ pro: String(code).trim() });
       return { ok: true };
     }
-    if (!lemon.isKey(code)) return { ok: false, reason: 'bad' };
-    const r = await lemon.activate(code, `3D Print Cost · ${platformName()}`);
+    if (!license.isKey(code)) return { ok: false, reason: 'bad' };
+    const r = await license.activate(code, `3D Print Cost · ${platformName()}`);
     if (r.ok) patchState({ proKey: r.proKey });
     return { ok: r.ok, reason: r.reason };
   });

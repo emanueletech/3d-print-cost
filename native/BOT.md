@@ -15,35 +15,39 @@ Pagamento **unico**. Nel Preventivo l'app mostra due pulsanti:
 - **⭐ Telegram Stars** apre `https://t.me/emanueletech_bot?start=pro` (`Author.telegramProBot`):
   il bot manda la fattura in Stars e, a pagamento confermato, il **codice Pro**.
 - **💳 Carta o PayPal** apre la pagina del sito `pro/` (`Author.proCardPage`), che rimanda al
-  checkout di **Lemon Squeezy** (carta e PayPal, IVA UE gestita da loro). Il link sta nella
-  costante `CHECKOUT` di `pro/index.html`: si cambia senza ripubblicare le app; se è vuota la
-  pagina rimanda al bot. Dopo l'acquisto Lemon Squeezy manda per email una **chiave di
-  licenza**: l'acquirente la incolla **nell'app**, nello stesso campo del codice Pro, e
-  non gli serve Telegram (vedi sotto «Chiave di licenza nell'app»). Il bot accetta la
-  stessa chiave, per chi preferisce avere anche il codice Pro.
+  checkout di **Polar** (polar.sh: carta e PayPal, merchant of record, IVA gestita da loro).
+  Il link sta nella costante `CHECKOUT` di `pro/index.html`: si cambia senza ripubblicare le
+  app; se è vuota la pagina rimanda al bot. Dopo l'acquisto Polar dà una **chiave di
+  licenza** (`PRINTCOST-<UUID>`, nella pagina di conferma, nella ricevuta e nel portale
+  clienti): l'acquirente la incolla **nell'app**, nello stesso campo del codice Pro, e non
+  gli serve Telegram (vedi sotto «Chiave di licenza nell'app»).
 
 Il codice del bot è firmato con la **stessa chiave privata** dello sblocco delle vecchie versioni.
 L'app lo verifica offline e da quel momento i preventivi escono senza filigrana e senza
-«Generato con 3D Print Cost». Prezzo in Stars, negozio e prodotto Lemon Squeezy vivono solo
-nel bot.
+«Generato con 3D Print Cost». Il prezzo in Stars vive solo nel bot, quello con carta o
+PayPal solo su Polar.
 
 Chi modifica il sorgente può cambiare i link nella sua copia, ma non ottiene codici validi
-(servono la chiave privata) e i soldi arrivano solo al negozio dell'autore: il bot accetta
-soltanto chiavi del suo negozio e del suo prodotto.
+(serve la chiave privata del bot) e le app ufficiali accettano soltanto chiavi
+dell'organizzazione Polar dell'autore: i soldi arrivano solo a lui.
 
 ## Chiave di licenza nell'app (carta o PayPal, senza Telegram)
-- `app/lib/lemon.js` (Electron) ed `enum Lemon` in `native/Sources/Store.swift` (Mac) usano
-  l'API pubblica delle licenze di Lemon Squeezy, che non vuole chiavi API: nell'app non c'è
-  alcun segreto.
-- `validate` con la chiave → `meta.store_id` e `meta.product_id` devono essere
-  `Author.lemonStoreId` e `Author.lemonProductId` (vuoti = carta e PayPal non attivi, le
-  chiavi vengono rifiutate con un messaggio). Poi `activate` con
-  `instance_name = "3D Print Cost · <sistema>"` lega la chiave a quel computer.
-- Il **limite di attivazioni** del prodotto è il numero di computer per chiave (consigliato
-  3). Ogni riscatto nel bot ne usa una.
-- All'avvio l'app ricontrolla la chiave (`validate` con `instance_id`). Se Lemon Squeezy
-  risponde che non vale più, per esempio dopo un rimborso, una chiave disattivata o
-  un'instance cancellata, la Pro si toglie. Senza rete resta.
+- `app/lib/license.js` (Electron) ed `enum License` in `native/Sources/Store.swift` (Mac) usano
+  l'API pubblica delle licenze di Polar
+  (`https://api.polar.sh/v1/customer-portal/license-keys/validate|activate`), pensata per le
+  app desktop e senza token: nell'app non c'è alcun segreto.
+- Ogni richiesta porta `organization_id = Author.polarOrgId`: Polar risponde 404 alle chiavi
+  di altre organizzazioni. Se `Author.polarBenefitId` è impostato, l'app accetta solo le
+  chiavi di quel benefit (utile se un giorno l'organizzazione vende altro). Organizzazione
+  vuota = carta e PayPal non attivi, le chiavi vengono rifiutate con un messaggio.
+- `validate` con la chiave (non consuma attivazioni), poi `activate` con
+  `label = "3D Print Cost · <sistema>"`: l'`id` restituito è l'attivazione di quel computer.
+  Un 403 su `activate` dopo un `validate` riuscito è il limite di computer raggiunto.
+- Il **limite di attivazioni** del benefit «License Keys» è il numero di computer per
+  chiave (consigliato 3). Dal portale clienti di Polar l'acquirente può togliere un computer.
+- All'avvio l'app ricontrolla la chiave (`validate` con `activation_id`). Se Polar risponde
+  404 (rimborso, chiave revocata o disattivata, attivazione tolta) la Pro si toglie. Senza
+  rete, o con risposte inattese, resta.
 
 ## Formato del codice
 ```
@@ -65,14 +69,8 @@ link      = printcost://pro?t=<codice>
    importo, poi `SUCCESSFUL_PAYMENT` → registra l'acquirente e manda il codice. Attenzione:
    se il bot passa a `run_polling` un elenco di `allowed_updates`, deve contenere
    `pre_checkout_query`, altrimenti Telegram non consegna la conferma del pagamento.
-3. **Chiave Lemon Squeezy** (un UUID incollato in chat): API pubblica, senza chiave API né
-   webhook, quindi nessun server esposto:
-   - `POST https://api.lemonsqueezy.com/v1/licenses/validate` con `license_key` → controlla
-     che `meta.store_id` e `meta.product_id` siano i tuoi (chiavi di altri negozi rifiutate);
-   - `POST …/v1/licenses/activate` con `license_key` e `instance_name=tg-<user_id>`: con il
-     limite di attivazioni del prodotto a **1** la stessa chiave non vale per due persone;
-   - registra chiave → utente e manda il codice. Se la stessa persona la rimanda, riceve di
-     nuovo il codice senza consumare altre attivazioni.
+3. Chi incolla in chat una chiave di licenza Polar riceve un promemoria: va incollata
+   nell'app, il bot non la riscatta.
 
 ## Snippet (python-telegram-bot v21+)
 ```python
@@ -102,13 +100,12 @@ async def paid(update, ctx):                       # MessageHandler(filters.SUCC
 ```
 
 ## Note
-- Variabili del bot: `UNLOCK_PRIVATE_KEY` (segreta, mai nel repository), prezzo in Stars,
-  id del negozio e del prodotto Lemon Squeezy (non segreti).
-- Prodotto Lemon Squeezy: chiavi di licenza attive, limite di attivazioni 1, nessuna
-  scadenza; nell'email di conferma scrivi di mandare la chiave al bot.
+- Variabili del bot: `UNLOCK_PRIVATE_KEY` (segreta, mai nel repository) e prezzo in Stars.
+- Prodotto Polar: pagamento unico, benefit «License Keys» con prefisso `PRINTCOST`, limite
+  di attivazioni 3, nessuna scadenza.
 - Rimborsi: con Stars `refund_star_payment` (serve il `telegram_payment_charge_id`), con
-  Lemon Squeezy dalla dashboard. Il codice già dato resta valido (non c'è revoca offline),
-  quindi rimborsa solo casi reali.
+  Polar dalla dashboard (la chiave si revoca e l'app toglie la Pro al controllo successivo). Il codice del bot già dato resta valido (non c'è revoca
+  offline), quindi con le Stars rimborsa solo casi reali.
 - Ruotare la chiave privata invalida tutti i codici Pro già venduti.
 
 ---
