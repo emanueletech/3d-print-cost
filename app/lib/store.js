@@ -20,13 +20,14 @@ const Author = {
   linktree: 'https://linktr.ee/emanuele_tech',
   // bot della versione Pro: vende in Telegram Stars, riscatta le chiavi di carta/PayPal e manda il codice
   telegramProBot: 'https://t.me/emanueletech_bot?start=pro',
-  // pagina del sito che rimanda al checkout con carta o PayPal (Lemon Squeezy): il link
+  // pagina del sito che rimanda al checkout con carta o PayPal (Polar): il link
   // vero sta in pro/index.html, così si cambia senza una nuova versione dell'app
   proCardPage: 'https://emanueletech.github.io/3d-print-cost/pro/',
-  // negozio e prodotto Lemon Squeezy della Pro: l'app accetta solo chiavi di licenza
-  // di questi (app/lib/lemon.js). Vuoti = carta e PayPal non ancora attivi.
-  lemonStoreId: '',
-  lemonProductId: '',
+  // organizzazione Polar dell'autore e benefit «License Keys» della Pro: l'app accetta
+  // solo chiavi di licenza di questi (app/lib/license.js). Organizzazione vuota = carta e
+  // PayPal non ancora attivi; benefit vuoto = qualsiasi chiave dell'organizzazione.
+  polarOrgId: '',
+  polarBenefitId: '',
   // chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
   // La chiave privata sta solo sul server del bot: vedi native/BOT.md.
   botPublicKey: 'a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff',

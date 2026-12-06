@@ -31,15 +31,15 @@ final class AppModel: ObservableObject {
     /// versione Pro (preventivi senza filigrana né marchio). Due strade:
     /// - codice firmato dal bot Telegram (Stars): riverificato offline a ogni avvio, scrivere
     ///   a mano un valore nelle preferenze non basta;
-    /// - chiave di licenza Lemon Squeezy (carta o PayPal): attivata online, ricontrollata
-    ///   all'avvio (recheckProKey), tolta solo se Lemon dice che non vale più.
+    /// - chiave di licenza Polar (carta o PayPal): attivata online, ricontrollata
+    ///   all'avvio (recheckProKey), tolta solo se Polar dice che non vale più.
     @Published var pro: Bool = AppModel.hasPro()
-    private static func savedKey() -> Lemon.Saved? {
-        UserDefaults.standard.data(forKey: "pro_lemon").flatMap { try? JSONDecoder().decode(Lemon.Saved.self, from: $0) }
+    private static func savedKey() -> License.Saved? {
+        UserDefaults.standard.data(forKey: "pro_license").flatMap { try? JSONDecoder().decode(License.Saved.self, from: $0) }
     }
     private static func hasPro() -> Bool {
         Verify.validPro(UserDefaults.standard.string(forKey: "pro_code") ?? "")
-            || savedKey().map { Lemon.isKey($0.key) && !$0.instance.isEmpty } == true
+            || savedKey().map { License.isKey($0.key) && !$0.activation.isEmpty } == true
     }
     private func proActivated() {
         pro = true
@@ -53,10 +53,10 @@ final class AppModel: ObservableObject {
             UserDefaults.standard.set(c, forKey: "pro_code")
             proActivated(); return nil
         }
-        guard Lemon.isKey(c) else { return "qProBad" }
-        switch await Lemon.activate(c, name: "3D Print Cost · macOS") {
+        guard License.isKey(c) else { return "qProBad" }
+        switch await License.activate(c, label: "3D Print Cost · macOS") {
         case .ok(let saved):
-            UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: "pro_lemon")
+            UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: "pro_license")
             proActivated(); return nil
         case .limit: return "qProLimit"
         case .net: return "qProNet"
@@ -65,8 +65,8 @@ final class AppModel: ObservableObject {
         }
     }
     func recheckProKey() async {
-        guard let s = AppModel.savedKey(), await Lemon.check(s) == false else { return }
-        UserDefaults.standard.removeObject(forKey: "pro_lemon")
+        guard let s = AppModel.savedKey(), await License.check(s) == false else { return }
+        UserDefaults.standard.removeObject(forKey: "pro_license")
         pro = AppModel.hasPro()
     }
     /// Apre un link social. Per i link Telegram usa l'app nativa (tg://) quando è installata:
