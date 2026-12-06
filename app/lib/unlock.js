@@ -11,6 +11,12 @@
  *
  * Lo stesso token vale per il deep-link (printcost://unlock?t=…) e, incollato
  * a mano, per il campo codice della schermata di sblocco.
+ *
+ * Versione Pro (preventivi senza filigrana né marchio), pagamento unico: il bot
+ * firma con la stessa chiave l'acquisto, identificato da un id, e il codice non scade.
+ *   messaggio = "printcost:pro:<id>"            id = lettere, cifre, _ e -, max 40
+ *   codice    = "PRO-<id>.<firma Ed25519 in hex>"
+ * Deep-link: printcost://pro?t=<codice>. Vedi native/BOT_UNLOCK.md.
  */
 const crypto = require('crypto');
 const { Author } = require('./store');
@@ -56,6 +62,25 @@ function validToken(token) {
   }
 }
 
+function verify(message, sigHex) {
+  const key = publicKey();
+  if (!key) return false;
+  try {
+    return crypto.verify(null, Buffer.from(message, 'utf8'), key, Buffer.from(sigHex, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
+const PRO_RE = /^PRO-([A-Za-z0-9_-]{1,40})\.([0-9a-fA-F]{128})$/;
+
+/** Codice Pro "PRO-<id>.<sig hex>": vero se la firma del bot è valida (non scade). */
+function validPro(code) {
+  if (typeof code !== 'string') return false;
+  const m = PRO_RE.exec(code.trim());
+  return !!m && verify(`printcost:pro:${m[1]}`, m[2].toLowerCase());
+}
+
 /** Codice incollato a mano nella schermata di sblocco: è lo stesso token. */
 function validCode(input) {
   return typeof input === 'string' && validToken(input.trim());
@@ -75,4 +100,17 @@ function tokenFromURL(raw) {
   }
 }
 
-module.exports = { validToken, validCode, tokenFromURL };
+/** Estrae e verifica il codice Pro da un URL printcost://pro?t=… */
+function proFromURL(raw) {
+  try {
+    const url = new URL(raw);
+    if (url.protocol.replace(':', '').toLowerCase() !== Author.urlScheme) return null;
+    if (url.hostname !== 'pro' && !url.pathname.replace(/^\/+/, '').startsWith('pro')) return null;
+    const t = (url.searchParams.get('t') || '').trim();
+    return t && validPro(t) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { validToken, validCode, tokenFromURL, validPro, proFromURL };

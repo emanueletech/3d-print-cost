@@ -666,7 +666,7 @@
         ? `<div class="qp-head"><div class="qp-ident">${ident}</div><div class="qp-right">${logo}${doc}</div></div>`
         : `<div class="qp-head"><div class="qp-ident">${logo}${ident}</div>${doc}</div>`;
 
-    return `<div class="qp" style="--qa:${accent}">
+    return `<div class="qp${M.store.pro ? '' : ' wm'}" style="--qa:${accent}">
       ${head}
       <div class="qp-meta">${esc(t('thDate'))}: ${esc(today)} · ${esc(fmt(t('qValidUntil'), until))}${M.quoteClient ? ` · ${esc(t('qFor'))}: ${esc(M.quoteClient)}` : ''}</div>
       <table class="qp-specs">
@@ -689,7 +689,7 @@
       <div class="qp-total"><span>${esc(t('qTotal'))}</span><b>${esc(eur(n.final))}</b></div>
       ${n.qty > 1 ? `<div class="qp-per">${esc(fmt(t('qPerPiece'), eur(n.perPiece)))}${n.vatPct > 0 ? ` + ${esc(fmt(t('qVatLine'), nf(n.vatPct)))}` : ''}</div>` : ''}
       ${q.notes ? `<div class="qp-notes">${esc(q.notes)}</div>` : ''}
-      <div class="qp-foot"><span class="qp-mark" aria-hidden="true">${QP_MARK}</span><span>${fmt(esc(t('qMadeWith')), '<b>3D Print Cost</b>')}</span></div>
+      ${M.store.pro ? '' : `<div class="qp-foot"><span class="qp-mark" aria-hidden="true">${QP_MARK}</span><span>${fmt(esc(t('qMadeWith')), '<b>3D Print Cost</b>')}</span></div>`}
     </div>`;
   }
 
@@ -702,8 +702,9 @@
     : 'none';
   const QP_ACCENT = '#22242b'; // colore predefinito del documento (lo stesso del testo)
   const QP_CSS = `
-    .qp { background: #ffffff ${QP_WM} center 56% / 80% auto no-repeat; color: #22242b; border-radius: 10px; padding: 34px 38px;
+    .qp { background: #ffffff; color: #22242b; border-radius: 10px; padding: 34px 38px;
           font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; font-size: 13px; }
+    .qp.wm { background: #ffffff ${QP_WM} center 56% / 80% auto no-repeat; }
     .qp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
     .qp-ident { display: flex; align-items: flex-start; gap: 14px; }
     .qp-logo { height: 52px; max-width: 150px; object-fit: contain; }
@@ -766,9 +767,19 @@
       <div class="field"><span>${esc(t('qAccent'))}</span>
         <div class="qrow"><input type="color" data-quote="accent" value="${esc(accent)}">
         ${accent.toLowerCase() !== QP_ACCENT ? `<button class="btn small" data-act="quoteAccentReset">${esc(t('qAccentReset'))}</button>` : ''}</div></div>`;
+    // marchio 3D Print Cost: filigrana e «Generato con» finché non c'è la versione Pro
+    const pro = M.store.pro
+      ? `<div class="field"><span>${esc(t('qProTitle'))}</span><div class="qpro on">✓ ${esc(t('qProOn'))}</div></div>`
+      : `<div class="field"><span>${esc(t('qProTitle'))}</span><div class="qpro">
+          <p>${esc(t('qProText'))}</p>
+          <button class="btn small primary" data-act="proBuy">✨ ${esc(t('qProBuy'))}</button>
+          <div class="qrow"><input type="text" id="proCode" placeholder="${esc(t('qProCode'))}" autocomplete="off" spellcheck="false">
+            <button class="btn small" data-act="proCode">${esc(t('qProActivate'))}</button></div>
+          <div class="err" id="proErr" hidden>${esc(t('qProBad'))}</div></div></div>`;
     const form = card(`
       ${logoRow}
       ${looks}
+      ${pro}
       <label class="field"><span>${esc(t('qBiz'))}</span><input type="text" data-quote="biz" value="${esc(q.biz)}"></label>
       <label class="field"><span>${esc(t('qContact'))}</span><textarea rows="2" data-quote="contact">${esc(q.contact)}</textarea></label>
       <label class="field"><span>${esc(t('qClient'))}</span><input type="text" data-quote="client" value="${esc(M.quoteClient || '')}"></label>
@@ -1517,6 +1528,24 @@
     render();
   }
 
+  async function submitPro() {
+    const input = $('#proCode');
+    if (!input) return;
+    if (!(await api.proCode(input.value))) {
+      $('#proErr').hidden = false;
+      input.classList.add('wrong');
+      return;
+    }
+    proOn();
+  }
+  function proOn() {
+    M.store.pro = true;
+    M.store.unlocked = true;
+    renderGate();
+    render();
+    showStage('happy', t('qProThanks'), '', 2600);
+  }
+
   async function submitCode() {
     const input = $('#unlockCode');
     const ok = await api.unlockCode(input.value);
@@ -1787,6 +1816,10 @@
           return api.openBot();
         case 'unlockCode':
           return submitCode();
+        case 'proBuy':
+          return api.openProBot();
+        case 'proCode':
+          return submitPro();
         case 'unlockHonor':
           if (await api.unlockHonor()) {
             M.store.unlocked = true;
@@ -1866,6 +1899,7 @@
       }
 
       if (el.id === 'unlockCode') $('#codeErr').hidden = true;
+      if (el.id === 'proCode') { $('#proErr').hidden = true; el.classList.remove('wrong'); }
     });
 
     document.addEventListener('change', (e) => {
@@ -1930,6 +1964,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.id === 'unlockCode') submitCode();
+      if (e.key === 'Enter' && e.target.id === 'proCode') submitPro();
     });
 
     /* Nozzy in primo piano: un clic lo rimanda via (tranne mentre lavora) */
@@ -2013,6 +2048,7 @@
       updateBar(`<span>⬆︎ ${esc(fmt(t('updateReady'), tag))}</span>
         <button class="btn small primary" data-install="1">${esc(t('updateRestart'))}</button>`)
     );
+    api.onPro(proOn);
     api.onUnlocked(() => {
       M.store.unlocked = true;
       renderGate();
@@ -2054,6 +2090,7 @@
       M.store.unlocked = true;
       renderGate();
     }
+    if (pending.pro) proOn();
     if (pending.files.length) addPaths(pending.files);
   }
 

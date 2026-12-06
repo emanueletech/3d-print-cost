@@ -11,7 +11,9 @@ In caso di divergenze tra le due versioni, fa fede il testo italiano.
 
 1. **Uso gratuito per tutti.** Chiunque può scaricare, installare e usare l'app — nei
    pacchetti ufficiali o compilata da questo sorgente per uso personale — per qualsiasi
-   scopo, anche professionale o commerciale, senza pagare nulla.
+   scopo, anche professionale o commerciale, senza pagare nulla. È facoltativa, e a
+   pagamento, solo la **versione Pro**, che toglie dai preventivi la filigrana e il
+   marchio «Generato con 3D Print Cost».
 
 2. **Sorgente visibile.** Il codice è pubblico per trasparenza, studio e contributi.
    I fork su GitHub sono consentiti nei limiti dei Termini di servizio di GitHub, allo
@@ -25,7 +27,9 @@ In caso di divergenze tra le due versioni, fa fede il testo italiano.
 4. **Sblocco e crediti intatti.** Non è consentito rimuovere, disattivare, aggirare o
    alterare il meccanismo di sblocco dell'app (follow dei profili dell'autore e verifica
    via Telegram), né i crediti, i link social e i riferimenti all'autore, né ripuntarli
-   verso profili o canali diversi.
+   verso profili o canali diversi. Lo stesso vale per la filigrana e il marchio
+   «Generato con 3D Print Cost» dei preventivi e per la verifica del codice Pro: si
+   tolgono solo con un codice Pro acquistato.
 
 5. **Contributi.** Inviando una pull request si concede all'autore il diritto, senza
    limiti di tempo, di usare, modificare e distribuire il contributo come parte del
@@ -41,7 +45,9 @@ In caso di divergenze tra le due versioni, fa fede il testo italiano.
 
 1. **Free for everyone to use.** Anyone may download, install and use the app — as the
    official packages, or built from this source for personal use — for any purpose,
-   including professional or commercial, at no cost.
+   including professional or commercial, at no cost. Only the **Pro version** is
+   optional and paid: it removes the watermark and the “Made with 3D Print Cost” mark
+   from quotes.
 
 2. **Source available.** The code is public for transparency, study and contributions.
    Forking on GitHub is permitted within GitHub's Terms of Service, for the purpose of
@@ -55,7 +61,9 @@ In caso di divergenze tra le due versioni, fa fede il testo italiano.
 4. **Unlock and credits stay intact.** Removing, disabling, bypassing or altering the
    app's unlock mechanism (following the author's profiles and Telegram verification),
    or the author's credits, social links and references, or repointing them to other
-   profiles or channels, is not permitted.
+   profiles or channels, is not permitted. The same applies to the watermark and the
+   “Made with 3D Print Cost” mark on quotes and to the Pro code check: they are removed
+   only with a purchased Pro code.
 
 5. **Contributions.** By submitting a pull request you grant the author a perpetual
    right to use, modify and distribute the contribution as part of the project under

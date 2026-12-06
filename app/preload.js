@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld('api', {
   unlockCode: (code) => ipcRenderer.invoke('unlock:code', code),
   unlockHonor: () => ipcRenderer.invoke('unlock:honor'),
   openBot: () => ipcRenderer.invoke('unlock:openBot'),
+  proCode: (code) => ipcRenderer.invoke('pro:code', code),
+  openProBot: () => ipcRenderer.invoke('pro:openBot'),
 
   open: (url) => ipcRenderer.invoke('shell:open', url),
 
@@ -51,6 +53,7 @@ contextBridge.exposeInMainWorld('api', {
 
   /* eventi dal processo principale */
   onUnlocked: (cb) => ipcRenderer.on('unlocked', () => cb()),
+  onPro: (cb) => ipcRenderer.on('pro', () => cb()),
   onOpenFiles: (cb) => ipcRenderer.on('open-files', (_e, files) => cb(files)),
   onUpdate: (cb) => ipcRenderer.on('update-available', (_e, tag) => cb(tag)),
   onUpdateReady: (cb) => ipcRenderer.on('update-ready', (_e, tag) => cb(tag)),
