@@ -992,11 +992,12 @@ struct QuoteView: View {
                             }.buttonStyle(.borderedProminent).controlSize(.small)
                             Text(m.t("qProHint")).font(.system(size: 10.5)).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
+                            // campo su una riga sua: codice e chiave sono lunghi e il testo guida non si taglia
+                            TextField(m.t("qProCode"), text: $proCode)
+                                .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
+                                .onSubmit { submitPro() }
+                                .onChange(of: proCode) { proErr = nil }
                             HStack(spacing: 6) {
-                                TextField(m.t("qProCode"), text: $proCode)
-                                    .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
-                                    .onSubmit { submitPro() }
-                                    .onChange(of: proCode) { proErr = nil }
                                 Button(m.t("qProActivate")) { submitPro() }.controlSize(.small).disabled(proBusy)
                                 if proBusy { ProgressView().controlSize(.small) }
                             }

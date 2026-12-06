@@ -122,7 +122,7 @@
   "qProStars": "Telegram Stars",
   "qProCard": "Carte",
   "qProHint": "Par carte, vous recevez une clé de licence : collez-la ci-dessous et la version Pro s’active. Pas besoin de Telegram.",
-  "qProCode": "Code Pro ou clé de licence : collez-le ici",
+  "qProCode": "Code Pro ou clé de licence",
   "qProActivate": "Activer",
   "qProBad": "Code ou clé non valide : copiez-le en entier depuis le message du bot ou votre reçu.",
   "qProLimit": "Cette clé est déjà active sur le nombre maximal d’ordinateurs.",

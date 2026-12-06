@@ -122,7 +122,7 @@
   "qProStars": "Telegram Stars",
   "qProCard": "Card",
   "qProHint": "Pay by card and you get a license key: paste it below and Pro turns on. No Telegram needed.",
-  "qProCode": "Pro code or license key: paste it here",
+  "qProCode": "Pro code or license key",
   "qProActivate": "Activate",
   "qProBad": "Invalid code or key: copy it in full from the bot’s message or your receipt.",
   "qProLimit": "This key is already active on the maximum number of computers.",
