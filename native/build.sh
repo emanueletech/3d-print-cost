@@ -31,6 +31,9 @@ done
 # loghi di Instagram, Telegram, YouTube e MakerWorld (barra laterale e sblocco)
 mkdir -p "$TMPAPP/Contents/Resources/social"
 cp Social/*.png "$TMPAPP/Contents/Resources/social/"
+# logo dell'app (barra laterale e sblocco), generato da scripts/make-logo.js
+mkdir -p "$TMPAPP/Contents/Resources/logo"
+cp Logo/logo.png "$TMPAPP/Contents/Resources/logo/"
 cp ../app/resources/remap.py "$TMPAPP/Contents/Resources/"
 python3 - "$TMPAPP" <<'PY'
 import re, sys
