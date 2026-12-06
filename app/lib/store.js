@@ -18,14 +18,14 @@ const Author = {
   youtube: 'https://youtube.com/@emanuele_tech',
   tiktok: 'https://www.tiktok.com/@emanuele_tech',
   linktree: 'https://linktr.ee/emanuele_tech',
-  // bot della versione Pro: vende in Telegram Stars, riscatta le chiavi di carta/PayPal e manda il codice
+  // bot della versione Pro: vende in Telegram Stars, e manda il codice firmato
   telegramProBot: 'https://t.me/emanueletech_bot?start=pro',
-  // pagina del sito che rimanda al checkout con carta o PayPal (Polar): il link
+  // pagina del sito che rimanda al checkout con la carta (Polar): il link
   // vero sta in pro/index.html, così si cambia senza una nuova versione dell'app
   proCardPage: 'https://emanueletech.github.io/3d-print-cost/pro/',
   // organizzazione Polar dell'autore e benefit «License Keys» della Pro: l'app accetta
-  // solo chiavi di licenza di questi (app/lib/license.js). Organizzazione vuota = carta e
-  // PayPal non ancora attivi; benefit vuoto = qualsiasi chiave dell'organizzazione.
+  // solo chiavi di licenza di questi (app/lib/license.js). Organizzazione vuota = pagamento con
+  // la carta non ancora attivo; benefit vuoto = qualsiasi chiave dell'organizzazione.
   polarOrgId: 'e87763b3-e6bc-4c0e-9aee-cc7cdf301a8d',
   polarBenefitId: '234e42dd-2cf8-4eca-abf2-4fafac6e1dc6',
   // chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.

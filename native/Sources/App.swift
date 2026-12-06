@@ -31,7 +31,7 @@ final class AppModel: ObservableObject {
     /// versione Pro (preventivi senza filigrana né marchio). Due strade:
     /// - codice firmato dal bot Telegram (Stars): riverificato offline a ogni avvio, scrivere
     ///   a mano un valore nelle preferenze non basta;
-    /// - chiave di licenza Polar (carta o PayPal): attivata online, ricontrollata
+    /// - chiave di licenza Polar (carta): attivata online, ricontrollata
     ///   all'avvio (recheckProKey), tolta solo se Polar dice che non vale più.
     @Published var pro: Bool = AppModel.hasPro()
     private static func savedKey() -> License.Saved? {

@@ -14,8 +14,8 @@ Pagamento **unico**. Nel Preventivo l'app mostra due pulsanti:
 
 - **⭐ Telegram Stars** apre `https://t.me/emanueletech_bot?start=pro` (`Author.telegramProBot`):
   il bot manda la fattura in Stars e, a pagamento confermato, il **codice Pro**.
-- **💳 Carta o PayPal** apre la pagina del sito `pro/` (`Author.proCardPage`), che rimanda al
-  checkout di **Polar** (polar.sh: carta e PayPal, merchant of record, IVA gestita da loro).
+- **💳 Carta** apre la pagina del sito `pro/` (`Author.proCardPage`), che rimanda al
+  checkout di **Polar** (polar.sh: carta, merchant of record, IVA gestita da loro; PayPal non c'è).
   Il link sta nella costante `CHECKOUT` di `pro/index.html`: si cambia senza ripubblicare le
   app; se è vuota la pagina rimanda al bot. Dopo l'acquisto Polar dà una **chiave di
   licenza** (`PRINTCOST-<UUID>`, nella pagina di conferma, nella ricevuta e nel portale
@@ -24,14 +24,14 @@ Pagamento **unico**. Nel Preventivo l'app mostra due pulsanti:
 
 Il codice del bot è firmato con la **stessa chiave privata** dello sblocco delle vecchie versioni.
 L'app lo verifica offline e da quel momento i preventivi escono senza filigrana e senza
-«Generato con 3D Print Cost». Il prezzo in Stars vive solo nel bot, quello con carta o
-PayPal solo su Polar.
+«Generato con 3D Print Cost». Il prezzo in Stars vive solo nel bot, quello con la carta
+solo su Polar.
 
 Chi modifica il sorgente può cambiare i link nella sua copia, ma non ottiene codici validi
 (serve la chiave privata del bot) e le app ufficiali accettano soltanto chiavi
 dell'organizzazione Polar dell'autore: i soldi arrivano solo a lui.
 
-## Chiave di licenza nell'app (carta o PayPal, senza Telegram)
+## Chiave di licenza nell'app (carta, senza Telegram)
 - `app/lib/license.js` (Electron) ed `enum License` in `native/Sources/Store.swift` (Mac) usano
   l'API pubblica delle licenze di Polar
   (`https://api.polar.sh/v1/customer-portal/license-keys/validate|activate`), pensata per le
@@ -39,7 +39,7 @@ dell'organizzazione Polar dell'autore: i soldi arrivano solo a lui.
 - Ogni richiesta porta `organization_id = Author.polarOrgId`: Polar risponde 404 alle chiavi
   di altre organizzazioni. Se `Author.polarBenefitId` è impostato, l'app accetta solo le
   chiavi di quel benefit (utile se un giorno l'organizzazione vende altro). Organizzazione
-  vuota = carta e PayPal non attivi, le chiavi vengono rifiutate con un messaggio.
+  vuota = pagamento con la carta non attivo, le chiavi vengono rifiutate con un messaggio.
 - `validate` con la chiave (non consuma attivazioni), poi `activate` con
   `label = "3D Print Cost · <sistema>"`: l'`id` restituito è l'attivazione di quel computer.
   Un 403 su `activate` dopo un `validate` riuscito è il limite di computer raggiunto.
@@ -63,7 +63,7 @@ link      = printcost://pro?t=<codice>
 
 ## Flusso nel bot
 1. `/start pro` → se l'utente ha già pagato, rimanda il codice; altrimenti spiega le due
-   strade e mostra il pulsante della fattura in Stars. Il link per carta e PayPal non sta
+   strade e mostra il pulsante della fattura in Stars. Il link per la carta non sta
    nel bot: Telegram chiede le Stars per i beni digitali venduti dentro i bot.
 2. **Stars**: fattura in valuta `XTR`, `PreCheckoutQueryHandler` che controlla payload e
    importo, poi `SUCCESSFUL_PAYMENT` → registra l'acquirente e manda il codice. Attenzione:
