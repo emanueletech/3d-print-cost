@@ -17,7 +17,10 @@ struct ColorRow: Identifiable {
     let hex: String
     let type: String
     let grams: Double
-    var spools: Int { max(1, Int(ceil(grams / 1000.0))) }
+    var stockG: Double? = nil   // scorta del materiale abbinato (nil = non impostata)
+    var shortG: Double = 0      // grammi che mancano rispetto alla scorta
+    /// bobine da comprare: con la scorta impostata solo quelle che mancano, altrimenti come prima
+    var spools: Int { stockG != nil ? Int(ceil(shortG / 1000.0)) : max(1, Int(ceil(grams / 1000.0))) }
     var name: String { FilamentDB.name(hex: hex, type: type) }
 }
 

@@ -393,6 +393,8 @@ struct OverviewView: View {
                     goto: m.loaded.isEmpty ? nil : .files)
             }
 
+            if !m.shortRows.isEmpty { ShortStockAsk() }
+
             if !m.loaded.isEmpty {
                 HStack(alignment: .top, spacing: 13) {
                     Button { m.section = .colors } label: {
@@ -924,7 +926,7 @@ struct HistoryView: View {
                         Text(hms(e.seconds)).frame(width: 70, alignment: .trailing)
                         Text("\(Int(e.grams.rounded()))").frame(width: 70, alignment: .trailing)
                         Text(eur(e.total)).fontWeight(.semibold).frame(width: 90, alignment: .trailing)
-                        Button { m.history.removeAll { $0.id == e.id } } label: {
+                        Button { m.deleteHistory(e) } label: {
                             Image(systemName: "xmark.circle.fill")
                         }.buttonStyle(.plain).foregroundStyle(.secondary).frame(width: 24)
                     }.font(.system(size: 13)).monospacedDigit().padding(.horizontal, 10).padding(.vertical, 9)
@@ -1209,6 +1211,7 @@ struct ColorsView: View {
                         Text(m.t("thSpool")).frame(maxWidth: .infinity, alignment: .leading)
                         Text(m.t("thGrams")).frame(width: 80, alignment: .trailing)
                         Text(m.t("thUsed")).frame(width: 86, alignment: .trailing)
+                        Text(m.t("thStock")).frame(width: 80, alignment: .trailing)
                         Text(m.t("thQty")).frame(width: 70, alignment: .trailing)
                         Text(m.t("thUnit")).frame(width: 80, alignment: .trailing)
                         Text(m.t("thTot")).frame(width: 90, alignment: .trailing)
@@ -1226,6 +1229,15 @@ struct ColorsView: View {
                             Text("\(Int(r.grams))").frame(width: 80, alignment: .trailing)
                             Text(eur(r.grams / 1000 * (m.material(forHex: r.hex, type: r.type)?.effectiveCostPerKg ?? m.fallbackCostPerKg)))
                                 .foregroundStyle(.secondary).frame(width: 86, alignment: .trailing)
+                            Group {
+                                if let g = r.stockG {
+                                    Text(String(format: "%.2f kg", g / 1000))
+                                        .foregroundStyle(r.shortG > 0 ? Color.orange : Color.green).fontWeight(r.shortG > 0 ? .semibold : .regular)
+                                        .help(r.shortG > 0 ? String(format: m.t("stockShortG"), "\(Int(r.shortG.rounded())) g") : "")
+                                } else {
+                                    Text("—").foregroundStyle(.secondary).help(m.t("stockUnset"))
+                                }
+                            }.frame(width: 80, alignment: .trailing)
                             Text("\(r.spools)").frame(width: 70, alignment: .trailing)
                             Text(eur(m.unitPrice.price)).frame(width: 80, alignment: .trailing)
                             Text(eur(Double(r.spools)*m.unitPrice.price)).frame(width: 90, alignment: .trailing).fontWeight(.semibold)
@@ -1236,6 +1248,7 @@ struct ColorsView: View {
                             Text(m.t("total")).fontWeight(.bold).frame(maxWidth: .infinity, alignment: .leading)
                             Text("\(Int(m.totalGrams))").fontWeight(.bold).frame(width: 80, alignment: .trailing)
                             Text(eur(m.cost.material)).fontWeight(.bold).frame(width: 86, alignment: .trailing)
+                            Text("").frame(width: 80)
                             Text("\(m.totalSpools)").fontWeight(.bold).frame(width: 70, alignment: .trailing)
                             Text("").frame(width: 80)
                             Text(eur(m.filamentCost)).fontWeight(.bold).foregroundStyle(.green).frame(width: 90, alignment: .trailing)
@@ -1243,7 +1256,27 @@ struct ColorsView: View {
                     }
                 }
             }
+            Text(m.t("stockColorsNote")).font(.system(size: 11)).foregroundStyle(.secondary)
         }
+    }
+}
+
+/// magazzino (v1.4.4): Nozzy avvisa se per il progetto la scorta non basta
+struct ShortStockAsk: View {
+    @EnvironmentObject var m: AppModel
+    var body: some View {
+        let list = m.shortRows.map { "\($0.type) \($0.name) (\(String(format: m.t("stockShortG"), "\(Int($0.shortG.rounded())) g")))" }
+            .joined(separator: ", ")
+        HStack(spacing: 12) {
+            NozzyView(mood: .sad, size: 46)
+            Text(String(format: m.t("stockShortAsk"), list)).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.85))
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            Button { m.section = .colors } label: { Label(m.t("nColors"), systemImage: "arrow.right") }
+                .buttonStyle(.bordered).controlSize(.small)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.orange.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.orange.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
 }
 
@@ -1579,6 +1612,7 @@ struct MaterialsView: View {
                             }.frame(width: 84, alignment: .trailing)
                             TextField("", value: $mat.densityGcm3, format: .number).textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 86)
                             TextField("", value: Binding(get: { mat.stockKg ?? 0 }, set: { mat.stockKg = $0 }), format: .number).textFieldStyle(.plain).multilineTextAlignment(.trailing).frame(width: 58)
+                                .foregroundStyle(mat.lowStock ? Color.orange : Color.primary).help(mat.lowStock ? m.t("stockLow") : "")
                             Button { openURL(m.amazonURL("\((mat.brand ?? "").isEmpty ? "" : mat.brand! + " ")\(mat.type) \(mat.name) filamento 1kg")) } label: { Image(systemName: "cart") }
                                 .buttonStyle(.plain).foregroundStyle(.orange).frame(width: 24).help(m.t("amazonSearch"))
                             Button { m.materials.removeAll { $0.id == mat.id } } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary).frame(width: 26)
@@ -1587,6 +1621,7 @@ struct MaterialsView: View {
                 }
             }
             Text(m.t("offersNote")).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text("📦 " + m.t("stockNote")).font(.system(size: 11)).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 Image(systemName: "info.circle").font(.system(size: 10)).foregroundStyle(.tertiary)
                 Text(m.t("affiliate")).font(.system(size: 10.5)).foregroundStyle(.tertiary)

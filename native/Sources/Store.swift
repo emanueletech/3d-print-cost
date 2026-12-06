@@ -120,6 +120,8 @@ struct Material: Identifiable, Codable, Hashable {
         return costPerKg
     }
     var onSale: Bool { if let s = salePrice, s > 0, s < costPerKg { return true }; return false }
+    /// bobina quasi finita (sotto 250 g)
+    var lowStock: Bool { if let s = stockKg { return s < 0.25 }; return false }
 }
 
 /// Come si slica per una stampante: quale motore della famiglia Orca e quale profilo macchina.
@@ -168,6 +170,13 @@ struct HistoryEntry: Identifiable, Codable, Hashable {
     var setup: Double
     var failure: Double
     var total: Double
+    var stock: [StockUse]? = nil   // magazzino (v1.4.4): quanto è uscito dalla scorta, per restituirlo
+}
+
+/// grammi tolti dalla scorta di un materiale salvando una stampa nel registro
+struct StockUse: Codable, Hashable {
+    var material: UUID
+    var kg: Double
 }
 
 // Costo di stampa scomposto (vista "maker")

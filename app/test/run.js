@@ -658,5 +658,38 @@ check('crediti a un altro, markup e valori strani non passano', () => {
   assert.ok(bot.extraChecks('data/printers/x.json', okPrinter('X', { wearPerHour: 9, contributors: ['me'] }), 'me').some((m) => m.includes('owner will check')));
 });
 
+// ---------- magazzino delle bobine (v1.4.4) ----------
+const stock = require('../renderer/stock');
+
+check('magazzino: le bobine da comprare tengono conto della scorta', () => {
+  const black = { brand: 'B', name: 'Black', type: 'PLA', colorHex: '#000000', stockKg: 0.5 };
+  const white = { brand: 'B', name: 'White', type: 'PLA', colorHex: '#FFFFFF', stockKg: null };
+  const matFor = (hex) => (hex === '#000000' || hex === '#111111' ? black : hex === '#FFFFFF' ? white : null);
+  const rows = stock.need([
+    { hex: '#000000', type: 'PLA', grams: 300 },
+    { hex: '#111111', type: 'PLA', grams: 1400 }, // stesso materiale: la scorta rimasta è 200 g
+    { hex: '#FFFFFF', type: 'PLA', grams: 200 },  // scorta non impostata: come prima, 1 bobina
+    { hex: '#FF0000', type: 'PLA', grams: 2100 }, // nessun materiale: 3 bobine
+  ], matFor);
+  assert.deepStrictEqual(rows.map((r) => [r.stockG, r.shortG, r.spools]), [[500, 0, 0], [200, 1200, 2], [null, 0, 1], [null, 0, 3]]);
+});
+
+check('magazzino: salvare nello storico toglie i grammi, cancellare li rimette', () => {
+  const mats = [
+    { brand: 'B', name: 'Black', type: 'PLA', colorHex: '#000000', stockKg: 1 },
+    { brand: 'B', name: 'Red', type: 'PLA', colorHex: '#ff0000', stockKg: 0.1 },
+    { brand: 'B', name: 'White', type: 'PLA', colorHex: '#FFFFFF', stockKg: null },
+  ];
+  const matFor = (hex) => mats.find((m) => m.colorHex.toUpperCase() === hex.toUpperCase()) || null;
+  const used = stock.consume({ '#000000|PLA': 250.4, '#FF0000|PLA': 300, '#FFFFFF|PLA': 80 }, matFor);
+  assert.strictEqual(mats[0].stockKg, 0.75);
+  assert.strictEqual(mats[1].stockKg, 0); // non va sotto zero
+  assert.strictEqual(mats[2].stockKg, null); // scorta non impostata: non si tocca
+  assert.ok(stock.isLow(mats[1]) && !stock.isLow(mats[0]) && !stock.isLow(mats[2]));
+  mats.reverse(); // l'elenco cambia ordine: la restituzione trova i materiali per chiave
+  stock.restore(mats, used);
+  assert.deepStrictEqual(mats.map((m) => m.stockKg), [null, 0.1, 1]);
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${passed} test superati.`);

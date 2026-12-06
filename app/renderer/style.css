@@ -631,6 +631,10 @@ input, textarea { user-select: text; }
 .ask.inline .ask-nozzy { width: 38px; height: 38px; }
 .ask-text { flex: 1 1 200px; min-width: 0; font-size: 12.5px; line-height: 1.45; color: rgba(238, 242, 251, .85); }
 .ask .btn { flex: none; margin-left: auto; }
+/* magazzino: la scorta non basta per il progetto / bobina quasi finita */
+.ask.short-ask { border-color: rgba(255, 154, 74, .45); background: rgba(255, 154, 74, .08); }
+.tbl td.short { color: #ff9a4a; font-weight: 600; }
+.tbl.edit input.low { color: #ff9a4a; font-weight: 600; }
 .field .lnk {
   align-self: flex-start; background: none; border: none; padding: 0; cursor: pointer; font: inherit;
   font-size: 11.5px; color: #4aa3ff; text-transform: none; letter-spacing: 0;
