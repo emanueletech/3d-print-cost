@@ -99,7 +99,6 @@
     <path d="M86 137 H114 L105 152 H95 Z" fill="url(#un${id})"/>
     <rect x="36" y="24" width="128" height="108" rx="34" fill="url(#ub${id})"/>
     <rect x="36" y="24" width="128" height="108" rx="34" fill="url(#uh${id})"/>
-    <rect x="78" y="31" width="44" height="6" rx="3" fill="#d4cdef"/>
     <ellipse cx="60" cy="97" rx="10" ry="6" fill="#ff8fb8" opacity=".55"/>
     <ellipse cx="140" cy="97" rx="10" ry="6" fill="#ff8fb8" opacity=".55"/>
     ${EYES[l.eyes](id)}
