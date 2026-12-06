@@ -36,6 +36,20 @@ branch e si consegnano al proprietario titolo, testo e un link precompilato
 (`https://github.com/emanueletech/3d-print-cost/compare/main...<branch>?expand=1&title=…&body=…`,
 con titolo e testo codificati per URL). La pull request la apre lui.
 
+## Automatismi
+
+- `.github/workflows/contributi-dati.yml` + `scripts/auto-merge-data.js`: le
+  PR esterne che **aggiungono** solo file nuovi in `data/printers/` o
+  `data/filaments/` si uniscono da sole se passano `validate-data.js`, i valori
+  sono in intervalli sensati e in `contributors` c'è solo l'autore. Il resto
+  riceve un commento del bot e, se serve il proprietario, l'etichetta
+  `needs review`. Gira su `pull_request_target`: non fare mai checkout né
+  eseguire codice della PR in quel workflow.
+- `.github/workflows/release-dati.yml` + `scripts/data-release.js`: ogni lunedì,
+  se dall'ultimo tag sono cambiati solo i dati, alza la versione patch, scrive
+  le note IT/EN e avvia la release. Se è cambiato codice (`app/`, `native/`,
+  `scripts/`) non fa niente: quella release si prepara a mano come sempre.
+
 ## Lingue
 
 I testi rivolti al pubblico su GitHub — note di release, descrizione del

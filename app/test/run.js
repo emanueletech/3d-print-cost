@@ -605,5 +605,35 @@ check('due stampanti sugli stessi piatti: cambia solo la parte macchina', () => 
   assert.ok(a.total > b.total, 'la macchina più energivora costa di più');
 });
 
+/* ---------- contributi automatici (scripts/auto-merge-data.js) ---------- */
+
+console.log('contributi automatici');
+const bot = require('../../scripts/auto-merge-data');
+
+check('si uniscono da soli solo file nuovi in data/printers e data/filaments', () => {
+  assert.ok(bot.ALLOWED.test('data/printers/prusa-mk4s.json'));
+  assert.ok(bot.ALLOWED.test('data/filaments/sunlu.json'));
+  for (const f of ['data/i18n/de.json', 'data/printer-order.json', 'app/main.js', '.github/workflows/x.yml',
+    'data/printers/../x.json', 'data/printers/Prusa.json', 'data/filaments/sub/x.json']) {
+    assert.ok(!bot.ALLOWED.test(f), f);
+  }
+});
+
+check('marca regolare del suo autore: nessun problema', () => {
+  const brand = { brand: 'SUNLU', source: 'store', materials: [{ type: 'PLA', colorName: 'Black', hex: '#000000', costPerKg: 18, density: 1.24 }], contributors: ['someone'] };
+  assert.deepStrictEqual(bot.extraChecks('data/filaments/sunlu.json', brand, 'someone'), []);
+  assert.deepStrictEqual(bot.extraChecks('data/printers/x.json', okPrinter('X', { contributors: ['Someone'] }), 'someone'), []);
+});
+
+check('crediti a un altro, markup e valori strani non passano', () => {
+  const p = okPrinter('X', { contributors: ['other'] });
+  assert.ok(bot.extraChecks('data/printers/x.json', p, 'me').some((m) => m.includes('contributors')));
+  assert.ok(bot.extraChecks('data/printers/x.json', okPrinter('X', { contributors: ['me', 'friend'] }), 'me').some((m) => m.includes('contributors')));
+  assert.ok(bot.extraChecks('data/printers/x.json', okPrinter('<b>X</b>', { contributors: ['me'] }), 'me').some((m) => m.includes('<')));
+  const cheap = { brand: 'B', source: 's', materials: [{ type: 'PLA', colorName: 'Black', hex: '#000000', costPerKg: 0.5, density: 1.24 }], contributors: ['me'] };
+  assert.ok(bot.extraChecks('data/filaments/b.json', cheap, 'me').some((m) => m.includes('owner will check')));
+  assert.ok(bot.extraChecks('data/printers/x.json', okPrinter('X', { wearPerHour: 9, contributors: ['me'] }), 'me').some((m) => m.includes('owner will check')));
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${passed} test superati.`);
