@@ -107,6 +107,8 @@
   "platesFailed": "Piatti non slicabili: %@ — aprili in Bambu Studio",
   "updateAvail": "È disponibile la versione %@",
   "updateGet": "Scarica",
+  "updateReady": "La versione %@ è pronta: si installa quando chiudi l'app",
+  "updateRestart": "Riavvia e aggiorna",
   "errGcode": "Questo file non è un .3mf: dallo slicer esporta il «file del piatto slicato» (.gcode.3mf), non il G-code puro.",
   "thQty": "Bobine",
   "thUnit": "€/bobina",

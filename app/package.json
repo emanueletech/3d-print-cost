@@ -127,8 +127,19 @@
     },
     "deb": {
       "artifactName": "3D-Print-Cost-${version}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "emanueletech",
+        "repo": "3d-print-cost",
+        "releaseType": "release"
+      }
+    ]
   },
   "homepage": "https://github.com/emanueletech/3d-print-cost",
-  "desktopName": "3DPrintCost"
+  "desktopName": "3DPrintCost",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

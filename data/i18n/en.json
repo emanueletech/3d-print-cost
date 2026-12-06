@@ -107,6 +107,8 @@
   "platesFailed": "Plates that couldn't be sliced: %@ — open them in Bambu Studio",
   "updateAvail": "Version %@ is available",
   "updateGet": "Download",
+  "updateReady": "Version %@ is ready: it installs when you close the app",
+  "updateRestart": "Restart and update",
   "errGcode": "That file isn’t a .3mf: from your slicer export the “plate sliced file” (.gcode.3mf), not the plain G-code.",
   "thQty": "Spools",
   "thUnit": "€/spool",

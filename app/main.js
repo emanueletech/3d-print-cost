@@ -128,6 +128,49 @@ function checkUpdate() {
   req.on('error', () => {});
 }
 
+/* Aggiornamento automatico (v1.4.5): con l'installer Windows e con AppImage/.deb su Linux
+   la versione nuova si scarica da sola dalla release GitHub e si installa alla chiusura
+   (o subito, con "Riavvia e aggiorna"). La versione portatile e l'avvio da sorgente non
+   possono aggiornarsi da sole: lì resta l'avviso con il link alla pagina di download. */
+function autoUpdateSupported() {
+  if (!app.isPackaged) return false;
+  if (process.platform === 'win32') return !process.env.PORTABLE_EXECUTABLE_DIR;
+  if (process.platform === 'linux') {
+    if (process.env.APPIMAGE) return true;
+    try {
+      return fs.readFileSync(path.join(process.resourcesPath, 'package-type'), 'utf8').trim() === 'deb';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+let updater = null;
+function startUpdates() {
+  if (!autoUpdateSupported()) return checkUpdate();
+  try {
+    updater = require('electron-updater').autoUpdater;
+  } catch {
+    return checkUpdate();
+  }
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.logger = null;
+  let fellBack = false;
+  // qualcosa va storto (rete, permessi, file mancante): si torna al vecchio avviso, una volta sola
+  const fallback = () => {
+    if (fellBack) return;
+    fellBack = true;
+    checkUpdate();
+  };
+  updater.on('error', fallback);
+  updater.on('update-downloaded', (info) => {
+    if (win) win.webContents.send('update-ready', `v${String(info.version).replace(/^v/, '')}`);
+  });
+  updater.checkForUpdates().catch(fallback);
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1320,
@@ -231,6 +274,10 @@ function buildMenu(lang) {
 /* ---------- IPC ---------- */
 
 function registerIPC() {
+  // "Riavvia e aggiorna": chiude l'app, installa in silenzio e la riapre
+  ipcMain.handle('update:install', () => {
+    if (updater) setImmediate(() => updater.quitAndInstall(true, true));
+  });
   ipcMain.handle('app:info', () => ({
     platform: process.platform,
     version: app.getVersion(),
@@ -491,7 +538,7 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu(state.lang || (app.getLocale() || 'en').slice(0, 2));
     createWindow();
     handleArgv(process.argv.slice(1));
-    checkUpdate();
+    startUpdates();
 
     app.on('activate', () => {
       if (!BrowserWindow.getAllWindows().length) createWindow();
