@@ -18,8 +18,11 @@ const Author = {
   youtube: 'https://youtube.com/@emanuele_tech',
   tiktok: 'https://www.tiktok.com/@emanuele_tech',
   linktree: 'https://linktr.ee/emanuele_tech',
-  // bot per l'acquisto della versione Pro (Telegram Stars, carta o PayPal): rimanda il codice Pro
+  // bot della versione Pro: vende in Telegram Stars, riscatta le chiavi di carta/PayPal e manda il codice
   telegramProBot: 'https://t.me/emanueletech_bot?start=pro',
+  // pagina del sito che rimanda al checkout con carta o PayPal (Lemon Squeezy): il link
+  // vero sta in pro/index.html, così si cambia senza una nuova versione dell'app
+  proCardPage: 'https://emanueletech.github.io/3d-print-cost/pro/',
   // chiave PUBBLICA Ed25519 (hex) che verifica i codici Pro firmati dal bot.
   // La chiave privata sta solo sul server del bot: vedi native/BOT.md.
   botPublicKey: 'a40ab23d9a295c5809dc7cfd926dce85abeee3aa435cec04bd75871769abcaff',

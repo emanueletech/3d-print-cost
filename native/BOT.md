@@ -10,13 +10,24 @@ La **chiave privata** Ed25519 vive solo sul server del bot (variabile
 
 # Versione Pro — preventivi senza filigrana né marchio
 
-Pagamento **unico**. L'app mostra il pulsante **«Rimuovi il marchio»**, che apre
-`https://t.me/emanueletech_bot?start=pro`: il bot propone i tre modi di pagare e,
-a pagamento confermato, manda il **codice Pro** firmato con la **stessa chiave privata**
-dello sblocco delle vecchie versioni. L'app lo verifica offline e da quel momento i preventivi escono senza
-filigrana e senza «Generato con 3D Print Cost».
+Pagamento **unico**. Nel Preventivo l'app mostra due pulsanti:
 
-Prezzo e canali vivono solo nel bot: cambiarli non richiede di ripubblicare le app.
+- **⭐ Telegram Stars** apre `https://t.me/emanueletech_bot?start=pro` (`Author.telegramProBot`):
+  il bot manda la fattura in Stars e, a pagamento confermato, il **codice Pro**.
+- **💳 Carta o PayPal** apre la pagina del sito `pro/` (`Author.proCardPage`), che rimanda al
+  checkout di **Lemon Squeezy** (carta e PayPal, IVA UE gestita da loro). Il link sta nella
+  costante `CHECKOUT` di `pro/index.html`: si cambia senza ripubblicare le app; se è vuota la
+  pagina rimanda al bot. Dopo l'acquisto Lemon Squeezy manda per email una **chiave di
+  licenza**: l'acquirente la incolla nel bot, che la attiva e risponde col codice Pro.
+
+Il codice è firmato con la **stessa chiave privata** dello sblocco delle vecchie versioni.
+L'app lo verifica offline e da quel momento i preventivi escono senza filigrana e senza
+«Generato con 3D Print Cost». Prezzo in Stars, negozio e prodotto Lemon Squeezy vivono solo
+nel bot.
+
+Chi modifica il sorgente può cambiare i link nella sua copia, ma non ottiene codici validi
+(servono la chiave privata) e i soldi arrivano solo al negozio dell'autore: il bot accetta
+soltanto chiavi del suo negozio e del suo prodotto.
 
 ## Formato del codice
 ```
@@ -31,82 +42,58 @@ link      = printcost://pro?t=<codice>
   rifiutano id alterati, firme di altre chiavi e i vecchi token di sblocco.
 
 ## Flusso nel bot
-1. `/start pro` → se l'utente ha già pagato, rimanda il codice; altrimenti tre pulsanti:
-   **⭐ Telegram Stars**, **💳 Carta (Lemon Squeezy)**, **🅿️ PayPal**.
-2. Il pagamento parte sempre dal bot, che sa chi è l'utente (`user_id`):
-   - **Stars**: fattura dentro Telegram (valuta `XTR`), nessun sito esterno.
-   - **Lemon Squeezy**: il bot crea un checkout con l'API e passa `tg=<user_id>` nei dati
-     personalizzati; Lemon Squeezy incassa e gestisce l'IVA UE. Il webhook `order_created`
-     torna al server del bot con quel `tg`.
-   - **PayPal**: il bot crea un ordine (Orders v2) con `custom_id=<user_id>`; dopo
-     l'approvazione il server del bot lo cattura e legge di nuovo `custom_id`.
-3. A pagamento confermato: registra l'utente fra gli acquirenti e manda il codice.
+1. `/start pro` → se l'utente ha già pagato, rimanda il codice; altrimenti spiega le due
+   strade e mostra il pulsante della fattura in Stars. Il link per carta e PayPal non sta
+   nel bot: Telegram chiede le Stars per i beni digitali venduti dentro i bot.
+2. **Stars**: fattura in valuta `XTR`, `PreCheckoutQueryHandler` che controlla payload e
+   importo, poi `SUCCESSFUL_PAYMENT` → registra l'acquirente e manda il codice. Attenzione:
+   se il bot passa a `run_polling` un elenco di `allowed_updates`, deve contenere
+   `pre_checkout_query`, altrimenti Telegram non consegna la conferma del pagamento.
+3. **Chiave Lemon Squeezy** (un UUID incollato in chat): API pubblica, senza chiave API né
+   webhook, quindi nessun server esposto:
+   - `POST https://api.lemonsqueezy.com/v1/licenses/validate` con `license_key` → controlla
+     che `meta.store_id` e `meta.product_id` siano i tuoi (chiavi di altri negozi rifiutate);
+   - `POST …/v1/licenses/activate` con `license_key` e `instance_name=tg-<user_id>`: con il
+     limite di attivazioni del prodotto a **1** la stessa chiave non vale per due persone;
+   - registra chiave → utente e manda il codice. Se la stessa persona la rimanda, riceve di
+     nuovo il codice senza consumare altre attivazioni.
 
 ## Snippet (python-telegram-bot v21+)
 ```python
-import os, json, hmac, hashlib
+import os
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from telegram import Update, LabeledPrice, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import LabeledPrice
 
 SK = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(os.environ["UNLOCK_PRIVATE_KEY"]))
-PRO_STARS = 500                                   # prezzo in Stars (circa 9,99 €)
+PRO_STARS = 500
 
 def pro_code(user_id: int) -> str:
     pid = f"tg-{user_id}"
     return f"PRO-{pid}." + SK.sign(f"printcost:pro:{pid}".encode()).hex()
 
-async def send_pro(bot, user_id: int):
-    buyers_add(user_id)                           # salvataggio tuo (file, SQLite…)
-    code = pro_code(user_id)
-    await bot.send_message(user_id,
-        "✅ Grazie! Apri questo link per attivare la versione Pro:\n"
-        f"printcost://pro?t={code}\n\n"
-        f"Se il link non si apre, incolla questo codice nel Preventivo dell'app:\n{code}")
-
-async def start_pro(update: Update, ctx):          # chiamata da /start quando ctx.args == ["pro"]
+async def stars(update, ctx):                      # CallbackQueryHandler del pulsante Stars
     uid = update.effective_user.id
-    if buyers_has(uid):
-        return await send_pro(ctx.bot, uid)
-    await update.message.reply_text("Versione Pro: preventivi senza filigrana né marchio, per sempre.",
-        reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton("⭐ Telegram Stars", callback_data="pro:stars")],
-            [InlineKeyboardButton("💳 Carta", url=lemon_checkout_url(uid))],
-            [InlineKeyboardButton("🅿️ PayPal", url=paypal_order_url(uid))]]))
+    await ctx.bot.send_invoice(uid, "3D Print Cost Pro", "Preventivi senza filigrana né marchio.",
+        payload=f"printcost-pro:{uid}", currency="XTR", prices=[LabeledPrice("Pro", PRO_STARS)])
 
-async def stars(update: Update, ctx):              # CallbackQueryHandler(pattern="^pro:stars$")
-    await update.callback_query.answer()
-    await ctx.bot.send_invoice(update.effective_user.id, "3D Print Cost Pro",
-        "Preventivi senza filigrana né marchio, per sempre.", payload="pro",
-        currency="XTR", prices=[LabeledPrice("Pro", PRO_STARS)])
+async def precheckout(update, ctx):                # PreCheckoutQueryHandler
+    q = update.pre_checkout_query
+    await q.answer(ok=q.total_amount == PRO_STARS and q.invoice_payload == f"printcost-pro:{q.from_user.id}")
 
-async def precheckout(update: Update, ctx):        # PreCheckoutQueryHandler
-    await update.pre_checkout_query.answer(ok=True)
-
-async def paid(update: Update, ctx):               # MessageHandler(filters.SUCCESSFUL_PAYMENT)
-    await send_pro(ctx.bot, update.effective_user.id)
-
-# Lemon Squeezy: POST https://api.lemonsqueezy.com/v1/checkouts con
-#   data.attributes.checkout_data.custom = {"tg": str(user_id)}  → url del checkout.
-# Webhook (order_created): verifica X-Signature = HMAC-SHA256(segreto, corpo) e,
-#   se data.attributes.status == "paid", chiama send_pro(bot, int(meta.custom_data.tg)).
-def lemon_ok(body: bytes, signature: str) -> bool:
-    mac = hmac.new(os.environ["LEMON_WEBHOOK_SECRET"].encode(), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(mac, signature)
-
-# PayPal: POST /v2/checkout/orders con purchase_units[0].custom_id = str(user_id) e
-#   return_url verso il server del bot → link "payer-action" all'utente. Al ritorno:
-#   POST /v2/checkout/orders/{id}/capture; se status == "COMPLETED", legge
-#   purchase_units[0].payments.captures[0].custom_id e chiama send_pro.
+async def paid(update, ctx):                       # MessageHandler(filters.SUCCESSFUL_PAYMENT)
+    code = pro_code(update.effective_user.id)
+    await update.message.reply_text(f"printcost://pro?t={code}\n\n{code}")
 ```
 
 ## Note
-- Variabili d'ambiente del bot: `UNLOCK_PRIVATE_KEY` (già presente), `LEMON_API_KEY`,
-  `LEMON_WEBHOOK_SECRET`, `LEMON_STORE_ID`, `LEMON_VARIANT_ID`, `PAYPAL_CLIENT_ID`,
-  `PAYPAL_SECRET`. Mai nel repository.
-- Lemon Squeezy e PayPal richiedono un piccolo server HTTPS per webhook e ritorno.
-  Le Stars no: bastano gli handler del bot.
-- Rimborsi: con Stars `refund_star_payment`; il codice già dato resta valido (non c'è
-  revoca offline), quindi rimborsa solo casi reali.
+- Variabili del bot: `UNLOCK_PRIVATE_KEY` (segreta, mai nel repository), prezzo in Stars,
+  id del negozio e del prodotto Lemon Squeezy (non segreti).
+- Prodotto Lemon Squeezy: chiavi di licenza attive, limite di attivazioni 1, nessuna
+  scadenza; nell'email di conferma scrivi di mandare la chiave al bot.
+- Rimborsi: con Stars `refund_star_payment` (serve il `telegram_payment_charge_id`), con
+  Lemon Squeezy dalla dashboard. Il codice già dato resta valido (non c'è revoca offline),
+  quindi rimborsa solo casi reali.
+- Ruotare la chiave privata invalida tutti i codici Pro già venduti.
 
 ---
 

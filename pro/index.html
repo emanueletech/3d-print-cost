@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3D Print Cost Pro</title>
+<link rel="icon" type="image/png" href="../app/build/icon.png">
+<!--
+  Pulsante «Carta o PayPal» della versione Pro (Author.proCardPage nell'app).
+  CHECKOUT = link di acquisto di Lemon Squeezy (Products → Share → link del
+  prodotto). Se c'è, la pagina ci rimanda subito; se è vuoto mostra il bot
+  Telegram, dove intanto si paga con le Stars. Cambiarlo non richiede una nuova
+  versione dell'app. Dopo l'acquisto Lemon Squeezy manda per email una chiave di
+  licenza: l'acquirente la incolla nel bot, che risponde col codice Pro.
+-->
+<script>
+  const CHECKOUT = '';
+  if (/^https:\/\//.test(CHECKOUT)) location.replace(CHECKOUT);
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f1420; color: #eef2fb;
+    font: 16px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif; }
+  main { max-width: 440px; padding: 32px 24px; text-align: center; }
+  img { width: 96px; height: 96px; }
+  h1 { font-size: 24px; margin: 12px 0 8px; }
+  p { color: #a7b0c6; margin: 0 0 20px; }
+  a.btn { display: inline-block; padding: 12px 22px; border-radius: 12px; background: #4aa3ff; color: #0f1420;
+    font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <img src="../app/build/icon.png" alt="">
+  <h1>3D Print Cost Pro</h1>
+  <p id="msg">Card and PayPal payments are coming soon. In the meantime you can get Pro with Telegram Stars.</p>
+  <a class="btn" id="go" href="https://t.me/emanueletech_bot?start=pro">⭐ Telegram</a>
+</main>
+<script>
+  const it = /^it/i.test(navigator.language || '');
+  if (/^https:\/\//.test(CHECKOUT)) {
+    document.getElementById('msg').textContent = it ? 'Ti porto al pagamento…' : 'Taking you to checkout…';
+    document.getElementById('go').href = CHECKOUT;
+    document.getElementById('go').textContent = it ? 'Vai al pagamento' : 'Go to checkout';
+  } else if (it) {
+    document.documentElement.lang = 'it';
+    document.getElementById('msg').textContent =
+      'Il pagamento con carta o PayPal arriva a breve. Intanto puoi avere la Pro con le Telegram Stars.';
+  }
+</script>
+</body>
+</html>

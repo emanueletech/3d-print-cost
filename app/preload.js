@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('api', {
   /* versione Pro */
   proCode: (code) => ipcRenderer.invoke('pro:code', code),
   openProBot: () => ipcRenderer.invoke('pro:openBot'),
+  openProCard: () => ipcRenderer.invoke('pro:openCard'),
 
   open: (url) => ipcRenderer.invoke('shell:open', url),
 
