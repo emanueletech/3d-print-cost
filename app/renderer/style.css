@@ -66,6 +66,8 @@ aside {
 }
 .brand { font-family: var(--serif); font-size: 21px; font-weight: 600; padding: 0 6px 8px; }
 .brand { margin-bottom: 8px; }
+.brand-logo svg { display: block; width: 100%; max-width: 168px; height: auto; margin: 0 0 6px; }
+.brand:has(.brand-logo) { font-size: 15px; }
 .langs { display: flex; flex-wrap: wrap; gap: 6px; }
 .lang {
   height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
@@ -594,6 +596,7 @@ input, textarea { user-select: text; }
 .nozzy-hero .nozzy-box { width: 92px; height: 92px; flex: none; }
 .nozzy-hero small { display: block; color: var(--dim); font-size: 12.5px; margin-top: 4px; }
 .nozzy-gate { width: 110px; height: 110px; margin-bottom: -6px; }
+.logo-gate svg { display: block; width: 300px; max-width: 100%; height: auto; }
 .dragoverlay.on { background: rgba(10, 14, 30, .55); backdrop-filter: blur(14px) saturate(1.2); }
 .dragoverlay .nozzy-drag { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; transform: translate(-50%, -50%); }
 /* Nozzy in primo piano: l'app si sfoca dietro di lui */

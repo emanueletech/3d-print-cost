@@ -323,7 +323,7 @@ final class AppModel: ObservableObject {
                 section = .orient
                 loadMesh(p)
             } else if let mime = ["png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
-                                  "webp": "image/webp"][(low as NSString).pathExtension] {
+                                  "svg": "image/svg+xml", "webp": "image/webp"][(low as NSString).pathExtension] {
                 // un'immagine trascinata diventa il logo del preventivo (stesso limite del pulsante)
                 guard let data = try? Data(contentsOf: URL(fileURLWithPath: p)) else { continue }
                 if data.count > 2 * 1024 * 1024 { oops("qLogoBig"); continue }

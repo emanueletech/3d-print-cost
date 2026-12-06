@@ -80,7 +80,7 @@ struct GateView: View {
             AuroraBackground()
             Rectangle().fill(.black.opacity(0.35)).ignoresSafeArea()
             VStack(spacing: 16) {
-                NozzyView(mood: .wave, size: 110).padding(.bottom, -6)
+                LogoMark(width: 300).padding(.bottom, -2)
                 Text(m.t("gateTitle")).font(.system(size: 30, weight: .bold, design: .serif))
                 Text(m.t("gateBody")).font(.system(size: 14)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 430).fixedSize(horizontal: false, vertical: true)
@@ -153,9 +153,14 @@ struct Sidebar: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(m.t("brand"))
-                .font(.system(size: 20, weight: .semibold, design: .serif))
-                .padding(.horizontal, 6).padding(.bottom, 14)
+            // logo (uguale in tutte le lingue) e sotto il nome dell'app
+            VStack(alignment: .leading, spacing: 6) {
+                LogoMark(width: 160)
+                Text(m.t("brand"))
+                    .font(.system(size: 15, weight: .semibold, design: .serif))
+            }
+            .padding(.horizontal, 6).padding(.bottom, 14)
+            .accessibilityElement(children: .combine)
 
             // gruppo Progetto
             navGroup(m.t("grpProject"), [.overview, .files, .orient, .colors, .plates, .history, .quote])
@@ -1149,12 +1154,13 @@ struct QuoteView: View {
     /// così il documento resta autonomo anche se il file originale sparisce
     func pickLogo() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.png, .jpeg, .webP]
+        panel.allowedContentTypes = [.png, .jpeg, .svg, .webP]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url,
               let data = try? Data(contentsOf: url) else { return }
         guard data.count <= 2 * 1024 * 1024 else { m.flash("qLogoBig"); return }
-        let mime = ["png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"][url.pathExtension.lowercased()] ?? "image/png"
+        let mime = ["png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "svg": "image/svg+xml",
+                    "webp": "image/webp"][url.pathExtension.lowercased()] ?? "image/png"
         m.quote.logo = "data:\(mime);base64,\(data.base64EncodedString())"
     }
 
