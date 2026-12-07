@@ -55,8 +55,15 @@ function render(list) {
   return `${JSON.stringify({ contributors: list }, null, 2)}\n`;
 }
 
+/** l'autore dell'app è sempre nell'elenco (solo qui: la scheda «Grazie a» legge data/) */
+const OWNER = 'emanueletech';
+function withOwner(list) {
+  return list.some((u) => u.toLowerCase() === OWNER) ? list
+    : [...list, OWNER].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+}
+
 if (require.main === module) {
-  const text = render(collect());
+  const text = render(withOwner(collect()));
   const current = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
   if (process.argv.includes('--check')) {
     if (current !== text) {
@@ -72,4 +79,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { collect, render };
+module.exports = { collect, render, withOwner };

@@ -831,6 +831,8 @@ async function githubChecks() {
     fs.writeFileSync(path.join(d, 'filaments', 'f.json'), JSON.stringify({ brand: 'F', contributors: ['ANNA-DEV'] }));
     fs.writeFileSync(path.join(d, 'i18n', 'de.json'), JSON.stringify({ _language: { contributors: ['bob'] } }));
     assert.deepStrictEqual(contributorsScript.collect(d), ['anna-dev', 'bob', 'Zed']);
+    assert.deepStrictEqual(contributorsScript.withOwner(['anna', 'zed']), ['anna', 'emanueletech', 'zed']);
+    assert.deepStrictEqual(contributorsScript.withOwner(['EmanueleTech']), ['EmanueleTech']);
     fs.rmSync(d, { recursive: true, force: true });
   } finally {
     store.Author.githubClientId = saved;
