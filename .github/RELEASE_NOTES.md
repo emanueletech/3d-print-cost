@@ -1,21 +1,21 @@
 ## 🇮🇹 Novità
 
-**Accesso con GitHub più chiaro.** Quando premi **Hai contribuito? Accedi con GitHub** si apre una finestra in primo piano, con l'app sfocata dietro. Nozzy ti accompagna in tre passaggi:
-1. copi il codice con il pulsante **Copia**;
-2. apri GitHub e lo incolli;
-3. autorizzi.
+**Preventivo più ordinato.** Le impostazioni non stanno più in una colonna lunga. Ora sono in un pannello a sinistra con tre schede:
+- **Prezzo**: margine, pezzi, manodopera, spedizione, sconto e IVA;
+- **Intestazione**: nome, indirizzo, cliente e note;
+- **Aspetto**: logo, colore e marchio.
 
-La finestra si aggiorna da sola e ti dice subito se la Pro è attiva.
+A destra c'è l'anteprima del preventivo, che parte alla stessa altezza del pannello. **Esporta PDF** è in alto a destra, sempre in vista.
 
-**«Esporta PDF» sempre in vista.** Il pulsante ora sta sopra l'anteprima del preventivo, in alto a destra. Non serve più scorrere fino in fondo al modulo.
+**Versione Pro a portata di mano.** Sotto l'anteprima c'è la riga **«Vuoi togliere filigrana e marchio? Passa alla versione Pro»**, che porta dritta alla scheda **Aspetto**. La riga sparisce quando la Pro è attiva.
 
 ### Pacchetti
 
 | Sistema | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.10.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.10.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.11.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.11.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — richiede macOS 26 su Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.10.AppImage` — oppure `3D-Print-Cost-1.4.10.deb` |
+| **Linux** | `3D-Print-Cost-1.4.11.AppImage` — oppure `3D-Print-Cost-1.4.11.deb` |
 
 I pacchetti non hanno una firma digitale a pagamento: al primo avvio i sistemi mostrano un avviso; le istruzioni per superarlo sono nel README.
 
@@ -27,22 +27,22 @@ I dati salvati e la Pro già attivata restano. Dalla **1.4.5** in poi, con l'ins
 
 ## 🇺🇸 What's new
 
-**Clearer GitHub sign-in.** When you press **Contributed? Sign in with GitHub**, a window opens in front, with the app blurred behind it. Nozzy walks you through three steps:
-1. copy the code with the **Copy** button;
-2. open GitHub and paste it;
-3. authorize.
+**A tidier quote.** The settings no longer sit in one long column. They're now in a panel on the left with three tabs:
+- **Price**: margin, pieces, labor, shipping, discount and VAT;
+- **Details**: name, address, client and notes;
+- **Look**: logo, color and branding.
 
-The window updates by itself and tells you right away when Pro is on.
+On the right is the quote preview, starting at the same height as the panel. **Export PDF** sits at the top right, always in view.
 
-**"Export PDF" always in view.** The button now sits above the quote preview, top right. No more scrolling to the bottom of the form.
+**Pro version within reach.** Under the preview there's the line **"Want to remove the watermark and branding? Get the Pro version"**, which takes you straight to the **Look** tab. The line disappears once Pro is on.
 
 ### Packages
 
 | System | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.10.exe` (installer) — or `3D-Print-Cost-Portable-1.4.10.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.11.exe` (installer) — or `3D-Print-Cost-Portable-1.4.11.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — requires macOS 26 on Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.10.AppImage` — or `3D-Print-Cost-1.4.10.deb` |
+| **Linux** | `3D-Print-Cost-1.4.11.AppImage` — or `3D-Print-Cost-1.4.11.deb` |
 
 The packages carry no paid code-signing certificate: systems show a warning on first launch; the README explains how to get past it.
 
