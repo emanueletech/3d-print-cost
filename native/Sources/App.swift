@@ -922,8 +922,17 @@ enum PlateFit {
     static func place(_ shelves: [Shelf], _ rects: [[Double]], _ bed: Bed) -> [Shelf]? {
         let W = bed.w + gap, H = bed.h + gap
         var out = shelves
-        let rs = rects.map { [max($0[0], $0[1]) + gap, min($0[0], $0[1]) + gap] }
-            .sorted { $0[1] != $1[1] ? $0[1] > $1[1] : $0[0] > $1[0] }
+        // lato lungo in orizzontale, più margine; prima i più alti
+        var rs: [[Double]] = []
+        for r in rects {
+            let long: Double = max(r[0], r[1]) + gap
+            let short: Double = min(r[0], r[1]) + gap
+            rs.append([long, short])
+        }
+        rs.sort { (a: [Double], b: [Double]) -> Bool in
+            if a[1] != b[1] { return a[1] > b[1] }
+            return a[0] > b[0]
+        }
         for r in rs {
             var done = false
             for (w, h) in [(r[0], r[1]), (r[1], r[0])] where w <= W && h <= H {
@@ -942,7 +951,11 @@ enum PlateFit {
     /// nil se a un piatto manca l'ingombro
     static func pack(_ plates: [PlateInfo], bed: Bed, maxSeconds: Double, maxGrams: Double) -> Int? {
         guard !plates.isEmpty, plates.allSatisfy({ !($0.rects ?? []).isEmpty }) else { return nil }
-        func area(_ p: PlateInfo) -> Double { (p.rects ?? []).reduce(0) { $0 + ($1[0] + gap) * ($1[1] + gap) } }
+        func area(_ p: PlateInfo) -> Double {
+            var a: Double = 0
+            for r in p.rects ?? [] { a += (r[0] + gap) * (r[1] + gap) }
+            return a
+        }
         struct Bin { var shelves: [Shelf]; var seconds: Double; var grams: Double }
         var bins: [Bin] = []
         for p in plates.sorted(by: { area($0) > area($1) }) {
