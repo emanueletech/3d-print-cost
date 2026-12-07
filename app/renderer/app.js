@@ -76,6 +76,9 @@
     supportThreshold: 45,
     // preventivo (v1.3): il cliente è per-preventivo, non si salva nello store
     quoteClient: '',
+    // nome dell'oggetto nel preventivo: vale solo per i file per cui è stato scritto
+    quoteObject: '',
+    quoteObjectFor: '',
   };
 
   let viewer = null;
@@ -645,11 +648,19 @@
   /** prezzo del preventivo: il progetto caricato è un pezzo (calcolo in renderer/quote.js) */
   const quoteNumbers = () => QuoteLib.compute(M.store.quote, costBreakdown().total);
 
+  /** nomi dei file caricati (senza .3mf): il nome dell'oggetto se non lo si cambia */
+  const fileNames = () => loadedFiles().map((f) => f.name.replace(/\.3mf$/i, '')).join(', ');
+  /** nome scritto nel preventivo, finché i file sono gli stessi; altrimenti i nomi dei file */
+  const quoteObjectName = () => {
+    const files = fileNames();
+    return M.quoteObject.trim() && M.quoteObjectFor === files ? M.quoteObject.trim() : files;
+  };
+
   /** corpo del preventivo: lo stesso markup fa da anteprima e da pagina PDF */
   function quoteInner() {
     const q = M.store.quote;
     const n = quoteNumbers();
-    const names = loadedFiles().map((f) => f.name.replace(/\.3mf$/i, '')).join(', ');
+    const names = quoteObjectName();
     const today = new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
     const until = new Date(Date.now() + Math.max(1, num(q.validity, 30)) * 86400e3)
       .toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
@@ -820,6 +831,7 @@
       head: `
       <label class="field"><span>${esc(t('qBiz'))}</span><input type="text" data-quote="biz" value="${esc(q.biz)}"></label>
       <label class="field"><span>${esc(t('qContact'))}</span><textarea rows="2" data-quote="contact">${esc(q.contact)}</textarea></label>
+      <label class="field"><span>${esc(t('qObject'))}</span><input type="text" data-quote="object" placeholder="${esc(fileNames())}" value="${esc(M.quoteObjectFor === fileNames() ? M.quoteObject : '')}"></label>
       <label class="field"><span>${esc(t('qClient'))}</span><input type="text" data-quote="client" value="${esc(M.quoteClient || '')}"></label>
       <label class="field"><span>${esc(t('qNotes'))}</span><textarea rows="3" data-quote="notes">${esc(q.notes)}</textarea></label>`,
       look: `
@@ -1906,6 +1918,10 @@
       const qf = el.getAttribute('data-quote');
       if (qf) {
         if (qf === 'client') M.quoteClient = el.value;
+        else if (qf === 'object') {
+          M.quoteObject = el.value;
+          M.quoteObjectFor = fileNames();
+        }
         else {
           M.store.quote[qf] = el.dataset.num ? num(el.value) : el.value;
           persist();

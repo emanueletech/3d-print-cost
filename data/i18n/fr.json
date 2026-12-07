@@ -94,6 +94,7 @@
   "qPosRight": "À droite",
   "qAccent": "Couleur du document",
   "qAccentReset": "Par défaut",
+  "qObject": "Nom de l'objet",
   "qClient": "Client (facultatif)",
   "qMargin": "Marge",
   "qModePct": "Pourcentage",

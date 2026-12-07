@@ -1062,6 +1062,13 @@ struct QuoteView: View {
                 .scrollContentBackground(.hidden)
                 .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.07)))
         }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(m.t("qObject").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
+            TextField(m.fileNames, text: Binding(
+                get: { m.quoteObjectFor == m.fileNames ? m.quoteObject : "" },
+                set: { m.quoteObject = $0; m.quoteObjectFor = m.fileNames }
+            )).textFieldStyle(.roundedBorder)
+        }
         field(m.t("qClient"), $m.quoteClient)
         VStack(alignment: .leading, spacing: 6) {
             Text(m.t("qNotes").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
@@ -1238,7 +1245,7 @@ struct QuotePaper: View {
         let n = m.quoteNumbers
         let q = m.quote
         let until = Date().addingTimeInterval(Double(max(1, q.validity)) * 86400)
-        let names = m.loaded.map { $0.name.replacingOccurrences(of: ".3mf", with: "") }.joined(separator: ", ")
+        let names = m.quoteObjectName
 
         // aspetto: grandezza e posizione del logo, colore di nome, righe e totale
         let custom = q.accent.lowercased() != QuoteSettings.defaultAccent

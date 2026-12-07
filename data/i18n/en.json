@@ -94,6 +94,7 @@
   "qPosRight": "Right",
   "qAccent": "Document color",
   "qAccentReset": "Default",
+  "qObject": "Item name",
   "qClient": "Customer (optional)",
   "qMargin": "Margin",
   "qModePct": "Percent",

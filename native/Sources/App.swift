@@ -730,6 +730,17 @@ final class AppModel: ObservableObject {
     @Published var quote = QuoteSettings() { didSet { persist() } }
     /// nome del cliente: per-preventivo, non finisce nello store
     @Published var quoteClient = ""
+    /// nome dell'oggetto nel preventivo: vale solo per i file per cui è stato scritto
+    @Published var quoteObject = ""
+    @Published var quoteObjectFor = ""
+
+    /// nomi dei file caricati (senza .3mf): il nome dell'oggetto se non lo si cambia
+    var fileNames: String { loaded.map { $0.name.replacingOccurrences(of: ".3mf", with: "") }.joined(separator: ", ") }
+    /// nome scritto nel preventivo, finché i file sono gli stessi; altrimenti i nomi dei file
+    var quoteObjectName: String {
+        let custom = quoteObject.trimmingCharacters(in: .whitespaces)
+        return !custom.isEmpty && quoteObjectFor == fileNames ? custom : fileNames
+    }
 
     /// Prezzo del preventivo: stesso conto di app/renderer/quote.js (Electron).
     /// Il progetto caricato è UN pezzo. Per pezzo: produzione + manodopera + extra
