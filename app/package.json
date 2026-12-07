@@ -1,6 +1,6 @@
 {
   "name": "costo-stampa-3d",
-  "version": "1.4.9",
+  "version": "1.4.10",
   "description": "Calcolo tempi, materiali e costi di stampa 3D",
   "main": "main.js",
   "scripts": {

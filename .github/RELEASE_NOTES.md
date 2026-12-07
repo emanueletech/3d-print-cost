@@ -1,16 +1,21 @@
 ## 🇮🇹 Novità
 
-**Versione Pro in regalo a chi contribuisce.** Se hai aggiunto una stampante, una marca di filamento o una lingua e il contributo è stato integrato, la versione Pro è tua, gratis. Nella sezione **Preventivo**, nel riquadro **Marchio 3D Print Cost**, premi **Hai contribuito? Accedi con GitHub**: l'app copia un codice e apre GitHub, lo incolli, autorizzi, e la Pro si attiva. L'accesso non chiede alcun permesso sul tuo account: l'app guarda solo se il tuo nome utente è tra i contributori, e lo ricontrolla all'avvio. Come contribuire è spiegato in [CONTRIBUTING.md](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md).
+**Accesso con GitHub più chiaro.** Quando premi **Hai contribuito? Accedi con GitHub** si apre una finestra in primo piano, con l'app sfocata dietro. Nozzy ti accompagna in tre passaggi:
+1. copi il codice con il pulsante **Copia**;
+2. apri GitHub e lo incolli;
+3. autorizzi.
 
-**Correzioni.** Sul Mac il campo per il codice Pro o la chiave di licenza tagliava il testo: ora sta su una riga a parte e si legge per intero.
+La finestra si aggiorna da sola e ti dice subito se la Pro è attiva.
+
+**«Esporta PDF» sempre in vista.** Il pulsante ora sta sopra l'anteprima del preventivo, in alto a destra. Non serve più scorrere fino in fondo al modulo.
 
 ### Pacchetti
 
 | Sistema | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.9.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.9.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.10.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.10.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — richiede macOS 26 su Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.9.AppImage` — oppure `3D-Print-Cost-1.4.9.deb` |
+| **Linux** | `3D-Print-Cost-1.4.10.AppImage` — oppure `3D-Print-Cost-1.4.10.deb` |
 
 I pacchetti non hanno una firma digitale a pagamento: al primo avvio i sistemi mostrano un avviso; le istruzioni per superarlo sono nel README.
 
@@ -22,17 +27,22 @@ I dati salvati e la Pro già attivata restano. Dalla **1.4.5** in poi, con l'ins
 
 ## 🇺🇸 What's new
 
-**Free Pro version for contributors.** If you added a printer, a filament brand or a language and your contribution was merged, the Pro version is yours, for free. In the **Quote** section, in the **3D Print Cost branding** box, press **Contributed? Sign in with GitHub**: the app copies a code and opens GitHub, you paste it, authorize, and Pro turns on. Signing in grants no permissions on your account: the app only checks that your username is among the contributors, and checks again at startup. How to contribute is in [CONTRIBUTING.md](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md).
+**Clearer GitHub sign-in.** When you press **Contributed? Sign in with GitHub**, a window opens in front, with the app blurred behind it. Nozzy walks you through three steps:
+1. copy the code with the **Copy** button;
+2. open GitHub and paste it;
+3. authorize.
 
-**Fixes.** On the Mac the field for the Pro code or license key cut off its text: it now sits on its own line and reads in full.
+The window updates by itself and tells you right away when Pro is on.
+
+**"Export PDF" always in view.** The button now sits above the quote preview, top right. No more scrolling to the bottom of the form.
 
 ### Packages
 
 | System | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.9.exe` (installer) — or `3D-Print-Cost-Portable-1.4.9.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.10.exe` (installer) — or `3D-Print-Cost-Portable-1.4.10.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — requires macOS 26 on Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.9.AppImage` — or `3D-Print-Cost-1.4.9.deb` |
+| **Linux** | `3D-Print-Cost-1.4.10.AppImage` — or `3D-Print-Cost-1.4.10.deb` |
 
 The packages carry no paid code-signing certificate: systems show a warning on first launch; the README explains how to get past it.
 
