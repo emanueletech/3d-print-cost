@@ -812,11 +812,12 @@
         <label class="check"><input type="checkbox" data-qvat ${q.vat ? 'checked' : ''}> ${esc(t('qVat'))}</label>
         <input type="number" min="0" step="1" class="w80" data-quote="vatPct" data-num="1" value="${esc(q.vatPct)}"> %</div>
       <label class="field"><span>${esc(t('qNotes'))}</span><textarea rows="3" data-quote="notes">${esc(q.notes)}</textarea></label>
-      <label class="check"><input type="checkbox" data-qdetail ${q.detail ? 'checked' : ''}> ${esc(t('qDetail'))}</label>
-      <button class="btn primary" data-act="quoteExport" ${loadedFiles().length ? '' : 'disabled'}>🧾 ${esc(t('qExport'))}</button>`);
+      <label class="check"><input type="checkbox" data-qdetail ${q.detail ? 'checked' : ''}> ${esc(t('qDetail'))}</label>`);
 
+    // «Esporta PDF» sopra l'anteprima: in fondo al modulo, lungo, non si vedeva
     const preview = loadedFiles().length
-      ? `<div id="qprev"><style>${QP_CSS}</style>${quoteInner()}</div>`
+      ? `<div class="qside"><div class="qbar"><button class="btn primary big" data-act="quoteExport">🧾 ${esc(t('qExport'))}</button></div>
+          <div id="qprev"><style>${QP_CSS}</style>${quoteInner()}</div></div>`
       : card(emptyNozzy(t('qEmpty')));
 
     return `<div class="sub">${esc(t('sQuote'))}</div>

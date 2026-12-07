@@ -482,6 +482,10 @@ input, textarea { user-select: text; }
   height: 34px; max-width: 130px; object-fit: contain;
   background: #ffffff; border-radius: 6px; padding: 3px 7px;
 }
+/* «Esporta PDF» sopra l'anteprima */
+.qside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.qbar { display: flex; justify-content: flex-end; }
+.qbar .btn.big { width: auto; font-size: 14px; padding: 10px 22px; }
 #qprev { border-radius: 10px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45); }
 
 /* chip dei colori usati nel progetto (sezione Materiali) */

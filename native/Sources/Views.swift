@@ -919,10 +919,18 @@ struct QuoteView: View {
                 if m.loaded.isEmpty {
                     GlassCard { NozzyEmpty(text: m.t("qEmpty")) }
                 } else {
-                    // anteprima 1:1 del PDF accanto al modulo
-                    QuotePaper(m: m)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .shadow(color: .black.opacity(0.45), radius: 22, y: 9)
+                    // anteprima 1:1 del PDF accanto al modulo, con «Esporta PDF» sopra:
+                    // in fondo al modulo, lungo, non si vedeva
+                    VStack(alignment: .trailing, spacing: 12) {
+                        Button { exportPDF() } label: {
+                            Text("🧾 \(m.t("qExport"))").font(.system(size: 13.5, weight: .semibold))
+                                .padding(.horizontal, 8)
+                        }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        QuotePaper(m: m)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .shadow(color: .black.opacity(0.45), radius: 22, y: 9)
+                    }.fixedSize(horizontal: true, vertical: false)
                 }
             }
         }
@@ -1112,9 +1120,6 @@ struct QuoteView: View {
                         .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.07)))
                 }
                 Toggle(m.t("qDetail"), isOn: $m.quote.detail).font(.system(size: 12))
-                Button("🧾 \(m.t("qExport"))") { exportPDF() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(m.loaded.isEmpty)
             }
         }
     }
