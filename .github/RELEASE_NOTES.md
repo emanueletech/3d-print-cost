@@ -1,21 +1,16 @@
 ## 🇮🇹 Novità
 
-**Preventivo più ordinato.** Le impostazioni non stanno più in una colonna lunga. Ora sono in un pannello a sinistra con tre schede:
-- **Prezzo**: margine, pezzi, manodopera, spedizione, sconto e IVA;
-- **Intestazione**: nome, indirizzo, cliente e note;
-- **Aspetto**: logo, colore e marchio.
+**Ottimizza piatti controlla lo spazio.** Prima il consiglio guardava solo ore e grammi. Ora l'app legge dal file quanto spazio occupano i pezzi sul piatto e prova a sistemarli sul piatto della stampante del file, lasciando spazio per brim e distanza tra i pezzi. Accorpa i piatti solo se i pezzi ci stanno davvero. Accanto ai consigli controllati compare la misura del piatto (es. **📐 18 × 18 cm** per la A1 mini). I file salvati da slicer che non indicano lo spazio occupato dai pezzi restano consigliati come prima, con un avviso di controllare in Bambu Studio.
 
-A destra c'è l'anteprima del preventivo, che parte alla stessa altezza del pannello. **Esporta PDF** è in alto a destra, sempre in vista.
-
-**Versione Pro a portata di mano.** Sotto l'anteprima c'è la riga **«Vuoi togliere filigrana e marchio? Passa alla versione Pro»**, che porta dritta alla scheda **Aspetto**. La riga sparisce quando la Pro è attiva.
+**Nome dell'oggetto nel preventivo.** Nella scheda **Intestazione** c'è il campo **Nome dell'oggetto**: scrivi come vuoi chiamarlo nel preventivo (es. «Lampada da comodino») invece del nome del file. Se lo lasci vuoto resta il nome del file.
 
 ### Pacchetti
 
 | Sistema | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.11.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.11.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.12.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.12.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — richiede macOS 26 su Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.11.AppImage` — oppure `3D-Print-Cost-1.4.11.deb` |
+| **Linux** | `3D-Print-Cost-1.4.12.AppImage` — oppure `3D-Print-Cost-1.4.12.deb` |
 
 I pacchetti non hanno una firma digitale a pagamento: al primo avvio i sistemi mostrano un avviso; le istruzioni per superarlo sono nel README.
 
@@ -27,22 +22,17 @@ I dati salvati e la Pro già attivata restano. Dalla **1.4.5** in poi, con l'ins
 
 ## 🇺🇸 What's new
 
-**A tidier quote.** The settings no longer sit in one long column. They're now in a panel on the left with three tabs:
-- **Price**: margin, pieces, labor, shipping, discount and VAT;
-- **Details**: name, address, client and notes;
-- **Look**: logo, color and branding.
+**Optimize plates checks the space.** Before, the advice only looked at hours and grams. Now the app reads from the file how much bed space the parts take and tries to fit them on the bed of the file's printer, leaving room for brim and spacing. It merges plates only when the parts really fit. Checked advice shows the bed size (e.g. **📐 18 × 18 cm** for the A1 mini). Files from slicers that don't record how much space the parts take keep the advice as before, with a note to check in Bambu Studio.
 
-On the right is the quote preview, starting at the same height as the panel. **Export PDF** sits at the top right, always in view.
-
-**Pro version within reach.** Under the preview there's the line **"Want to remove the watermark and branding? Get the Pro version"**, which takes you straight to the **Look** tab. The line disappears once Pro is on.
+**Item name in the quote.** The **Details** tab has a new **Item name** field: type what to call it in the quote (e.g. "Bedside lamp") instead of the file name. Leave it empty to keep the file name.
 
 ### Packages
 
 | System | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.11.exe` (installer) — or `3D-Print-Cost-Portable-1.4.11.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.12.exe` (installer) — or `3D-Print-Cost-Portable-1.4.12.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — requires macOS 26 on Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.11.AppImage` — or `3D-Print-Cost-1.4.11.deb` |
+| **Linux** | `3D-Print-Cost-1.4.12.AppImage` — or `3D-Print-Cost-1.4.12.deb` |
 
 The packages carry no paid code-signing certificate: systems show a warning on first launch; the README explains how to get past it.
 
