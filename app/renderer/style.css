@@ -455,7 +455,9 @@ input, textarea { user-select: text; }
 }
 
 /* preventivo per clienti (v1.3) */
-.quotegrid { align-items: start; }
+.quotegrid { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 18px; align-items: start; }
+.qtabs { display: flex; }
+.qtabs .seg { flex: 1; }
 .quotegrid .card { display: flex; flex-direction: column; gap: 12px; }
 .quotegrid textarea {
   background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); border-radius: 9px;
@@ -484,7 +486,7 @@ input, textarea { user-select: text; }
   background: #ffffff; border-radius: 6px; padding: 3px 7px;
 }
 /* «Esporta PDF» sopra l'anteprima */
-.qside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.qside { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 760px; }
 .qbar { display: flex; justify-content: flex-end; }
 .qbar .btn.big { width: auto; font-size: 14px; padding: 10px 22px; }
 #qprev { border-radius: 10px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45); }

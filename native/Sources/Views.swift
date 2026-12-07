@@ -910,6 +910,7 @@ struct QuoteView: View {
     @State private var proCode = ""
     @State private var proErr: String? = nil   // chiave di traduzione dell'errore
     @State private var proBusy = false          // la chiave di licenza si verifica online
+    @State private var tab = "price"            // scheda del modulo: price, head, look
     private func submitPro() {
         guard !proBusy else { return }
         proBusy = true
@@ -919,7 +920,7 @@ struct QuoteView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(m.t("sQuote")).foregroundStyle(.secondary).font(.system(size: 13)).padding(.top, 6)
             HStack(alignment: .top, spacing: 16) {
-                form.frame(width: 320)
+                form.frame(width: 340)
                 if m.loaded.isEmpty {
                     GlassCard { NozzyEmpty(text: m.t("qEmpty")) }
                 } else {
@@ -940,182 +941,203 @@ struct QuoteView: View {
         }
     }
 
+    // modulo a schede (Prezzo · Intestazione · Aspetto), come app/renderer/app.js:
+    // una colonna corta invece di un elenco lungo
     var form: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 11) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(m.t("qLogo").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
-                    HStack(spacing: 8) {
-                        if let img = logoNSImage(m.quote.logo) {
-                            Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
-                                .frame(height: 30)
-                                .padding(.horizontal, 7).padding(.vertical, 3)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
-                            Button { m.quote.logo = nil } label: { Image(systemName: "xmark.circle.fill") }
-                                .buttonStyle(.plain).foregroundStyle(.secondary).help(m.t("qLogoDel"))
-                        } else {
-                            Button(m.t("qLogoPick")) { pickLogo() }.controlSize(.small)
+                Picker("", selection: $tab) {
+                    Text(m.t("qTabPrice")).tag("price")
+                    Text(m.t("qTabHead")).tag("head")
+                    Text(m.t("qTabLook")).tag("look")
+                }.pickerStyle(.segmented).labelsHidden().padding(.bottom, 2)
+                switch tab {
+                case "head": headFields
+                case "look": lookFields
+                default: priceFields
+                }
+            }
+        }
+    }
+
+    @ViewBuilder var priceFields: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(m.t("qMargin").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
+            Picker("", selection: $m.quote.mode) {
+                Text(m.t("qModePct")).tag("pct")
+                Text(m.t("qModeFlat")).tag("flat")
+            }.pickerStyle(.segmented).labelsHidden()
+            HStack(spacing: 6) {
+                if m.quote.mode == "flat" {
+                    TextField("", text: $flatText).frame(width: 80)
+                        .onAppear { flatText = String(format: "%g", m.quote.flat) }
+                        .onChange(of: flatText) { _, v in
+                            if let d = Double(v.replacingOccurrences(of: ",", with: ".")) { m.quote.flat = d }
                         }
-                    }
-                }
-                // aspetto del documento: grandezza e posizione del logo (solo se c'è), colore
-                if m.quote.logo != nil {
-                    VStack(alignment: .leading, spacing: 6) {
-                        caption(m.t("qLogoSize"))
-                        Slider(value: $m.quote.logoSize, in: 28...140, step: 2)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        caption(m.t("qLogoPos"))
-                        Picker("", selection: $m.quote.logoPos) {
-                            Text(m.t("qPosLeft")).tag("left")
-                            Text(m.t("qPosTop")).tag("top")
-                            Text(m.t("qPosRight")).tag("right")
-                        }.pickerStyle(.segmented).labelsHidden()
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    caption(m.t("qAccent"))
-                    HStack(spacing: 8) {
-                        ColorPicker("", selection: Binding(get: { Color(hex: m.quote.accent) },
-                                                           set: { m.quote.accent = $0.hexString }),
-                                    supportsOpacity: false).labelsHidden()
-                        if m.quote.accent.lowercased() != QuoteSettings.defaultAccent {
-                            Button(m.t("qAccentReset")) { m.quote.accent = QuoteSettings.defaultAccent }.controlSize(.small)
+                    Text("€").foregroundStyle(.secondary)
+                } else {
+                    TextField("", text: $pctText).frame(width: 80)
+                        .onAppear { pctText = String(format: "%g", m.quote.pct) }
+                        .onChange(of: pctText) { _, v in
+                            if let d = Double(v.replacingOccurrences(of: ",", with: ".")) { m.quote.pct = d }
                         }
-                    }
-                }
-                // marchio 3D Print Cost: filigrana e «Generato con» finché non c'è la versione Pro
-                VStack(alignment: .leading, spacing: 6) {
-                    caption(m.t("qProTitle"))
-                    if m.pro {
-                        Label(m.t("qProOn"), systemImage: "checkmark.seal.fill")
-                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.green)
-                    } else {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(m.t("qProText")).font(.system(size: 11.5)).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            HStack(spacing: 6) {
-                                Button { m.openSocial(Author.telegramProBot) } label: {
-                                    Label(m.t("qProStars"), systemImage: "star.fill")
-                                }
-                                Button { m.openSocial(Author.proCardPage) } label: {
-                                    Label(m.t("qProCard"), systemImage: "creditcard.fill")
-                                }
-                            }.buttonStyle(.borderedProminent).controlSize(.small)
-                            Text(m.t("qProHint")).font(.system(size: 10.5)).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if GitHubPro.configured {
-                                Button { m.githubPro() } label: {
-                                    HStack(spacing: 6) { brandIcon("github", "person.2.fill", 13); Text(m.t("qProGitHub")) }
-                                }.controlSize(.small)
-                            }
-                            // campo su una riga sua: codice e chiave sono lunghi e il testo guida non si taglia
-                            TextField(m.t("qProCode"), text: $proCode)
-                                .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
-                                .onSubmit { submitPro() }
-                                .onChange(of: proCode) { proErr = nil }
-                            HStack(spacing: 6) {
-                                Button(m.t("qProActivate")) { submitPro() }.controlSize(.small).disabled(proBusy)
-                                if proBusy { ProgressView().controlSize(.small) }
-                            }
-                            if let e = proErr {
-                                Text(m.t(e)).font(.system(size: 11)).foregroundStyle(.red)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: "9575ff").opacity(0.14)))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: "9575ff").opacity(0.35)))
-                    }
-                }
-                field(m.t("qBiz"), $m.quote.biz)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(m.t("qContact").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
-                    TextEditor(text: $m.quote.contact)
-                        .font(.system(size: 12.5)).frame(height: 48)
-                        .scrollContentBackground(.hidden)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.07)))
-                }
-                field(m.t("qClient"), $m.quoteClient)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(m.t("qMargin").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
-                    Picker("", selection: $m.quote.mode) {
-                        Text(m.t("qModePct")).tag("pct")
-                        Text(m.t("qModeFlat")).tag("flat")
-                    }.pickerStyle(.segmented).labelsHidden()
-                    HStack(spacing: 6) {
-                        if m.quote.mode == "flat" {
-                            TextField("", text: $flatText).frame(width: 80)
-                                .onAppear { flatText = String(format: "%g", m.quote.flat) }
-                                .onChange(of: flatText) { _, v in
-                                    if let d = Double(v.replacingOccurrences(of: ",", with: ".")) { m.quote.flat = d }
-                                }
-                            Text("€").foregroundStyle(.secondary)
-                        } else {
-                            TextField("", text: $pctText).frame(width: 80)
-                                .onAppear { pctText = String(format: "%g", m.quote.pct) }
-                                .onChange(of: pctText) { _, v in
-                                    if let d = Double(v.replacingOccurrences(of: ",", with: ".")) { m.quote.pct = d }
-                                }
-                            Text("%").foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        caption(m.t("qQty"))
-                        NumField(value: Binding(get: { Double(m.quote.qty) },
-                                                set: { m.quote.qty = max(1, Int($0.rounded())) }))
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        caption(m.t("qValidity"))
-                        TextField("", text: $validityText).frame(width: 70)
-                            .onAppear { validityText = String(m.quote.validity) }
-                            .onChange(of: validityText) { _, v in if let i = Int(v), i > 0 { m.quote.validity = i } }
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    caption(m.t("qLabor"))
-                    HStack(spacing: 6) {
-                        NumField(value: $m.quote.laborH)
-                        Text("h ×").foregroundStyle(.secondary)
-                        NumField(value: $m.quote.laborRate)
-                        Text("€/h").foregroundStyle(.secondary)
-                    }
-                }
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        caption(m.t("qExtraPiece"))
-                        HStack(spacing: 6) { NumField(value: $m.quote.extraPiece); Text("€").foregroundStyle(.secondary) }
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        caption(m.t("qShipping"))
-                        HStack(spacing: 6) { NumField(value: $m.quote.shipping); Text("€").foregroundStyle(.secondary) }
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    caption(m.t("qDiscount"))
-                    HStack(spacing: 6) {
-                        NumField(value: $m.quote.discountPct)
-                        Text("% \(m.t("qDiscountFrom"))").foregroundStyle(.secondary)
-                        NumField(value: Binding(get: { Double(m.quote.discountFrom) },
-                                                set: { m.quote.discountFrom = max(2, Int($0.rounded())) }))
-                        Text(m.t("qPiecesShort")).foregroundStyle(.secondary)
-                    }
-                }
-                HStack(spacing: 6) {
-                    Toggle(m.t("qVat"), isOn: $m.quote.vat).font(.system(size: 12))
-                    NumField(value: $m.quote.vatPct)
                     Text("%").foregroundStyle(.secondary)
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(m.t("qNotes").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
-                    TextEditor(text: $m.quote.notes)
-                        .font(.system(size: 12.5)).frame(height: 64)
-                        .scrollContentBackground(.hidden)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.07)))
+            }
+        }
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                caption(m.t("qQty"))
+                NumField(value: Binding(get: { Double(m.quote.qty) },
+                                        set: { m.quote.qty = max(1, Int($0.rounded())) }))
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                caption(m.t("qValidity"))
+                TextField("", text: $validityText).frame(width: 70)
+                    .onAppear { validityText = String(m.quote.validity) }
+                    .onChange(of: validityText) { _, v in if let i = Int(v), i > 0 { m.quote.validity = i } }
+            }
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            caption(m.t("qLabor"))
+            HStack(spacing: 6) {
+                NumField(value: $m.quote.laborH)
+                Text("h ×").foregroundStyle(.secondary)
+                NumField(value: $m.quote.laborRate)
+                Text("€/h").foregroundStyle(.secondary)
+            }
+        }
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                caption(m.t("qExtraPiece"))
+                HStack(spacing: 6) { NumField(value: $m.quote.extraPiece); Text("€").foregroundStyle(.secondary) }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                caption(m.t("qShipping"))
+                HStack(spacing: 6) { NumField(value: $m.quote.shipping); Text("€").foregroundStyle(.secondary) }
+            }
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            caption(m.t("qDiscount"))
+            HStack(spacing: 6) {
+                NumField(value: $m.quote.discountPct)
+                Text("% \(m.t("qDiscountFrom"))").foregroundStyle(.secondary)
+                NumField(value: Binding(get: { Double(m.quote.discountFrom) },
+                                        set: { m.quote.discountFrom = max(2, Int($0.rounded())) }))
+                Text(m.t("qPiecesShort")).foregroundStyle(.secondary)
+            }
+        }
+        HStack(spacing: 6) {
+            Toggle(m.t("qVat"), isOn: $m.quote.vat).font(.system(size: 12))
+            NumField(value: $m.quote.vatPct)
+            Text("%").foregroundStyle(.secondary)
+        }
+        Toggle(m.t("qDetail"), isOn: $m.quote.detail).font(.system(size: 12))
+    }
+
+    @ViewBuilder var headFields: some View {
+        field(m.t("qBiz"), $m.quote.biz)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(m.t("qContact").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
+            TextEditor(text: $m.quote.contact)
+                .font(.system(size: 12.5)).frame(height: 48)
+                .scrollContentBackground(.hidden)
+                .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.07)))
+        }
+        field(m.t("qClient"), $m.quoteClient)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(m.t("qNotes").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
+            TextEditor(text: $m.quote.notes)
+                .font(.system(size: 12.5)).frame(height: 64)
+                .scrollContentBackground(.hidden)
+                .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.07)))
+        }
+    }
+
+    @ViewBuilder var lookFields: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(m.t("qLogo").uppercased()).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).tracking(0.8)
+            HStack(spacing: 8) {
+                if let img = logoNSImage(m.quote.logo) {
+                    Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
+                        .frame(height: 30)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
+                    Button { m.quote.logo = nil } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help(m.t("qLogoDel"))
+                } else {
+                    Button(m.t("qLogoPick")) { pickLogo() }.controlSize(.small)
                 }
-                Toggle(m.t("qDetail"), isOn: $m.quote.detail).font(.system(size: 12))
+            }
+        }
+        // aspetto del documento: grandezza e posizione del logo (solo se c'è), colore
+        if m.quote.logo != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                caption(m.t("qLogoSize"))
+                Slider(value: $m.quote.logoSize, in: 28...140, step: 2)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                caption(m.t("qLogoPos"))
+                Picker("", selection: $m.quote.logoPos) {
+                    Text(m.t("qPosLeft")).tag("left")
+                    Text(m.t("qPosTop")).tag("top")
+                    Text(m.t("qPosRight")).tag("right")
+                }.pickerStyle(.segmented).labelsHidden()
+            }
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            caption(m.t("qAccent"))
+            HStack(spacing: 8) {
+                ColorPicker("", selection: Binding(get: { Color(hex: m.quote.accent) },
+                                                   set: { m.quote.accent = $0.hexString }),
+                            supportsOpacity: false).labelsHidden()
+                if m.quote.accent.lowercased() != QuoteSettings.defaultAccent {
+                    Button(m.t("qAccentReset")) { m.quote.accent = QuoteSettings.defaultAccent }.controlSize(.small)
+                }
+            }
+        }
+        // marchio 3D Print Cost: filigrana e «Generato con» finché non c'è la versione Pro
+        VStack(alignment: .leading, spacing: 6) {
+            caption(m.t("qProTitle"))
+            if m.pro {
+                Label(m.t("qProOn"), systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(.green)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(m.t("qProText")).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Button { m.openSocial(Author.telegramProBot) } label: {
+                            Label(m.t("qProStars"), systemImage: "star.fill")
+                        }
+                        Button { m.openSocial(Author.proCardPage) } label: {
+                            Label(m.t("qProCard"), systemImage: "creditcard.fill")
+                        }
+                    }.buttonStyle(.borderedProminent).controlSize(.small)
+                    Text(m.t("qProHint")).font(.system(size: 10.5)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if GitHubPro.configured {
+                        Button { m.githubPro() } label: {
+                            HStack(spacing: 6) { brandIcon("github", "person.2.fill", 13); Text(m.t("qProGitHub")) }
+                        }.controlSize(.small)
+                    }
+                    // campo su una riga sua: codice e chiave sono lunghi e il testo guida non si taglia
+                    TextField(m.t("qProCode"), text: $proCode)
+                        .textFieldStyle(.roundedBorder).font(.system(size: 11, design: .monospaced))
+                        .onSubmit { submitPro() }
+                        .onChange(of: proCode) { proErr = nil }
+                    HStack(spacing: 6) {
+                        Button(m.t("qProActivate")) { submitPro() }.controlSize(.small).disabled(proBusy)
+                        if proBusy { ProgressView().controlSize(.small) }
+                    }
+                    if let e = proErr {
+                        Text(m.t(e)).font(.system(size: 11)).foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: "9575ff").opacity(0.14)))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: "9575ff").opacity(0.35)))
             }
         }
     }

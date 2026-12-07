@@ -779,13 +779,11 @@
           <div class="qrow"><input type="text" id="proCode" placeholder="${esc(t('qProCode'))}" autocomplete="off" spellcheck="false">
             <button class="btn small" data-act="proCode">${esc(t('qProActivate'))}</button></div>
           <div class="err" id="proErr" hidden>${esc(t('qProBad'))}</div></div></div>`;
-    const form = card(`
-      ${logoRow}
-      ${looks}
-      ${pro}
-      <label class="field"><span>${esc(t('qBiz'))}</span><input type="text" data-quote="biz" value="${esc(q.biz)}"></label>
-      <label class="field"><span>${esc(t('qContact'))}</span><textarea rows="2" data-quote="contact">${esc(q.contact)}</textarea></label>
-      <label class="field"><span>${esc(t('qClient'))}</span><input type="text" data-quote="client" value="${esc(M.quoteClient || '')}"></label>
+    // schede del modulo: Prezzo · Intestazione · Aspetto, a sinistra; l'anteprima a destra
+    const tab = M.quoteTab || 'price';
+    const tabBtn = (id, key) => `<button class="seg${tab === id ? ' on' : ''}" data-qtab="${id}">${esc(t(key))}</button>`;
+    const panes = {
+      price: `
       <div class="field"><span>${esc(t('qMargin'))}</span>
         <div class="row qrow">
           <div class="segbar">${seg('pct', 'qModePct')}${seg('flat', 'qModeFlat')}</div>
@@ -810,8 +808,20 @@
       <div class="row qrow">
         <label class="check"><input type="checkbox" data-qvat ${q.vat ? 'checked' : ''}> ${esc(t('qVat'))}</label>
         <input type="number" min="0" step="1" class="w80" data-quote="vatPct" data-num="1" value="${esc(q.vatPct)}"> %</div>
-      <label class="field"><span>${esc(t('qNotes'))}</span><textarea rows="3" data-quote="notes">${esc(q.notes)}</textarea></label>
-      <label class="check"><input type="checkbox" data-qdetail ${q.detail ? 'checked' : ''}> ${esc(t('qDetail'))}</label>`);
+      <label class="check"><input type="checkbox" data-qdetail ${q.detail ? 'checked' : ''}> ${esc(t('qDetail'))}</label>`,
+      head: `
+      <label class="field"><span>${esc(t('qBiz'))}</span><input type="text" data-quote="biz" value="${esc(q.biz)}"></label>
+      <label class="field"><span>${esc(t('qContact'))}</span><textarea rows="2" data-quote="contact">${esc(q.contact)}</textarea></label>
+      <label class="field"><span>${esc(t('qClient'))}</span><input type="text" data-quote="client" value="${esc(M.quoteClient || '')}"></label>
+      <label class="field"><span>${esc(t('qNotes'))}</span><textarea rows="3" data-quote="notes">${esc(q.notes)}</textarea></label>`,
+      look: `
+      ${logoRow}
+      ${looks}
+      ${pro}`,
+    };
+    const form = card(`
+      <div class="segbar qtabs">${tabBtn('price', 'qTabPrice')}${tabBtn('head', 'qTabHead')}${tabBtn('look', 'qTabLook')}</div>
+      ${panes[tab]}`, 'qform');
 
     // «Esporta PDF» sopra l'anteprima: in fondo al modulo, lungo, non si vedeva
     const preview = loadedFiles().length
@@ -820,7 +830,7 @@
       : card(emptyNozzy(t('qEmpty')));
 
     return `<div class="sub">${esc(t('sQuote'))}</div>
-      <div class="grid2 gap quotegrid">${form}${preview}</div>`;
+      <div class="quotegrid">${form}${preview}</div>`;
   }
 
   /* ---------- viste ---------- */
@@ -1736,6 +1746,12 @@
       if (qpos) {
         M.store.quote.logoPos = qpos.getAttribute('data-qlogopos');
         persist();
+        return render();
+      }
+
+      const qtab = hit('data-qtab');
+      if (qtab) {
+        M.quoteTab = qtab.getAttribute('data-qtab');
         return render();
       }
 
