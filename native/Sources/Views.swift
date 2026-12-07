@@ -932,9 +932,21 @@ struct QuoteView: View {
                                 .padding(.horizontal, 8)
                         }
                         .buttonStyle(.borderedProminent).controlSize(.large)
-                        QuotePaper(m: m)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .shadow(color: .black.opacity(0.45), radius: 22, y: 9)
+                        VStack(spacing: 12) {
+                            QuotePaper(m: m)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .shadow(color: .black.opacity(0.45), radius: 22, y: 9)
+                            // riga Pro: porta alla scheda Aspetto, dove si compra
+                            if !m.pro {
+                                Button { tab = "look" } label: {
+                                    Text("✨ \(m.t("qProNudge")) →").font(.system(size: 12.5))
+                                        .padding(.horizontal, 16).padding(.vertical, 7)
+                                        .background(Capsule().fill(Color(hex: "9575ff").opacity(0.16)))
+                                        .overlay(Capsule().stroke(Color(hex: "9575ff").opacity(0.4)))
+                                        .contentShape(Capsule())
+                                }.buttonStyle(.plain)
+                            }
+                        }
                     }.fixedSize(horizontal: true, vertical: false)
                 }
             }

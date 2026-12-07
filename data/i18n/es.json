@@ -118,6 +118,7 @@
   "qPerPiece": "Precio por pieza: %@",
   "qMadeWith": "Generado con %@",
   "qProTitle": "Marca 3D Print Cost",
+  "qProNudge": "¿Quieres quitar la marca de agua y el logotipo? Pásate a la versión Pro",
   "qTabPrice": "Precio",
   "qTabHead": "Datos",
   "qTabLook": "Aspecto",

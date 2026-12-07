@@ -826,7 +826,8 @@
     // «Esporta PDF» sopra l'anteprima: in fondo al modulo, lungo, non si vedeva
     const preview = loadedFiles().length
       ? `<div class="qside"><div class="qbar"><button class="btn primary big" data-act="quoteExport">🧾 ${esc(t('qExport'))}</button></div>
-          <div id="qprev"><style>${QP_CSS}</style>${quoteInner()}</div></div>`
+          <div id="qprev"><style>${QP_CSS}</style>${quoteInner()}</div>
+          ${M.store.pro ? '' : `<button class="qpronudge" data-qtab="look">✨ ${esc(t('qProNudge'))} →</button>`}</div>`
       : card(emptyNozzy(t('qEmpty')));
 
     return `<div class="sub">${esc(t('sQuote'))}</div>
