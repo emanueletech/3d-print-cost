@@ -4,6 +4,7 @@
  * Stessa logica dell'app macOS (Slicer.analyze), ma senza /usr/bin/unzip.
  */
 const zip = require('./zip');
+const PlateFit = require('../renderer/platefit');
 
 const ENTRY_SLICE = 'Metadata/slice_info.config';
 const ENTRY_PROJECT = 'Metadata/project_settings.config';
@@ -55,7 +56,8 @@ function parseProject(file) {
 
 /**
  * Analizza un .3mf già slicato.
- * → { plates:[{index,seconds,grams,colorGrams}], seconds, grams, perColor, printer }
+ * → { plates:[{index,seconds,grams,colorGrams,rects}], seconds, grams, perColor, printer }
+ *   rects: [[larghezza, profondità]] in mm dei pezzi sul piatto, o null se il file non li ha
  * → { error: 'not3mf' | 'notSliced' }
  */
 function analyze(file) {
@@ -112,6 +114,12 @@ function analyze(file) {
   }
 
   if (!plates.length) return { error: 'notSliced', printer: proj.printer };
+  // ingombro dei pezzi di ogni piatto (Metadata/plate_N.json): serve a Ottimizza piatti
+  const boxes = zip.readMany(file, plates.map((p) => `Metadata/plate_${p.index}.json`));
+  for (const p of plates) {
+    const raw = boxes[`Metadata/plate_${p.index}.json`];
+    p.rects = raw ? PlateFit.rectsFromJSON(raw.toString('utf8')) : null;
+  }
   return { plates, seconds, grams, perColor, printer: proj.printer };
 }
 

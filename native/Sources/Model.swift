@@ -9,6 +9,9 @@ struct PlateInfo: Identifiable {
     let seconds: Double
     let grams: Double
     let colorGrams: [String: Double]   // "#HEX|PLA Type" -> grammi su questo piatto
+    /// ingombro dei pezzi sul piatto, [larghezza, profondità] in mm (Metadata/plate_N.json);
+    /// nil se il file non lo dice. Serve a Ottimizza piatti (PlateFit).
+    var rects: [[Double]]? = nil
     var colorKeys: [String] { Array(colorGrams.keys) }
 }
 
@@ -30,6 +33,7 @@ struct FileAnalysis {
     var grams: Double
     var perColor: [String: Double]   // key -> grams
     var failed: [Int] = []           // piatti che non si sono potuti slicare
+    var printer: String = ""         // printer_model del progetto (per il piatto di PlateFit)
 }
 
 enum LoadState { case sliced(FileAnalysis), notSliced, error(String) }
@@ -115,14 +119,16 @@ enum Slicer {
         }
     }
 
-    struct Project { var slotColors: [String]; var slotTypes: [String]; var slotKinds: [String]; var objSlot: [String: Int] }
+    struct Project { var slotColors: [String]; var slotTypes: [String]; var slotKinds: [String]; var objSlot: [String: Int]; var printer: String = "" }
 
     static func parseProject(_ file: String) -> Project {
         var colors: [String] = [], types: [String] = [], kinds: [String] = [], objSlot: [String: Int] = [:]
+        var printer = ""
         if let ps = unzipEntry(file, "Metadata/project_settings.config"),
            let data = ps.data(using: .utf8),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             colors = (obj["filament_colour"] as? [String] ?? []).map { $0.uppercased() }
+            printer = obj["printer_model"] as? String ?? ""
             // tipo materiale per slot (PLA/PETG/ABS…): guida la scelta dei profili (v1.2 M5)
             kinds = (obj["filament_type"] as? [String] ?? []).map { $0.uppercased() }
             // etichetta per i costi: i non-PLA usano il loro materiale vero, così il
@@ -143,7 +149,7 @@ enum Slicer {
                 }
             }
         }
-        return Project(slotColors: colors, slotTypes: types, slotKinds: kinds, objSlot: objSlot)
+        return Project(slotColors: colors, slotTypes: types, slotKinds: kinds, objSlot: objSlot, printer: printer)
     }
 
     static func analyze(_ file: String) -> LoadState {
@@ -172,10 +178,12 @@ enum Slicer {
             // l'indice reale del piatto sta nel file: un export con il solo
             // piatto 5 deve restare "piatto 5", non diventare il piatto 1
             let idx = matches("key=\"index\" value=\"(\\d+)\"", b).first.flatMap { Int($0[1]) } ?? (plates.count + 1)
-            plates.append(PlateInfo(index: idx, seconds: secs, grams: pg, colorGrams: plateColors))
+            // ingombro dei pezzi: Metadata/plate_N.json (bbox_objects), come app/lib/threemf.js
+            let rects = unzipEntry(file, "Metadata/plate_\(idx).json").flatMap { PlateFit.rects(json: $0) }
+            plates.append(PlateInfo(index: idx, seconds: secs, grams: pg, colorGrams: plateColors, rects: rects))
         }
         if plates.isEmpty { return .notSliced }
-        return .sliced(FileAnalysis(plates: plates, seconds: seconds, grams: grams, perColor: perColor))
+        return .sliced(FileAnalysis(plates: plates, seconds: seconds, grams: grams, perColor: perColor, printer: proj.printer))
     }
 
     /// Slicing con Bambu Studio CLI (profilo H2C), con fallback di riposizionamento
@@ -263,7 +271,7 @@ enum Slicer {
         // estrae l'unico piatto dall'export e gli restituisce il numero del progetto
         func single(_ n: Int) -> PlateInfo? {
             guard case .sliced(let a) = analyze(out), let p = a.plates.first else { return nil }
-            return PlateInfo(index: n, seconds: p.seconds, grams: p.grams, colorGrams: p.colorGrams)
+            return PlateInfo(index: n, seconds: p.seconds, grams: p.grams, colorGrams: p.colorGrams, rects: p.rects)
         }
         func pack(_ plates: [PlateInfo], failed: [Int]) -> LoadState {
             var perColor: [String: Double] = [:]

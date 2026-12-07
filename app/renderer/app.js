@@ -303,10 +303,16 @@
     return b;
   }
 
-  /** piatti leggeri dello stesso colore accorpabili su un piatto H2C */
+  /**
+   * piatti leggeri dello stesso colore accorpabili su un piatto: se il file dice quanto
+   * spazio occupano i pezzi (plate_N.json) si dispongono davvero sul piatto della sua
+   * stampante (PlateFit); altrimenti la stima di prima, ~3 piatti piccoli per piatto.
+   */
   function mergeAdvice() {
     const out = [];
+    const limits = { maxSeconds: MERGE_MAX_H * 3600, maxGrams: MERGE_MAX_G };
     for (const f of loadedFiles()) {
+      const bed = window.PlateFit.bedFor(f.analysis.printer || selectedPrinter().name);
       const groups = {};
       for (const p of f.analysis.plates) {
         if (f.excluded.has(p.index)) continue;
@@ -316,10 +322,11 @@
       }
       for (const [key, plates] of Object.entries(groups)) {
         if (plates.length < 2) continue;
-        // ~3 piatti piccoli per piatto, ma senza superare tempo e grammi di un piatto pieno
         const secs = plates.reduce((s, p) => s + p.seconds, 0);
         const grams = plates.reduce((s, p) => s + p.grams, 0);
-        const target = Math.max(1, Math.ceil(plates.length / 3), Math.ceil(secs / (MERGE_MAX_H * 3600)), Math.ceil(grams / MERGE_MAX_G));
+        const packed = window.PlateFit.pack(plates, bed, limits);
+        const target = packed != null ? packed
+          : Math.max(1, Math.ceil(plates.length / 3), Math.ceil(secs / limits.maxSeconds), Math.ceil(grams / MERGE_MAX_G));
         if (target >= plates.length) continue;
         out.push({
           file: f.name.replace(/\.3mf$/i, ''),
@@ -327,6 +334,7 @@
           from: plates.map((p) => p.index),
           to: target,
           saved: (plates.length - target) * SETUP_MIN,
+          bed: packed != null ? bed : null, // spazio controllato su questo piatto
         });
       }
     }
@@ -1198,10 +1206,13 @@
             (a) => `<div class="merge">
           <span class="chip">${a.colors.map((k) => `<i class="sw" style="background:${esc(k.split('|')[0])}"></i>`).join('')}${esc(a.file)}</span>
           <span class="chip">${esc(t('thPlates'))} ${a.from.join(', ')}</span><span class="arrow">→</span>
-          <span class="chip green">${a.to} ${esc(t(a.to === 1 ? 'plateOne' : 'plateMany'))}</span><span class="gain">−${a.saved} min</span></div>`
+          <span class="chip green">${a.to} ${esc(t(a.to === 1 ? 'plateOne' : 'plateMany'))}</span>
+          ${a.bed ? `<span class="chip fit" title="${esc(t('fitOk'))}">📐 ${a.bed.w / 10} × ${a.bed.h / 10} cm</span>` : ''}<span class="gain">−${a.saved} min</span></div>`
           )
           .join('') +
-        `<div class="hint">💡 ${esc(t('rule'))} <b>${(advice.reduce((s, a) => s + a.saved, 0) / 60).toFixed(1)} ${esc(t('hours'))}</b></div>`
+        `<div class="hint">💡 ${esc(t('rule'))} <b>${(advice.reduce((s, a) => s + a.saved, 0) / 60).toFixed(1)} ${esc(t('hours'))}</b></div>` +
+        (advice.some((a) => a.bed) ? `<div class="hint">📐 ${esc(t('fitOk'))}</div>` : '') +
+        (advice.some((a) => !a.bed) ? `<div class="hint">${esc(t('fitUnknown'))}</div>` : '')
       : emptyNozzy(t(loadedFiles().length ? 'noMerge' : 'noPlates'));
     return `<div class="sub">${esc(t('sPlates'))}</div>${card(body, 'pad0 merges')}`;
   }

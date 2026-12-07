@@ -1527,6 +1527,12 @@ struct PlatesView: View {
                             Text("\(m.t("thPlates")) \(a.from.map(String.init).joined(separator: ", "))").font(.system(size: 11.5, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(.white.opacity(0.1)))
                             Image(systemName: "arrow.right").font(.system(size: 10)).foregroundStyle(.secondary)
                             Text("\(a.to) \(m.t(a.to == 1 ? "plateOne" : "plateMany"))").font(.system(size: 11.5, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(.green.opacity(0.18)))
+                            if let bed = a.bed {
+                                Text("📐 \(String(format: "%g", bed.w / 10)) × \(String(format: "%g", bed.h / 10)) cm")
+                                    .font(.system(size: 11.5, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 5)
+                                    .background(Capsule().fill(Color(hex: "4aa3ff").opacity(0.14)))
+                                    .help(m.t("fitOk"))
+                            }
                             Spacer()
                             Text("−\(a.saved) min").font(.system(size: 12, weight: .bold)).foregroundStyle(.green)
                         }.padding(.horizontal, 8).padding(.vertical, 10).overlay(Rectangle().fill(.white.opacity(0.06)).frame(height: 1), alignment: .top)
@@ -1537,6 +1543,14 @@ struct PlatesView: View {
                             Image(systemName: "lightbulb.fill").font(.system(size: 11)).foregroundStyle(.yellow)
                             Text("\(m.t("rule")) \(String(format:"%.1f", tot)) \(m.t("hours"))").font(.system(size: 12)).foregroundStyle(.secondary)
                         }.padding(.horizontal, 8).padding(.vertical, 11)
+                        if m.mergeAdvice.contains(where: { $0.bed != nil }) {
+                            Text("📐 \(m.t("fitOk"))").font(.system(size: 12)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 8).padding(.bottom, 8)
+                        }
+                        if m.mergeAdvice.contains(where: { $0.bed == nil }) {
+                            Text(m.t("fitUnknown")).font(.system(size: 12)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 8).padding(.bottom, 11)
+                        }
                     }
                 }
             }

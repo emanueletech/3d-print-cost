@@ -366,7 +366,10 @@ final class AppModel: ObservableObject {
         return b
     }
 
-    struct MergeAdvice: Identifiable { let id = UUID(); let file: String; let colors: [String]; let from: [Int]; let to: Int; let saved: Int }
+    struct MergeAdvice: Identifiable {
+        let id = UUID(); let file: String; let colors: [String]; let from: [Int]; let to: Int; let saved: Int
+        var bed: PlateFit.Bed? = nil   // spazio controllato su questo piatto (nil = solo tempo e grammi)
+    }
     /// un piatto accorpato non dovrebbe superare queste soglie (oltre, i pezzi difficilmente ci stanno)
     static let mergeMaxH = 8.0
     static let mergeMaxG = 400.0
@@ -380,16 +383,21 @@ final class AppModel: ObservableObject {
                 let key = p.colorKeys.sorted().joined(separator: "+")
                 groups[key.isEmpty ? "x" : key, default: []].append(p)
             }
+            let printerName = (f.analysis?.printer).flatMap { $0.isEmpty ? nil : $0 } ?? selectedPrinter?.name ?? ""
+            let bed = PlateFit.bed(for: printerName)
             for (key, plates) in groups where plates.count >= 2 {
-                // ~3 piatti piccoli per piatto, ma senza superare tempo e grammi di un piatto pieno
+                // con l'ingombro dei pezzi si dispongono davvero sul piatto (PlateFit);
+                // senza, la stima di prima: ~3 piatti piccoli per piatto
                 let secs = plates.reduce(0.0) { $0 + Double($1.seconds) }
                 let grams = plates.reduce(0.0) { $0 + Double($1.grams) }
-                let target = max(1, Int(ceil(Double(plates.count) / 3.0)),
-                                 Int(ceil(secs / (Self.mergeMaxH * 3600))), Int(ceil(grams / Self.mergeMaxG)))
+                let packed = PlateFit.pack(plates, bed: bed, maxSeconds: Self.mergeMaxH * 3600, maxGrams: Self.mergeMaxG)
+                let target = packed ?? max(1, Int(ceil(Double(plates.count) / 3.0)),
+                                           Int(ceil(secs / (Self.mergeMaxH * 3600))), Int(ceil(grams / Self.mergeMaxG)))
                 if target >= plates.count { continue }
                 out.append(MergeAdvice(file: f.name.replacingOccurrences(of: ".3mf", with: ""),
                     colors: key == "x" ? [] : key.split(separator: "+").map(String.init),
-                    from: plates.map { $0.index }, to: target, saved: (plates.count - target) * 8))
+                    from: plates.map { $0.index }, to: target, saved: (plates.count - target) * 8,
+                    bed: packed != nil ? bed : nil))
             }
         }
         return out.sorted { $0.saved > $1.saved }
@@ -852,5 +860,96 @@ extension Color {
         guard let c = NSColor(self).usingColorSpace(.sRGB) else { return "#22242b" }
         let v = [c.redComponent, c.greenComponent, c.blueComponent].map { min(255, max(0, Int(($0 * 255).rounded()))) }
         return String(format: "#%02x%02x%02x", v[0], v[1], v[2])
+    }
+}
+
+
+// MARK: - Ottimizza piatti: i pezzi ci stanno sul piatto?
+// Come app/renderer/platefit.js: i rettangoli del primo strato di ogni pezzo
+// (Metadata/plate_N.json, bbox_objects) si dispongono a scaffali sul piatto della
+// stampante del file, con un margine per brim e distanza tra i pezzi.
+enum PlateFit {
+    struct Bed: Equatable { var w: Double; var h: Double; var known: Bool }
+    /// margine attorno a ogni pezzo, in mm
+    static let gap = 8.0
+    /// piatto (mm, X × Y) per nome della stampante; il più specifico prima
+    static let beds: [(String, Double, Double)] = [
+        ("a1\\s*mini", 180, 180),
+        ("\\bh2s\\b", 340, 320),
+        ("\\bh2[cd]\\b", 325, 320),
+        ("\\b(a1|p1[ps]|p2s|x1[ce]?|x1e)\\b", 256, 256),
+        ("k1\\s*max", 300, 300),
+        ("\\bk1c?\\b", 220, 220),
+        ("centauri", 256, 256),
+        ("neptune\\s*4\\s*pro", 225, 225),
+        ("core\\s*one", 250, 220),
+        ("\\bmk[34]s?\\b", 250, 210),
+        ("\\bu1\\b", 270, 270),
+    ]
+    static func bed(for name: String) -> Bed {
+        for (pattern, w, h) in beds where name.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil {
+            return Bed(w: w, h: h, known: true)
+        }
+        return Bed(w: 256, h: 256, known: false)
+    }
+
+    /// rettangoli [larghezza, profondità] dal plate_N.json; nil se non ci sono
+    static func rects(json: String) -> [[Double]]? {
+        guard let data = json.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let objs = obj["bbox_objects"] as? [[String: Any]] else { return nil }
+        let out: [[Double]] = objs.compactMap { o in
+            guard let b = o["bbox"] as? [Double], b.count >= 4, b[2] > b[0], b[3] > b[1] else { return nil }
+            return [b[2] - b[0], b[3] - b[1]]
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    struct Shelf { var y: Double; var h: Double; var x: Double }
+
+    /// mette i rettangoli sugli scaffali già occupati; nil se non ci stanno
+    static func place(_ shelves: [Shelf], _ rects: [[Double]], _ bed: Bed) -> [Shelf]? {
+        let W = bed.w + gap, H = bed.h + gap
+        var out = shelves
+        let rs = rects.map { [max($0[0], $0[1]) + gap, min($0[0], $0[1]) + gap] }
+            .sorted { $0[1] != $1[1] ? $0[1] > $1[1] : $0[0] > $1[0] }
+        for r in rs {
+            var done = false
+            for (w, h) in [(r[0], r[1]), (r[1], r[0])] where w <= W && h <= H {
+                if let i = out.firstIndex(where: { h <= $0.h && $0.x + w <= W }) {
+                    out[i].x += w; done = true; break
+                }
+                let top = out.reduce(0.0) { max($0, $1.y + $1.h) }
+                if top + h <= H { out.append(Shelf(y: top, h: h, x: w)); done = true; break }
+            }
+            if !done { return nil }
+        }
+        return out
+    }
+
+    /// quanti piatti servono per stampare insieme questi piatti (ognuno resta intero);
+    /// nil se a un piatto manca l'ingombro
+    static func pack(_ plates: [PlateInfo], bed: Bed, maxSeconds: Double, maxGrams: Double) -> Int? {
+        guard !plates.isEmpty, plates.allSatisfy({ !($0.rects ?? []).isEmpty }) else { return nil }
+        func area(_ p: PlateInfo) -> Double { (p.rects ?? []).reduce(0) { $0 + ($1[0] + gap) * ($1[1] + gap) } }
+        struct Bin { var shelves: [Shelf]; var seconds: Double; var grams: Double }
+        var bins: [Bin] = []
+        for p in plates.sorted(by: { area($0) > area($1) }) {
+            let rects = p.rects ?? []
+            var ok = false
+            for i in bins.indices {
+                if bins[i].seconds + p.seconds > maxSeconds || bins[i].grams + p.grams > maxGrams { continue }
+                if let next = place(bins[i].shelves, rects, bed) {
+                    bins[i].shelves = next; bins[i].seconds += p.seconds; bins[i].grams += p.grams
+                    ok = true; break
+                }
+            }
+            // da solo resta sul suo piatto, anche se la disposizione a scaffali non lo ricostruisce
+            if !ok {
+                bins.append(Bin(shelves: place([], rects, bed) ?? [Shelf(y: 0, h: bed.h + gap, x: bed.w + gap)],
+                                seconds: p.seconds, grams: p.grams))
+            }
+        }
+        return bins.count
     }
 }

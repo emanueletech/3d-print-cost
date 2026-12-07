@@ -569,6 +569,56 @@ check('il rimappato segue il letto della macchina di destinazione', () => {
   assert.strictEqual(cfg.printable_height, '250', 'altezza della macchina passata');
 });
 
+/* ---------- Ottimizza piatti: i pezzi ci stanno sul piatto? ---------- */
+
+console.log('ingombro');
+const PlateFit = require('../renderer/platefit');
+check('piatto per stampante: A1 mini piccolo, sconosciuta 256 × 256', () => {
+  assert.deepStrictEqual(PlateFit.bedFor('Bambu Lab A1 mini'), { w: 180, h: 180, known: true });
+  assert.deepStrictEqual(PlateFit.bedFor('Bambu Lab A1'), { w: 256, h: 256, known: true });
+  assert.deepStrictEqual(PlateFit.bedFor('Bambu Lab H2C'), { w: 325, h: 320, known: true });
+  assert.deepStrictEqual(PlateFit.bedFor('Bambu Lab X1 Carbon'), { w: 256, h: 256, known: true });
+  assert.deepStrictEqual(PlateFit.bedFor('Stampante misteriosa'), { w: 256, h: 256, known: false });
+});
+check('rettangoli dal plate_N.json di Bambu Studio', () => {
+  const json = JSON.stringify({ bbox_all: [10, 10, 90, 60], bbox_objects: [
+    { id: 1, name: 'a', area: 900, layer_height: 0.2, bbox: [10, 10, 40, 40] },
+    { id: 2, name: 'b', area: 500, layer_height: 0.2, bbox: [50, 10, 90, 60] },
+  ] });
+  assert.deepStrictEqual(PlateFit.rectsFromJSON(json), [[30, 30], [40, 50]]);
+  assert.strictEqual(PlateFit.rectsFromJSON('{}'), null);
+  assert.strictEqual(PlateFit.rectsFromJSON('non json'), null);
+});
+check('pezzi piccoli: tre piatti in uno; pezzi grandi: restano separati', () => {
+  const lim = { maxSeconds: 8 * 3600, maxGrams: 400 };
+  const small = (i) => ({ index: i, seconds: 1800, grams: 20, rects: [[40, 40]] });
+  assert.strictEqual(PlateFit.pack([small(1), small(2), small(3)], PlateFit.bedFor('A1 mini'), lim), 1);
+  // 170 × 170 + margine: uno per piatto sia sulla A1 mini (180 × 180) sia sulla H2C (325 × 320)
+  const big = (i) => ({ index: i, seconds: 1800, grams: 20, rects: [[170, 170]] });
+  assert.strictEqual(PlateFit.pack([big(1), big(2), big(3)], PlateFit.bedFor('A1 mini'), lim), 3);
+  assert.strictEqual(PlateFit.pack([big(1), big(2)], PlateFit.bedFor('H2C'), lim), 2);
+  // stessi pezzi medi: la A1 mini ne tiene meno della H2C
+  const mid = (i) => ({ index: i, seconds: 600, grams: 10, rects: [[80, 70]] });
+  const six = [1, 2, 3, 4, 5, 6].map(mid);
+  assert.ok(PlateFit.pack(six, PlateFit.bedFor('A1 mini'), lim) > PlateFit.pack(six, PlateFit.bedFor('H2C'), lim));
+  // il limite di tempo vale anche se lo spazio basta
+  const long = (i) => ({ index: i, seconds: 5 * 3600, grams: 20, rects: [[20, 20]] });
+  assert.strictEqual(PlateFit.pack([long(1), long(2)], PlateFit.bedFor('H2C'), lim), 2);
+  // senza rettangoli non si sa: null (si usa la stima di prima)
+  assert.strictEqual(PlateFit.pack([small(1), { index: 2, seconds: 1, grams: 1, rects: null }], PlateFit.bedFor('A1'), lim), null);
+});
+check('analyze legge l’ingombro dei pezzi dal 3mf', () => {
+  const withBoxes = path.join(tmp, 'ingombro.3mf');
+  zip.write(withBoxes, [
+    { name: 'Metadata/slice_info.config', data: Buffer.from(SLICE_INFO) },
+    { name: 'Metadata/project_settings.config', data: Buffer.from(PROJECT_SETTINGS) },
+    { name: 'Metadata/plate_2.json', data: Buffer.from(JSON.stringify({ bbox_objects: [{ bbox: [0, 0, 25, 10] }] })) },
+  ]);
+  const a = threemf.analyze(withBoxes);
+  assert.strictEqual(a.plates[0].rects, null); // piatto 1 senza plate_1.json
+  assert.deepStrictEqual(a.plates[1].rects, [[25, 10]]);
+});
+
 /* ---------- costo per file (v1.3, confronto stampanti) ---------- */
 
 console.log('costo');
