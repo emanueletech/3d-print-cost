@@ -47,6 +47,10 @@ struct RootView: View {
                     .id(st.id)
                     .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { m.stage = nil } }
             }
+            // contributori: accesso con GitHub in primo piano
+            if let g = m.gh {
+                GitHubSheetView(g: g).transition(.opacity)
+            }
             // file trascinato sulla finestra: Nozzy si emoziona
             if dragOver {
                 NozzyStageView(mood: .excited, title: "").allowsHitTesting(false)
@@ -1001,17 +1005,9 @@ struct QuoteView: View {
                             Text(m.t("qProHint")).font(.system(size: 10.5)).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             if GitHubPro.configured {
-                                Button { Task { await m.githubPro() } } label: {
-                                    Label(m.t("qProGitHub"), systemImage: "person.2.fill")
+                                Button { m.githubPro() } label: {
+                                    HStack(spacing: 6) { brandIcon("github", "person.2.fill", 13); Text(m.t("qProGitHub")) }
                                 }.controlSize(.small)
-                                if let code = m.ghCode {
-                                    Text(code).font(.system(size: 15, weight: .bold, design: .monospaced))
-                                        .foregroundStyle(.green).textSelection(.enabled)
-                                }
-                                if let msg = m.ghMsg {
-                                    Text(msg).font(.system(size: 11))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
                             }
                             // campo su una riga sua: codice e chiave sono lunghi e il testo guida non si taglia
                             TextField(m.t("qProCode"), text: $proCode)
@@ -1957,4 +1953,154 @@ struct NozzyHero: View {
     let p = NSOpenPanel(); p.allowedContentTypes = [UTType("com.microsoft.3mf") ?? .data]
     p.allowsMultipleSelection = true; p.canChooseFiles = true
     if p.runModal() == .OK { m.add(paths: p.urls.map { $0.path }) }
+}
+
+// MARK: - Contributori: finestra «Accedi con GitHub»
+
+/// In primo piano con l'app sfocata dietro, come NozzyStageView: tre passaggi (copia il
+/// codice, apri GitHub, autorizza) e Nozzy che cambia faccia e frase a ogni passo.
+struct GitHubSheetView: View {
+    @EnvironmentObject var m: AppModel
+    var g: AppModel.GhSheet
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var nozzy: (NozzyMood, String) {
+        switch g.step {
+        case .start: return (.work, m.t("ghStarting"))
+        case .code: return g.opened ? (.idle, m.t("ghSay3")) : g.copied ? (.excited, m.t("ghSay2")) : (.wave, m.t("ghSay1"))
+        case .ok: return (.happy, m.t("qProThanks"))
+        case .not: return (.sad, m.t("ghSayNot"))
+        case .fail: return (.sad, m.t("ghSayFail"))
+        }
+    }
+    private var border: Color {
+        switch g.step {
+        case .ok: return Color.green.opacity(0.55)
+        case .not, .fail: return Color.orange.opacity(0.5)
+        default: return Color.white.opacity(0.14)
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            Color(hex: "0a0e1e").opacity(0.45)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) {
+                    NozzyView(mood: nozzy.0, size: 128)
+                    Text(nozzy.1).font(.system(size: 15, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 16).padding(.vertical, 11)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: "30354b")))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: "454a5f"), lineWidth: 1))
+                }
+                card
+            }
+            .frame(width: 480)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.94)
+        }
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .opacity(shown ? 1 : 0)
+        .onAppear {
+            withAnimation(reduceMotion ? .none : .spring(response: 0.35, dampingFraction: 0.7)) { shown = true }
+        }
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                brandIcon("github", "person.crop.circle", 30).foregroundStyle(.white)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(m.t("ghTitle")).font(.system(size: 17, weight: .bold))
+                    Text(m.t("ghNoPerm")).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            switch g.step {
+            case .start:
+                waiting(m.t("ghStarting"))
+            case .code:
+                step(1, done: g.copied, active: !g.copied, m.t("ghStep1")) {
+                    HStack(spacing: 10) {
+                        Text(g.code).font(.system(size: 22, weight: .bold, design: .monospaced)).tracking(2)
+                            .foregroundStyle(Color(hex: "7be0a6")).textSelection(.enabled)
+                            .padding(.horizontal, 14).padding(.vertical, 6)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(.black.opacity(0.3)))
+                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: "7be0a6").opacity(0.3)))
+                        Button { m.ghCopy() } label: {
+                            Label(m.t(g.copied ? "ghCopied" : "ghCopy"), systemImage: g.copied ? "checkmark" : "doc.on.doc")
+                        }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .tint(g.copied ? Color.white.opacity(0.16) : Color.accentColor)
+                    }
+                }
+                step(2, done: g.opened, active: g.copied && !g.opened, m.t("ghStep2")) {
+                    Button { m.ghOpen() } label: {
+                        HStack(spacing: 7) { brandIcon("github", "safari", 15); Text(m.t("ghOpen")) }
+                    }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .tint(g.copied && !g.opened ? Color.accentColor : Color.white.opacity(0.16))
+                }
+                step(3, done: false, active: g.opened, m.t("ghStep3")) {
+                    if g.opened { waiting(m.t("ghWaiting")) }
+                }
+            case .ok:
+                Text(m.tf("ghOk", g.login)).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+            case .not:
+                Text(m.tf("qProGhNot", g.login)).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+            case .fail:
+                Text(g.err).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 8) {
+                Spacer()
+                switch g.step {
+                case .ok:
+                    Button(m.t("ghClose")) { m.ghClose() }.buttonStyle(.borderedProminent).keyboardShortcut(.cancelAction)
+                case .not:
+                    Button(m.t("ghHowTo")) { NSWorkspace.shared.open(Community.guide) }
+                    Button(m.t("ghClose")) { m.ghClose() }.buttonStyle(.borderedProminent).keyboardShortcut(.cancelAction)
+                case .fail:
+                    Button(m.t("ghClose")) { m.ghClose() }.keyboardShortcut(.cancelAction)
+                    Button(m.t("ghRetry")) { m.githubPro() }.buttonStyle(.borderedProminent)
+                default:
+                    Button(m.t("ghCancel")) { m.ghClose() }.keyboardShortcut(.cancelAction)
+                }
+            }
+            .controlSize(.large).padding(.top, 4)
+        }
+        .padding(.horizontal, 22).padding(.vertical, 20)
+        .background(RoundedRectangle(cornerRadius: 20).fill(Color(hex: "1b1f33").opacity(0.94)))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(border, lineWidth: 1))
+        .shadow(color: .black.opacity(0.45), radius: 25, y: 18)
+    }
+
+    private func waiting(_ text: String) -> some View {
+        HStack(spacing: 9) {
+            ProgressView().controlSize(.small)
+            Text(text).font(.system(size: 12.5)).foregroundStyle(.secondary)
+        }
+    }
+
+    private func step<Extra: View>(_ n: Int, done: Bool, active: Bool, _ title: String,
+                                   @ViewBuilder _ extra: () -> Extra) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                Circle().fill(done ? Color(hex: "3fb56c") : active ? Color.accentColor : Color.white.opacity(0.12))
+                if done {
+                    Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
+                } else {
+                    Text("\(n)").font(.system(size: 13, weight: .bold))
+                }
+            }
+            .frame(width: 26, height: 26)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.system(size: 13.5, weight: active ? .semibold : .regular))
+                extra()
+            }
+            .padding(.top, 3)
+        }
+        .opacity(active || done ? 1 : 0.55)
+    }
 }

@@ -43,6 +43,9 @@ contextBridge.exposeInMainWorld('api', {
   openProCard: () => ipcRenderer.invoke('pro:openCard'),
   githubStart: () => ipcRenderer.invoke('pro:githubStart'),
   githubWait: () => ipcRenderer.invoke('pro:githubWait'),
+  githubCopy: () => ipcRenderer.invoke('pro:githubCopy'),
+  githubOpen: () => ipcRenderer.invoke('pro:githubOpen'),
+  githubCancel: () => ipcRenderer.invoke('pro:githubCancel'),
 
   open: (url) => ipcRenderer.invoke('shell:open', url),
 

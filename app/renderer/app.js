@@ -775,8 +775,7 @@
           <div class="qrow"><button class="btn small primary" data-act="proBuy">⭐ ${esc(t('qProStars'))}</button>
             <button class="btn small primary" data-act="proCard">💳 ${esc(t('qProCard'))}</button></div>
           <p class="hint">${esc(t('qProHint'))}</p>
-          ${M.github ? `<button class="btn small" data-act="proGitHub"${M.ghBusy ? ' disabled' : ''}>🤝 ${esc(t('qProGitHub'))}</button>` : ''}
-          ${M.ghMsg ? `<p class="hint gh">${M.ghMsg}</p>` : ''}
+          ${M.github ? `<button class="btn small ghbtn" data-act="proGitHub"><span class="ghmark">${BRAND_ICONS.github}</span> ${esc(t('qProGitHub'))}</button>` : ''}
           <div class="qrow"><input type="text" id="proCode" placeholder="${esc(t('qProCode'))}" autocomplete="off" spellcheck="false">
             <button class="btn small" data-act="proCode">${esc(t('qProActivate'))}</button></div>
           <div class="err" id="proErr" hidden>${esc(t('qProBad'))}</div></div></div>`;
@@ -1512,30 +1511,90 @@
     proOn();
   }
   // contributori: accesso con GitHub (device flow), poi controllo dell'elenco su GitHub
+  /* ---------- contributori: finestra «Accedi con GitHub» ----------
+   * In primo piano con l'app sfocata dietro, come Nozzy: tre passaggi (copia il codice,
+   * apri GitHub, autorizza) e Nozzy che cambia faccia a ogni passo. */
   async function proGitHub() {
-    if (M.ghBusy) return;
-    M.ghBusy = true;
-    M.ghMsg = '';
-    render();
+    const run = (M.ghRun = (M.ghRun || 0) + 1);
+    M.gh = { step: 'start' };
+    renderGh();
     const s = await api.githubStart();
+    if (run !== M.ghRun) return;
     if (s.error) {
-      M.ghBusy = false;
-      M.ghMsg = esc(t(s.error === 'off' ? 'qProGhFail' : 'qProNet'));
-      return render();
+      M.gh = { step: 'fail', err: t(s.error === 'off' ? 'qProGhFail' : 'ghNet') };
+      return renderGh();
     }
-    M.ghMsg = fmt(esc(t('qProGhCode')), `<b class="code">${esc(s.code)}</b>`);
-    render();
+    M.gh = { step: 'code', code: s.code, copied: false, opened: false };
+    renderGh();
     const r = await api.githubWait();
-    if (r.reason === 'cancelled') return; // è partito un altro accesso
-    M.ghBusy = false;
+    if (run !== M.ghRun || r.reason === 'cancelled') return;
     if (r.ok) {
-      M.ghMsg = '';
-      return proOn();
+      M.gh = { step: 'ok', login: r.login || '' };
+      M.store.pro = true;
+      render();
+    } else if (r.reason === 'notContributor') {
+      M.gh = { step: 'not', login: r.login || '' };
+    } else {
+      M.gh = { step: 'fail', err: t(r.reason === 'net' ? 'ghNet' : 'qProGhFail') };
     }
-    M.ghMsg = r.reason === 'notContributor'
-      ? fmt(esc(t('qProGhNot')), `<b>${esc(r.login || '')}</b>`)
-      : esc(t(r.reason === 'net' ? 'qProNet' : 'qProGhFail'));
-    render();
+    renderGh();
+  }
+  function ghClose() {
+    M.ghRun = (M.ghRun || 0) + 1;
+    if (M.gh && (M.gh.step === 'start' || M.gh.step === 'code')) api.githubCancel();
+    M.gh = null;
+    const el = $('#ghsheet');
+    el.classList.remove('on');
+    setTimeout(() => { if (!M.gh) el.hidden = true; }, 220);
+  }
+  function renderGh() {
+    const el = $('#ghsheet');
+    const g = M.gh;
+    if (!g) return;
+    const waiting = g.step === 'code' && g.opened;
+    const [mood, say] = {
+      start: ['work', t('ghStarting')],
+      code: g.opened ? ['idle', t('ghSay3')] : g.copied ? ['excited', t('ghSay2')] : ['wave', t('ghSay1')],
+      ok: ['happy', t('qProThanks')],
+      not: ['sad', t('ghSayNot')],
+      fail: ['sad', t('ghSayFail')],
+    }[g.step];
+    const gh = `<span class="ghmark">${BRAND_ICONS.github}</span>`;
+    const step = (n, done, active, title, extra = '') => `
+      <div class="ghstep${done ? ' done' : ''}${active ? ' active' : ''}">
+        <span class="ghnum">${done ? '✓' : n}</span>
+        <div class="ghstep-body"><div class="ghstep-title">${esc(title)}</div>${extra}</div></div>`;
+    let body = '';
+    if (g.step === 'start') {
+      body = `<div class="ghwait"><span class="spin"></span>${esc(t('ghStarting'))}</div>`;
+    } else if (g.step === 'code') {
+      body = step(1, g.copied, !g.copied, t('ghStep1'), `<div class="ghcoderow">
+          <code class="ghcode">${esc(g.code)}</code>
+          <button class="btn ${g.copied ? '' : 'primary'}" data-act="ghCopy">${g.copied ? '✓ ' + esc(t('ghCopied')) : '📋 ' + esc(t('ghCopy'))}</button></div>`)
+        + step(2, g.opened, g.copied && !g.opened, t('ghStep2'),
+          `<button class="btn ghbtn ${g.copied && !g.opened ? 'primary' : ''}" data-act="ghOpen">${gh} ${esc(t('ghOpen'))}</button>`)
+        + step(3, false, waiting, t('ghStep3'), waiting ? `<div class="ghwait"><span class="spin"></span>${esc(t('ghWaiting'))}</div>` : '');
+    } else {
+      const text = g.step === 'ok' ? fmt(esc(t('ghOk')), `<b>${esc(g.login)}</b>`)
+        : g.step === 'not' ? fmt(esc(t('qProGhNot')), `<b>${esc(g.login)}</b>`)
+        : esc(g.err);
+      body = `<p class="ghresult">${text}</p>`;
+    }
+    const buttons = g.step === 'ok' ? `<button class="btn primary" data-act="ghClose">${esc(t('ghClose'))}</button>`
+      : g.step === 'not' ? `<button class="btn" data-open="${esc(FORM.guide)}">${esc(t('ghHowTo'))}</button><button class="btn primary" data-act="ghClose">${esc(t('ghClose'))}</button>`
+      : g.step === 'fail' ? `<button class="btn" data-act="ghClose">${esc(t('ghClose'))}</button><button class="btn primary" data-act="proGitHub">${esc(t('ghRetry'))}</button>`
+      : `<button class="btn" data-act="ghClose">${esc(t('ghCancel'))}</button>`;
+    el.innerHTML = `<div class="ghbox" role="dialog" aria-modal="true" aria-label="${esc(t('ghTitle'))}">
+      <div class="ghtalk"><div class="ghnozzy">${Nozzy.svg(mood)}</div><div class="ghsay">${esc(say)}</div></div>
+      <div class="ghcard ghcard-${g.step}">
+        <div class="ghhead">${gh}<div><div class="ghtitle">${esc(t('ghTitle'))}</div><div class="ghsub">${esc(t('ghNoPerm'))}</div></div></div>
+        <div class="ghsteps">${body}</div>
+        <div class="ghbuttons">${buttons}</div>
+      </div></div>`;
+    if (el.hidden) {
+      el.hidden = false;
+      requestAnimationFrame(() => el.classList.add('on'));
+    }
   }
   function proOn() {
     M.store.pro = true;
@@ -1791,6 +1850,16 @@
           return api.openProCard();
         case 'proGitHub':
           return proGitHub();
+        case 'ghCopy':
+          await api.githubCopy();
+          if (M.gh) { M.gh.copied = true; renderGh(); }
+          return;
+        case 'ghOpen':
+          await api.githubOpen();
+          if (M.gh) { M.gh.opened = true; renderGh(); }
+          return;
+        case 'ghClose':
+          return ghClose();
         case 'proCode':
           return submitPro();
         default:
@@ -1929,6 +1998,7 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && M.gh) return ghClose();
       if (e.key === 'Enter' && e.target.id === 'proCode') submitPro();
     });
 

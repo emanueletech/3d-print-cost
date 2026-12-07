@@ -460,16 +460,28 @@ function registerIPC() {
     if (r.ok) patchState({ proKey: r.proKey });
     return { ok: r.ok, reason: r.reason };
   });
-  // contributori: accesso con GitHub. start mostra il codice (già copiato) e apre la pagina,
-  // wait aspetta l'autorizzazione e controlla l'elenco dei contributori
+  // contributori: accesso con GitHub. start chiede il codice da mostrare nella finestra,
+  // copy e open sono i suoi pulsanti, wait aspetta l'autorizzazione e controlla l'elenco
   ipcMain.handle('pro:githubStart', async () => {
     if (ghFlow) ghFlow.cancelled = true;
+    ghFlow = null;
     const flow = await github.start();
     if (flow.error) return { error: flow.error };
     ghFlow = flow;
-    clipboard.writeText(flow.code);
-    openExternal(flow.url);
     return { code: flow.code, url: flow.url };
+  });
+  ipcMain.handle('pro:githubCopy', () => {
+    if (ghFlow) clipboard.writeText(ghFlow.code);
+    return !!ghFlow;
+  });
+  ipcMain.handle('pro:githubOpen', () => {
+    if (ghFlow) openExternal(ghFlow.url);
+    return !!ghFlow;
+  });
+  ipcMain.handle('pro:githubCancel', () => {
+    if (ghFlow) ghFlow.cancelled = true;
+    ghFlow = null;
+    return true;
   });
   ipcMain.handle('pro:githubWait', async () => {
     const flow = ghFlow;

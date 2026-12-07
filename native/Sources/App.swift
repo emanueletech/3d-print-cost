@@ -78,40 +78,66 @@ final class AppModel: ObservableObject {
         pro = AppModel.hasPro()
     }
 
-    // MARK: contributori: accesso con GitHub
-    @Published var ghCode: String? = nil     // codice da inserire su github.com/login/device
-    @Published var ghMsg: String? = nil      // stato o errore, già tradotto
+    // MARK: contributori: finestra «Accedi con GitHub»
+    // In primo piano con l'app sfocata dietro (GitHubSheetView): copia il codice, apri GitHub,
+    // autorizza; Nozzy cambia faccia a ogni passo. Come renderGh() in app/renderer/app.js.
+    struct GhSheet: Equatable {
+        enum Step { case start, code, ok, not, fail }
+        var step: Step
+        var code = "", url = "", login = "", err = ""
+        var copied = false, opened = false
+    }
+    @Published var gh: GhSheet? = nil
     private var ghRun = 0                     // un nuovo accesso rende vecchio quello in corso
-    func githubPro() async {
+    private var ghTask: Task<Void, Never>? = nil
+    func githubPro() {
+        ghTask?.cancel()
         ghRun += 1
         let run = ghRun
-        ghCode = nil; ghMsg = nil
-        guard let flow = await GitHubPro.start() else {
-            if run == ghRun { ghMsg = t(GitHubPro.configured ? "qProNet" : "qProGhFail") }
-            return
-        }
-        guard run == ghRun else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(flow.code, forType: .string)
-        if let u = URL(string: flow.url) { NSWorkspace.shared.open(u) }
-        ghCode = flow.code
-        ghMsg = tf("qProGhCode", flow.code)
-        let w = await GitHubPro.wait(flow)
-        guard run == ghRun else { return }
-        ghCode = nil
-        switch w {
-        case .denied, .expired: ghMsg = t("qProGhFail")
-        case .net: ghMsg = t("qProNet")
-        case .token(let tok):
-            switch await GitHubPro.claim(tok) {
-            case .ok(let saved):
-                UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: "pro_github")
-                ghMsg = nil
-                proActivated()
-            case .notContributor(let login): ghMsg = tf("qProGhNot", login)
-            case .net: ghMsg = t("qProNet")
+        gh = GhSheet(step: .start)
+        ghTask = Task { [weak self] in
+            guard let flow = await GitHubPro.start() else {
+                guard let self, run == self.ghRun else { return }
+                self.gh = GhSheet(step: .fail, err: self.t(GitHubPro.configured ? "ghNet" : "qProGhFail"))
+                return
+            }
+            guard let self, run == self.ghRun else { return }
+            self.gh = GhSheet(step: .code, code: flow.code, url: flow.url)
+            let w = await GitHubPro.wait(flow)
+            guard run == self.ghRun else { return }
+            switch w {
+            case .denied, .expired: self.gh = GhSheet(step: .fail, err: self.t("qProGhFail"))
+            case .net: self.gh = GhSheet(step: .fail, err: self.t("ghNet"))
+            case .token(let tok):
+                let c = await GitHubPro.claim(tok)
+                guard run == self.ghRun else { return }
+                switch c {
+                case .ok(let saved):
+                    UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: "pro_github")
+                    self.pro = true
+                    self.gh = GhSheet(step: .ok, login: saved.login)
+                case .notContributor(let login): self.gh = GhSheet(step: .not, login: login)
+                case .net: self.gh = GhSheet(step: .fail, err: self.t("ghNet"))
+                }
             }
         }
+    }
+    func ghCopy() {
+        guard let g = gh, !g.code.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(g.code, forType: .string)
+        gh?.copied = true
+    }
+    func ghOpen() {
+        guard let g = gh, let u = URL(string: g.url) else { return }
+        NSWorkspace.shared.open(u)
+        gh?.opened = true
+    }
+    func ghClose() {
+        ghRun += 1
+        ghTask?.cancel()
+        ghTask = nil
+        gh = nil
     }
     /// Apre un link social. Per i link Telegram usa l'app nativa (tg://) quando è installata:
     /// evita la scheda t.me nel browser che poi rilancia Telegram a ogni avvio del browser.

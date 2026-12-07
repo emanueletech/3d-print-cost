@@ -132,8 +132,9 @@ enum GitHubPro {
 
     static func wait(_ f: Flow) async -> Wait {
         var interval = f.interval
-        while Date() < f.expires {
+        while Date() < f.expires && !Task.isCancelled {   // «Annulla» cancella il Task
             try? await Task.sleep(nanoseconds: UInt64(interval) * 1_000_000_000)
+            if Task.isCancelled { break }
             guard let (_, j) = await req("https://github.com/login/oauth/access_token", body: [
                 "client_id": Author.githubClientId, "device_code": f.device,
                 "grant_type": "urn:ietf:params:oauth:grant-type:device_code"]), let j else { continue }
