@@ -918,39 +918,45 @@ struct QuoteView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(m.t("sQuote")).foregroundStyle(.secondary).font(.system(size: 13)).padding(.top, 6)
+            // «Esporta PDF» sulla riga del sottotitolo: così modulo e anteprima partono alla stessa altezza
+            HStack(spacing: 16) {
+                Text(m.t("sQuote")).foregroundStyle(.secondary).font(.system(size: 13))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !m.loaded.isEmpty {
+                    Button { exportPDF() } label: {
+                        Text("🧾 \(m.t("qExport"))").font(.system(size: 13.5, weight: .semibold))
+                            .padding(.horizontal, 8)
+                    }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                }
+            }
+            .padding(.top, 6)
             HStack(alignment: .top, spacing: 16) {
                 form.frame(width: 340)
                 if m.loaded.isEmpty {
                     GlassCard { NozzyEmpty(text: m.t("qEmpty")) }
                 } else {
-                    // anteprima 1:1 del PDF accanto al modulo, con «Esporta PDF» sopra:
-                    // in fondo al modulo, lungo, non si vedeva
-                    VStack(alignment: .trailing, spacing: 12) {
-                        Button { exportPDF() } label: {
-                            Text("🧾 \(m.t("qExport"))").font(.system(size: 13.5, weight: .semibold))
-                                .padding(.horizontal, 8)
-                        }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
-                        VStack(spacing: 12) {
-                            QuotePaper(m: m)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                                .shadow(color: .black.opacity(0.45), radius: 22, y: 9)
-                            // riga Pro: porta alla scheda Aspetto, dove si compra
-                            if !m.pro {
-                                Button { tab = "look" } label: {
-                                    Text("✨ \(m.t("qProNudge")) →").font(.system(size: 12.5))
-                                        .padding(.horizontal, 16).padding(.vertical, 7)
-                                        .background(Capsule().fill(Color(hex: "9575ff").opacity(0.16)))
-                                        .overlay(Capsule().stroke(Color(hex: "9575ff").opacity(0.4)))
-                                        .contentShape(Capsule())
-                                }.buttonStyle(.plain)
-                            }
+                    // anteprima 1:1 del PDF accanto al modulo, con la riga Pro sotto
+                    VStack(spacing: 12) {
+                        QuotePaper(m: m)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .shadow(color: .black.opacity(0.45), radius: 22, y: 9)
+                        // riga Pro: porta alla scheda Aspetto, dove si compra
+                        if !m.pro {
+                            Button { tab = "look" } label: {
+                                Text("✨ \(m.t("qProNudge")) →").font(.system(size: 12.5))
+                                    .padding(.horizontal, 16).padding(.vertical, 7)
+                                    .background(Capsule().fill(Color(hex: "9575ff").opacity(0.16)))
+                                    .overlay(Capsule().stroke(Color(hex: "9575ff").opacity(0.4)))
+                                    .contentShape(Capsule())
+                            }.buttonStyle(.plain)
                         }
                     }.fixedSize(horizontal: true, vertical: false)
                 }
             }
         }
+        // larga quanto modulo + anteprima (A4, 595 pt): «Esporta PDF» finisce sul bordo del foglio
+        .frame(maxWidth: 340 + 16 + 595, alignment: .leading)
     }
 
     // modulo a schede (Prezzo · Intestazione · Aspetto), come app/renderer/app.js:

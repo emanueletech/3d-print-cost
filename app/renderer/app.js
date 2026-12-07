@@ -823,14 +823,17 @@
       <div class="segbar qtabs">${tabBtn('price', 'qTabPrice')}${tabBtn('head', 'qTabHead')}${tabBtn('look', 'qTabLook')}</div>
       ${panes[tab]}`, 'qform');
 
-    // «Esporta PDF» sopra l'anteprima: in fondo al modulo, lungo, non si vedeva
+    // «Esporta PDF» in alto a destra, sulla riga del sottotitolo: così modulo e anteprima
+    // partono alla stessa altezza
     const preview = loadedFiles().length
-      ? `<div class="qside"><div class="qbar"><button class="btn primary big" data-act="quoteExport">🧾 ${esc(t('qExport'))}</button></div>
+      ? `<div class="qside">
           <div id="qprev"><style>${QP_CSS}</style>${quoteInner()}</div>
           ${M.store.pro ? '' : `<button class="qpronudge" data-qtab="look">✨ ${esc(t('qProNudge'))} →</button>`}</div>`
       : card(emptyNozzy(t('qEmpty')));
 
-    return `<div class="sub">${esc(t('sQuote'))}</div>
+    const exportBtn = loadedFiles().length
+      ? `<button class="btn primary big" data-act="quoteExport">🧾 ${esc(t('qExport'))}</button>` : '';
+    return `<div class="qhead"><div class="sub">${esc(t('sQuote'))}</div>${exportBtn}</div>
       <div class="quotegrid">${form}${preview}</div>`;
   }
 
