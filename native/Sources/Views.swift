@@ -41,7 +41,7 @@ struct RootView: View {
             }
             // Nozzy in primo piano, il resto sfocato: lavora, festeggia, si rattrista
             if let b = m.busy {
-                NozzyStageView(mood: .work, title: b, appearDelay: 0.25).id("work")
+                NozzyStageView(mood: .work, title: b, appearDelay: 0.25, slicing: m.slicing).id("work")
             } else if let st = m.stage {
                 NozzyStageView(mood: st.mood, title: st.title, sub: st.sub)
                     .id(st.id)
@@ -1656,6 +1656,9 @@ struct NozzyStageView: View {
     var sub: String = ""
     /// per il lavoro: compare dopo un attimo, così i caricamenti lampo non lampeggiano
     var appearDelay: Double = 0
+    /// slicing in corso: piatti, tempo trascorso e «Annulla»
+    var slicing: AppModel.SliceRun? = nil
+    @EnvironmentObject var m: AppModel
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
@@ -1670,6 +1673,14 @@ struct NozzyStageView: View {
                         Text(title).font(.system(size: 19, weight: .semibold)).multilineTextAlignment(.center)
                         if !sub.isEmpty {
                             Text(sub).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        }
+                        if let sl = slicing {
+                            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                                Text(sliceLine(sl, ctx.date)).font(.system(size: 13)).monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
+                            Button(m.t(sl.cancelling ? "sliceCancelling" : "sliceCancel")) { m.cancelSlice() }
+                                .disabled(sl.cancelling).controlSize(.regular).padding(.top, 8)
                         }
                     }
                     .padding(.horizontal, 26).padding(.vertical, 14)
@@ -1686,6 +1697,11 @@ struct NozzyStageView: View {
         .onAppear {
             withAnimation(reduceMotion ? .none : .spring(response: 0.35, dampingFraction: 0.6).delay(appearDelay)) { shown = true }
         }
+    }
+    private func sliceLine(_ sl: AppModel.SliceRun, _ now: Date) -> String {
+        let s = max(0, Int(now.timeIntervalSince(sl.start)))
+        let clock = "⏱ \(s / 60):" + String(format: "%02d", s % 60)
+        return sl.plates > 1 ? "\(String(format: m.t("busyPlates"), "\(sl.plates)")) · \(clock)" : clock
     }
     private var border: Color {
         switch mood {

@@ -12,6 +12,21 @@ final class AppModel: ObservableObject {
     @Published var kwh: Double = 0.209 { didSet { persist() } }
     @Published var section: Section = .overview
     @Published var busy: String? = nil
+    /// slicing in corso: inizio (tempo trascorso), piatti e «Annulla» sulla schermata di Nozzy
+    struct SliceRun { let start = Date(); var plates: Int; let job = SliceJob(); var cancelling = false }
+    @Published var slicing: SliceRun? = nil
+    func cancelSlice() {
+        guard var s = slicing, !s.cancelling else { return }
+        s.cancelling = true
+        slicing = s
+        s.job.cancel()
+    }
+    /// esiti dello slicing che non sono un errore del file: true se già gestiti
+    func sliceStopped(_ st: LoadState, _ name: String) -> Bool {
+        if case .error("cancelled") = st { flash("sliceCancelled"); return true }
+        if case .error("sliceTimeout") = st { flashText(String(format: t("errSliceTimeout"), name), mood: .sad); return true }
+        return false
+    }
 
     @Published var lang: Lang = {
         if let s = UserDefaults.standard.string(forKey: "lang"), let l = Lang(rawValue: s) { return l }
@@ -554,8 +569,11 @@ final class AppModel: ObservableObject {
         let name = f.name
         let nz = nozzle, lh = layerHeight
         let spSlicing = selectedPrinter?.slicing
+        let run = SliceRun(plates: sel.isEmpty ? f.thumbs.count : sel.count)
+        slicing = run
+        let job = run.job
         Task.detached {
-            let st = Slicer.slice(path, plates: sel, nozzle: nz, layer: lh, spec: spSlicing) { k, total in
+            let st = Slicer.slice(path, plates: sel, nozzle: nz, layer: lh, spec: spSlicing, job: job) { k, total in
                 // avanzamento piatto per piatto nella barra di lavoro
                 let pct = Int(Double(k - 1) / Double(total) * 100)
                 Task { @MainActor in
@@ -564,6 +582,8 @@ final class AppModel: ObservableObject {
             }
             await MainActor.run {
                 self.busy = nil
+                self.slicing = nil
+                if self.sliceStopped(st, name) { return }
                 if incremental {
                     f.toSlice = []
                     if case .sliced(let add) = st, case .sliced(var cur) = f.state {
@@ -659,13 +679,18 @@ final class AppModel: ObservableObject {
         let nz = nozzle, lh = layerHeight, spec = target.slicing
         let base = String(format: t("cmpBusy"), name, target.name)
         busy = base
+        let run = SliceRun(plates: sel.count)
+        slicing = run
+        let job = run.job
         Task.detached {
-            let st = Slicer.slice(path, plates: sel, nozzle: nz, layer: lh, spec: spec) { k, total in
+            let st = Slicer.slice(path, plates: sel, nozzle: nz, layer: lh, spec: spec, job: job) { k, total in
                 let pct = Int(Double(k - 1) / Double(total) * 100)
                 Task { @MainActor in self.busy = base + "  ·  \(k)/\(total) · \(pct)%" }
             }
             await MainActor.run {
                 self.busy = nil
+                self.slicing = nil
+                if self.sliceStopped(st, name) { return }
                 guard case .sliced(let res) = st, !res.plates.isEmpty else {
                     if case .error("noBambu") = st { self.oops("noBambuShort") }
                     else { self.flashText(String(format: self.t("cmpFail"), target.name), mood: .sad) }
@@ -861,13 +886,18 @@ final class AppModel: ObservableObject {
     func sliceOriented() {
         guard let mesh, let name = meshName else { return }
         busy = String(format: t("busy"), name)
+        let run = SliceRun(plates: 1)
+        slicing = run
+        let job = run.job
         Task.detached {
             let tmp = NSTemporaryDirectory() + "orient-\(UUID().uuidString).stl"
             _ = mesh.exportSTLbinary(to: tmp)
-            let st = Slicer.sliceRaw(tmp)
+            let st = Slicer.sliceRaw(tmp, job: job)
             try? FileManager.default.removeItem(atPath: tmp)
             await MainActor.run {
                 self.busy = nil
+                self.slicing = nil
+                if self.sliceStopped(st, name) { return }
                 if case .sliced = st {
                     let lf = LoadedFile(name: name, path: "mesh:" + name, state: st)
                     self.files.append(lf)

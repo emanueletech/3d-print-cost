@@ -38,6 +38,23 @@ struct FileAnalysis {
 
 enum LoadState { case sliced(FileAnalysis), notSliced, error(String) }
 
+/// Slicing in corso: «Annulla» ferma Bambu Studio e i tentativi che restano.
+final class SliceJob: @unchecked Sendable {
+    private let lock = NSLock()
+    private var proc: Process?
+    private var cancelled = false
+    var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+    /// processo in corso (nil a fine tentativo); se è già stato annullato si ferma subito
+    func attach(_ p: Process?) {
+        lock.lock(); proc = p; let c = cancelled; lock.unlock()
+        if c, let p, p.isRunning { kill(p.processIdentifier, SIGKILL) }
+    }
+    func cancel() {
+        lock.lock(); cancelled = true; let p = proc; lock.unlock()
+        if let p, p.isRunning { kill(p.processIdentifier, SIGKILL) }
+    }
+}
+
 final class LoadedFile: Identifiable, ObservableObject {
     let id = UUID()
     let name: String
@@ -101,6 +118,40 @@ enum Slicer {
         p.waitUntilExit()
         killer.cancel()
         return (p.terminationStatus, data)
+    }
+
+    // MARK: slicing con Bambu Studio: limite di tempo e «Annulla» (come run/cancel in app/lib/slicer.js)
+
+    /// limite per ogni tentativo: 10 minuti a piatto; il file intero ha 2 minuti a piatto (almeno 10)
+    static let sliceTimeout: TimeInterval = 600
+    enum Outcome { case ok, fail, timeout, cancelled }
+
+    /// Esegue Bambu Studio; l'output va nel log. Oltre `timeout` o con «Annulla» il processo viene fermato.
+    static func runBambu(_ args: [String], timeout: TimeInterval, log: FileHandle?, job: SliceJob?) -> Outcome {
+        if job?.isCancelled == true { return .cancelled }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: bambu)
+        p.arguments = args
+        // su file il kernel scrive diretto: nessun Pipe da svuotare, niente blocchi
+        p.standardOutput = log ?? FileHandle.nullDevice
+        p.standardError = log ?? FileHandle.nullDevice
+        do { try p.run() } catch { return .fail }
+        job?.attach(p)
+        let flag = SliceJob()   // usato solo come segnalino «tempo scaduto»
+        let killer = DispatchWorkItem {
+            if p.isRunning {
+                flag.cancel()
+                log?.write("\n[timeout \(Int(timeout)) s: processo terminato]\n".data(using: .utf8)!)
+                kill(p.processIdentifier, SIGKILL)
+            }
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
+        p.waitUntilExit()
+        killer.cancel()
+        job?.attach(nil)
+        if job?.isCancelled == true { return .cancelled }
+        if flag.isCancelled { return .timeout }
+        return p.terminationStatus == 0 ? .ok : .fail
     }
 
     static func unzipEntry(_ file: String, _ entry: String) -> String? {
@@ -194,7 +245,7 @@ enum Slicer {
     /// della v1.2; finché mancano si usano i profili H2C 0.4/0.20 in bundle).
     /// `progress`: chiamata prima di ogni piatto nei giri piatto-per-piatto (k, totale).
     static func slice(_ file: String, plates sel: [Int] = [], nozzle: Double = 0.4, layer: Double = 0.20,
-                      spec: SlicingSpec? = nil, progress: ((Int, Int) -> Void)? = nil) -> LoadState {
+                      spec: SlicingSpec? = nil, job: SliceJob? = nil, progress: ((Int, Int) -> Void)? = nil) -> LoadState {
         guard FileManager.default.fileExists(atPath: bambu) else { return .error("noBambu") }
         let res = resourcesDir()
         let prof = res + "/profiles"
@@ -239,7 +290,7 @@ enum Slicer {
         let types = proj.slotTypes.isEmpty ? ["PLA Basic"] : proj.slotTypes
         let fil = types.enumerated().map { filForSlot($0.offset, $0.element) }.joined(separator: ";")
 
-        func runSlice(_ src: String, plate: Int = 0, arrange: Bool = false) -> Bool {
+        func runSlice(_ src: String, plate: Int = 0, arrange: Bool = false, timeout: TimeInterval = sliceTimeout) -> Outcome {
             try? FileManager.default.removeItem(atPath: out)   // mai fidarsi dell'export del tentativo precedente
             let args = [
                 "--load-settings", settings,
@@ -248,10 +299,10 @@ enum Slicer {
                 + ["--slice", "\(plate)", "--debug", "1",
                    "--export-3mf", "sliced.3mf", "--outputdir", tmp, src]
             note("$ BambuStudio " + args.joined(separator: " "))
-            let (code, outData) = run(bambu, args, errTo: log)
-            if let s = String(data: outData, encoding: .utf8), !s.isEmpty { note("[stdout] " + String(s.suffix(20000))) }
-            note("[exit] \(code)")
-            return code == 0 && FileManager.default.fileExists(atPath: out)
+            let r = runBambu(args, timeout: timeout, log: log, job: job)
+            note("[esito] \(r)")
+            if r == .ok && !FileManager.default.fileExists(atPath: out) { return .fail }
+            return r
         }
 
         // rimappato una sola volta, alla prima necessità ("" = tentato e fallito)
@@ -286,9 +337,11 @@ enum Slicer {
             var good: [PlateInfo] = []; var failed: [Int] = []
             for (k, n) in targets.enumerated() {
                 if targets.count > 1 { progress?(k + 1, targets.count) }
-                var done = runSlice(file, plate: n)
-                if !done, let r = remapped() { done = runSlice(r, plate: n) }
-                if done, let p = single(n) { good.append(p) } else { failed.append(n) }
+                var r = runSlice(file, plate: n)
+                if r == .fail, let rm = remapped() { r = runSlice(rm, plate: n) }
+                if r == .cancelled { return .error("cancelled") }
+                // un piatto oltre il limite finisce tra i falliti, gli altri si provano lo stesso
+                if r == .ok, let p = single(n) { good.append(p) } else { failed.append(n) }
             }
             note("[piatto per piatto] riusciti: \(good.map { String($0.index) }.joined(separator: ", ")) — falliti: \(failed.map(String.init).joined(separator: ", "))")
             guard !good.isEmpty else { return .error("sliceFail") }
@@ -303,11 +356,17 @@ enum Slicer {
 
         // tutto il file: originale → rimappato → riadattato (--arrange, come la GUI
         // al cambio stampante); se l'insieme fallisce, si salva piatto per piatto
-        var ok = runSlice(file)
-        if !ok, let r = remapped() { ok = runSlice(r) }
-        if !ok { ok = runSlice(file, arrange: true) }
-        if ok { return analyze(out) }
-        return salvage(targets)
+        // oltre il limite non si riprova: gli altri tentativi ci metterebbero altrettanto
+        let wt = max(sliceTimeout, Double(totalPlates) * 120)
+        var r = runSlice(file, timeout: wt)
+        if r == .fail, let rm = remapped() { r = runSlice(rm, timeout: wt) }
+        if r == .fail { r = runSlice(file, arrange: true, timeout: wt) }
+        switch r {
+        case .ok: return analyze(out)
+        case .cancelled: return .error("cancelled")
+        case .timeout: return .error("sliceTimeout")
+        case .fail: return salvage(targets)
+        }
     }
 
     /// Numero di piatti dichiarati dal progetto (Metadata/model_settings.config).
@@ -450,7 +509,7 @@ enum Slicer {
     }
 
     /// Slicing di un file mesh singolo (STL/OBJ/STEP) col profilo H2C, mono-materiale PLA Basic.
-    static func sliceRaw(_ file: String) -> LoadState {
+    static func sliceRaw(_ file: String, job: SliceJob? = nil) -> LoadState {
         guard FileManager.default.fileExists(atPath: bambu) else { return .error("noBambu") }
         let res = resourcesDir(); let prof = res + "/profiles"
         let tmp = NSTemporaryDirectory() + "sliceraw-" + UUID().uuidString
@@ -460,13 +519,15 @@ enum Slicer {
         let log = FileHandle(forWritingAtPath: logPath)
         defer { log?.closeFile() }
         log?.write("=== \(file)\n".data(using: .utf8)!)
-        let (code, _) = run(bambu, [
+        let r = runBambu([
             "--load-settings", "\(prof)/machine_H2C_04.json;\(prof)/process_020_H2C.json",
             "--load-filaments", "\(prof)/fil_PLA_Basic_H2C.json",
             "--arrange", "1", "--slice", "0", "--debug", "1",
-            "--export-3mf", "sliced.3mf", "--outputdir", tmp, file], errTo: log)
-        log?.write("[exit] \(code)\n".data(using: .utf8)!)
-        guard code == 0, FileManager.default.fileExists(atPath: tmp + "/sliced.3mf") else { return .error("sliceFail") }
+            "--export-3mf", "sliced.3mf", "--outputdir", tmp, file], timeout: sliceTimeout, log: log, job: job)
+        log?.write("[esito] \(r)\n".data(using: .utf8)!)
+        if r == .cancelled { return .error("cancelled") }
+        if r == .timeout { return .error("sliceTimeout") }
+        guard r == .ok, FileManager.default.fileExists(atPath: tmp + "/sliced.3mf") else { return .error("sliceFail") }
         return analyze(tmp + "/sliced.3mf")
     }
 
