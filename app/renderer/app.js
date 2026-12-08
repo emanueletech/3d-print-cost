@@ -153,6 +153,9 @@
     el.querySelector('.stage-title').textContent = title;
     el.querySelector('.stage-sub').textContent = sub;
     el.className = `stage stage-${mood}`;
+    // slicing in corso: tempo trascorso e «Annulla» (vedi sliceRun)
+    if (mood === 'work' && M.slicing) sliceTick();
+    else $('#stageCancel').hidden = true;
     el.hidden = false;
     requestAnimationFrame(() => el.classList.add('on'));
     clearTimeout(stage.hide);
@@ -176,6 +179,40 @@
     }
     if (stage.mood === 'work') showStage('work', text);
     else stage.delay = setTimeout(() => M.busy && showStage('work', M.busy), 250);
+  }
+
+  /* ---------- slicing con Bambu Studio: tempo trascorso e «Annulla» ---------- */
+
+  function sliceTick() {
+    const sl = M.slicing;
+    if (!sl || stage.mood !== 'work') return;
+    const s = Math.floor((Date.now() - sl.start) / 1000);
+    const clock = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    $('#stage .stage-sub').textContent = sl.plates > 1 ? `${fmt(t('busyPlates'), sl.plates)} · ${clock}` : clock;
+    const btn = $('#stageCancel');
+    btn.textContent = t(sl.cancelling ? 'sliceCancelling' : 'sliceCancel');
+    btn.disabled = !!sl.cancelling;
+    btn.hidden = false;
+  }
+  /** esegue uno slicing mostrando Nozzy al lavoro, il tempo che passa e «Annulla» */
+  async function sliceRun(label, plates, fn) {
+    M.busyBase = label;
+    M.slicing = { start: Date.now(), plates, timer: setInterval(sliceTick, 1000) };
+    setBusy(label);
+    try {
+      return await fn();
+    } finally {
+      clearInterval(M.slicing.timer);
+      M.slicing = null;
+      M.busyBase = null;
+      setBusy(null);
+    }
+  }
+  /** esiti dello slicing che non sono un errore del file: true se già gestiti */
+  function sliceStopped(res, name) {
+    if (res.error === 'cancelled') { toast(t('sliceCancelled')); return true; }
+    if (res.error === 'sliceTimeout') { oops(fmt(t('errSliceTimeout'), name)); return true; }
+    return false;
   }
 
   /** errori: Nozzy è triste */
@@ -441,15 +478,13 @@
       sel = [];
       for (let i = 1; i <= file.thumbs.length; i++) if (!file.excluded.has(i)) sel.push(i);
     }
-    setBusy(fmt(t('busy'), file.name));
     // stampante non Bambu selezionata: i numeri escono comunque dal profilo H2C — dirlo subito
     const spSpec = selectedPrinter().slicing;
     if (spSpec && spSpec.engine !== 'bambu')
       toast(fmt(t('sliceOtherNote'), selectedPrinter().name, slicerAppName(spSpec.engine)));
-    M.busyBase = fmt(t('busy'), file.name);
-    const res = await api.slice(file.path, sel);
-    M.busyBase = null;
-    setBusy(null);
+    const nPlates = sel.length || (file.analysis ? 0 : file.thumbs.length);
+    const res = await sliceRun(fmt(t('busy'), file.name), nPlates, () => api.slice(file.path, sel));
+    if (sliceStopped(res, file.name)) return;
     if (res.error === 'noBambu') return oops(t('bambuMissing'));
     if (res.error) return oops(fmt(t('errSliceFail'), file.name));
     if (incremental) {
@@ -505,11 +540,9 @@
     // stessi piatti dei numeri correnti: quelli con dati, non esclusi
     const sel = file.analysis.plates.filter((p) => !file.excluded.has(p.index)).map((p) => p.index);
     if (!sel.length) return;
-    M.busyBase = fmt(t('cmpBusy'), file.name, target.name);
-    setBusy(M.busyBase);
-    const res = await api.slice(file.path, sel, target.name);
-    M.busyBase = null;
-    setBusy(null);
+    const res = await sliceRun(fmt(t('cmpBusy'), file.name, target.name), sel.length,
+      () => api.slice(file.path, sel, target.name));
+    if (sliceStopped(res, file.name)) return;
     if (res.error === 'noBambu') return oops(t('bambuMissing'));
     if (res.error || !res.plates || !res.plates.length) return oops(fmt(t('cmpFail'), target.name));
     showCompareResult(file, target, res);
@@ -1554,10 +1587,10 @@
 
   async function sliceOriented() {
     if (!M.mesh || !M.meshName) return;
-    setBusy(fmt(t('busy'), M.meshName));
     const stl = window.MeshLib.exportSTL(M.mesh);
-    const res = await api.sliceSTL(M.meshName.replace(/\.[^.]+$/, ''), stl);
-    setBusy(null);
+    const res = await sliceRun(fmt(t('busy'), M.meshName), 1,
+      () => api.sliceSTL(M.meshName.replace(/\.[^.]+$/, ''), stl));
+    if (sliceStopped(res, M.meshName)) return;
     if (res.error === 'noBambu') return oops(t('bambuMissing'));
     if (res.error) return oops(fmt(t('errSliceFail'), M.meshName));
     M.files.push({
@@ -1951,6 +1984,11 @@
           return;
         case 'ghClose':
           return ghClose();
+        case 'sliceCancel':
+          if (!M.slicing || M.slicing.cancelling) return;
+          M.slicing.cancelling = true;
+          sliceTick();
+          return api.sliceCancel();
         case 'starGo':
           api.open(REPO);
           starClose(true);

@@ -386,6 +386,7 @@ function registerIPC() {
       plates: Array.isArray(plates) ? plates : [],
       onProgress: (done, total) => { if (win) win.webContents.send('slice-progress', { done, total }); },
     }));
+  ipcMain.handle('slicer:cancel', () => slicer.cancel());
   ipcMain.handle('slicer:status', () => ({ bambu: slicer.findBambu(state.bambuPath) || '' }));
   // apre il 3mf nello slicer della famiglia Orca indicato (flusso manuale U1/Elegoo)
   ipcMain.handle('slicer:openIn', (_e, engine, file) => {
@@ -621,4 +622,6 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('window-all-closed', () => app.quit());
+  // uscendo durante uno slicing, Bambu Studio non resta acceso da solo in sottofondo
+  app.on('before-quit', () => slicer.cancel());
 }

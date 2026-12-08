@@ -610,6 +610,8 @@ input, textarea { user-select: text; }
 .stage-title { font-size: 19px; font-weight: 650; color: #fff; }
 .stage-sub { margin-top: 4px; font-size: 13px; color: rgba(255, 255, 255, .65); }
 .stage-sub:empty { display: none; }
+.stage-cancel { margin-top: 12px; }
+.stage-sub { font-variant-numeric: tabular-nums; }
 .stage-happy .stage-card { border-color: rgba(98, 214, 140, .5); }
 .stage-sad .stage-card { border-color: rgba(255, 160, 90, .5); }
 @media (prefers-reduced-motion: reduce) {

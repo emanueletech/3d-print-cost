@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('api', {
   slice: (p, plates, printer) => ipcRenderer.invoke('slicer:slice', p, plates || [], printer || null),
   openInSlicer: (engine, p) => ipcRenderer.invoke('slicer:openIn', engine, p),
   slicerStatus: () => ipcRenderer.invoke('slicer:status'),
+  sliceCancel: () => ipcRenderer.invoke('slicer:cancel'),
 
   /* mesh 3D */
   readMesh: (p) => ipcRenderer.invoke('mesh:read', p),

@@ -891,7 +891,33 @@ async function githubChecks() {
   console.log(`  ✓ ${name}`);
 }
 
-licenseChecks().then(githubChecks).then(() => {
+async function sliceCancelChecks() {
+  const name = 'slicing: «Annulla» ferma Bambu Studio e i tentativi che restano';
+  if (process.platform === 'win32') return; // il finto Bambu Studio è uno script sh
+  const fake = path.join(tmp, 'fake-bambu.sh');
+  const calls = path.join(tmp, 'fake-calls.txt');
+  fs.writeFileSync(fake, `#!/bin/sh\necho x >> "${calls}"\nsleep 30\n`, { mode: 0o755 });
+  assert.strictEqual(slicer.cancel(), false, 'niente da annullare');
+  const t0 = Date.now();
+  const p = slicer.slice(sample, { profilesDir: tmp, bambuPath: fake });
+  await new Promise((r) => setTimeout(r, 400));
+  assert.strictEqual(slicer.cancel(), true);
+  assert.deepStrictEqual(await p, { error: 'cancelled' });
+  assert.ok(Date.now() - t0 < 5000, 'si ferma subito');
+  assert.strictEqual(fs.readFileSync(calls, 'utf8').trim().split('\n').length, 1, 'nessun altro tentativo');
+  assert.strictEqual(slicer.cancel(), false, 'finito');
+  // oltre il limite: fermato con i figli, esito 'timeout'
+  const t1 = Date.now();
+  assert.strictEqual(await slicer.run(fake, [], 300), 'timeout');
+  assert.ok(Date.now() - t1 < 5000, 'limite rispettato');
+  assert.strictEqual(await slicer.run('/bin/sh', ['-c', 'exit 0']), 'ok');
+  assert.strictEqual(await slicer.run('/bin/sh', ['-c', 'exit 3']), 'fail');
+  assert.strictEqual(await slicer.run(path.join(tmp, 'manca'), []), 'fail');
+  passed++;
+  console.log(`  ✓ ${name}`);
+}
+
+licenseChecks().then(githubChecks).then(sliceCancelChecks).then(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${passed} test superati.`);
 }).catch((e) => {

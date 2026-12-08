@@ -4,7 +4,7 @@
  * Su Windows l'eseguibile si chiama bambu-studio.exe e non sta in /Applications:
  * lo si cerca nei percorsi tipici e, se serve, nel registro (protocollo bambustudio://).
  */
-const { execFile, execFileSync } = require('child_process');
+const { execFile, execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -12,7 +12,31 @@ const threemf = require('./threemf');
 const zip = require('./zip');
 const { remap } = require('./remap');
 
-const SLICE_TIMEOUT_MS = 30 * 60 * 1000;
+// limite per ogni tentativo: 10 minuti a piatto; il file intero ha 2 minuti a piatto (almeno 10)
+const SLICE_TIMEOUT_MS = 10 * 60 * 1000;
+const wholeTimeout = (plates) => Math.max(SLICE_TIMEOUT_MS, plates * 2 * 60 * 1000);
+
+// slicing in corso: «Annulla» ferma Bambu Studio e i tentativi che restano
+let job = null;
+/** ferma il processo con tutti i suoi figli (che altrimenti tengono aperto l'output) */
+function killTree(child) {
+  if (!child || child.exitCode !== null) return;
+  if (process.platform === 'win32') {
+    execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+    return;
+  }
+  try {
+    process.kill(-child.pid, 'SIGKILL'); // gruppo creato con detached: true
+  } catch {
+    child.kill('SIGKILL');
+  }
+}
+function cancel() {
+  if (!job) return false;
+  job.cancelled = true;
+  killTree(job.child);
+  return true;
+}
 
 /* ---------- individuazione dell'eseguibile ---------- */
 
@@ -92,11 +116,36 @@ function findBambu(customPath) {
 
 /* ---------- esecuzione ---------- */
 
+/** esito: 'ok', 'fail', 'timeout' (oltre il limite, processo terminato) o 'cancelled' */
 function run(exe, args, timeout = SLICE_TIMEOUT_MS) {
   return new Promise((resolve) => {
-    execFile(exe, args, { timeout, windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (err) =>
-      resolve(!err)
-    );
+    const mine = job;
+    if (mine && mine.cancelled) return resolve('cancelled');
+    let timedOut = false;
+    let done = false;
+    // spawn (non execFile: ignora `detached`) con un gruppo di processi proprio, così
+    // Annulla e il limite di tempo fermano anche i figli; l'output non serve
+    const child = spawn(exe, args, {
+      stdio: 'ignore',
+      windowsHide: true,
+      detached: process.platform !== 'win32',
+    });
+    const finish = (status) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (mine) mine.child = null;
+      if (mine && mine.cancelled) return resolve('cancelled');
+      if (timedOut) return resolve('timeout');
+      resolve(status);
+    };
+    child.on('error', () => finish('fail'));
+    child.on('exit', (code) => finish(code === 0 ? 'ok' : 'fail'));
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killTree(child);
+    }, timeout);
+    if (mine) mine.child = child;
   });
 }
 
@@ -291,6 +340,8 @@ async function slice(file, { profilesDir, bambuPath, plates = [], spec = null, n
   const bambu = findBambu(bambuPath);
   if (!bambu) return { error: 'noBambu' };
 
+  const myJob = { cancelled: false, child: null };
+  job = myJob;
   const tmp = tempDir('printcost-slice-');
   try {
     const proj = threemf.parseProject(file);
@@ -325,16 +376,16 @@ async function slice(file, { profilesDir, bambuPath, plates = [], spec = null, n
     const types = proj.slotTypes && proj.slotTypes.length ? proj.slotTypes : ['PLA Basic'];
     const fil = types.map((t, i) => filForSlot(i, t)).join(';');
 
-    const attempt = async (src, { plate = 0, arrange = false } = {}) => {
+    const attempt = async (src, { plate = 0, arrange = false, timeout } = {}) => {
       fs.rmSync(outFile, { force: true }); // mai fidarsi dell'export del tentativo precedente
-      const ok = await run(bambu, [
+      const r = await run(bambu, [
         '--load-settings', settings,
         '--load-filaments', fil,
         ...(arrange ? ['--arrange', '1'] : []),
         '--slice', String(plate), '--debug', '1',
         '--export-3mf', 'sliced.3mf', '--outputdir', tmp, src,
-      ]);
-      return ok && fs.existsSync(outFile);
+      ], timeout);
+      return r === 'ok' && !fs.existsSync(outFile) ? 'fail' : r;
     };
 
     // rimappato una sola volta, alla prima necessità (null = tentato e fallito)
@@ -372,9 +423,11 @@ async function slice(file, { profilesDir, bambuPath, plates = [], spec = null, n
       const failed = [];
       for (const [k, n] of targets.entries()) {
         if (onProgress && targets.length > 1) onProgress(k + 1, targets.length);
-        let done = await attempt(file, { plate: n });
-        if (!done && remapped()) done = await attempt(remapped(), { plate: n });
-        const p = done ? single(n) : null;
+        let r = await attempt(file, { plate: n });
+        if (r === 'fail' && remapped()) r = await attempt(remapped(), { plate: n });
+        if (r === 'cancelled') return { error: 'cancelled' };
+        // un piatto oltre il limite finisce tra i falliti, gli altri si provano lo stesso
+        const p = r === 'ok' ? single(n) : null;
         if (p) good.push(p);
         else failed.push(n);
       }
@@ -390,12 +443,17 @@ async function slice(file, { profilesDir, bambuPath, plates = [], spec = null, n
 
     // tutto il file: originale → rimappato → riadattato (--arrange, come la GUI
     // al cambio stampante); se l'insieme fallisce, si salva piatto per piatto
-    let ok = await attempt(file);
-    if (!ok && remapped()) ok = await attempt(remapped());
-    if (!ok) ok = await attempt(file, { arrange: true });
-    if (ok) return threemf.analyze(outFile);
+    // oltre il limite non si riprova: gli altri tentativi ci metterebbero altrettanto
+    const timeout = wholeTimeout(total);
+    let r = await attempt(file, { timeout });
+    if (r === 'fail' && remapped()) r = await attempt(remapped(), { timeout });
+    if (r === 'fail') r = await attempt(file, { arrange: true, timeout });
+    if (r === 'ok') return threemf.analyze(outFile);
+    if (r === 'cancelled') return { error: 'cancelled' };
+    if (r === 'timeout') return { error: 'sliceTimeout' };
     return await salvage(targets);
   } finally {
+    if (job === myJob) job = null;
     cleanup(tmp);
   }
 }
@@ -405,18 +463,23 @@ async function sliceRaw(file, { profilesDir, bambuPath } = {}) {
   const bambu = findBambu(bambuPath);
   if (!bambu) return { error: 'noBambu' };
 
+  const myJob = { cancelled: false, child: null };
+  job = myJob;
   const tmp = tempDir('printcost-raw-');
   try {
     const outFile = path.join(tmp, 'sliced.3mf');
-    const ok = await run(bambu, [
+    const r = await run(bambu, [
       '--load-settings', settingsArg(profilesDir),
       '--load-filaments', path.join(profilesDir, 'fil_PLA_Basic_H2C.json'),
       '--arrange', '1', '--slice', '0', '--debug', '1',
       '--export-3mf', 'sliced.3mf', '--outputdir', tmp, file,
     ]);
-    if (!ok || !fs.existsSync(outFile)) return { error: 'sliceFail' };
+    if (r === 'cancelled') return { error: 'cancelled' };
+    if (r === 'timeout') return { error: 'sliceTimeout' };
+    if (r !== 'ok' || !fs.existsSync(outFile)) return { error: 'sliceFail' };
     return threemf.analyze(outFile);
   } finally {
+    if (job === myJob) job = null;
     cleanup(tmp);
   }
 }
@@ -426,7 +489,7 @@ async function stepToSTL(file, { bambuPath } = {}) {
   const bambu = findBambu(bambuPath);
   if (!bambu) return null;
   const outdir = tempDir('printcost-step-');
-  const ok = await run(bambu, ['--export-stls', outdir, file], 10 * 60 * 1000);
+  const ok = (await run(bambu, ['--export-stls', outdir, file], 10 * 60 * 1000)) === 'ok';
   if (!ok) {
     cleanup(outdir);
     return null;
@@ -439,4 +502,4 @@ async function stepToSTL(file, { bambuPath } = {}) {
   return path.join(outdir, stl); // ripulito dal chiamante
 }
 
-module.exports = { findBambu, slice, sliceRaw, stepToSTL, cleanup, flattenPreset, bambuVendorDir, bambuFilamentFor };
+module.exports = { findBambu, cancel, run, slice, sliceRaw, stepToSTL, cleanup, flattenPreset, bambuVendorDir, bambuFilamentFor };
