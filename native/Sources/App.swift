@@ -414,6 +414,8 @@ final class AppModel: ObservableObject {
                 let lf = LoadedFile(name: name, path: p, state: Slicer.analyze(p))
                 files.append(lf)
                 added3mf = true
+                let d = UserDefaults.standard
+                d.set(d.integer(forKey: "star_loads") + 1, forKey: "star_loads")
                 if case .sliced = lf.state { cheer(name) }
                 // anteprime piatti in background (non bloccano l'interfaccia)
                 Task.detached {
@@ -437,8 +439,41 @@ final class AppModel: ObservableObject {
             }
         }
         // un file nuovo porta dritti dove si lavora: File & Slicing
-        if added3mf { section = .files }
+        if added3mf { section = .files; maybeAskStar() }
         if rejected { oops("errGcode") }
+    }
+
+    // MARK: stella su GitHub: una richiesta sola, dopo qualche progetto
+    // (come maybeAskStar in app/renderer/app.js; «Più tardi» la ripropone dopo altri 10 file)
+    @Published var starAsk = false
+    private static let starAfter = 5, starLater = 10
+    func maybeAskStar() {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "star_done") || gh != nil || starAsk { return }
+        let askAt = d.integer(forKey: "star_ask_at")
+        if d.integer(forKey: "star_loads") < (askAt > 0 ? askAt : Self.starAfter) { return }
+        // dopo che il file è sullo schermo, non sopra il caricamento
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
+            guard let self, self.gh == nil, !UserDefaults.standard.bool(forKey: "star_done") else { return }
+            withAnimation { self.starAsk = true }
+        }
+    }
+    /// `done` = non chiedere più, altrimenti si richiede più avanti
+    func starClose(done: Bool) {
+        let d = UserDefaults.standard
+        if done { d.set(true, forKey: "star_done") }
+        else { d.set(d.integer(forKey: "star_loads") + Self.starLater, forKey: "star_ask_at") }
+        withAnimation { starAsk = false }
+    }
+    func starGo() {
+        if let u = URL(string: Community.repo) { NSWorkspace.shared.open(u) }
+        starClose(done: true)
+        showStage(NozzyStage(mood: .happy, title: t("starThanks")), for: 2.6)
+    }
+    /// pulsante fisso nella barra laterale: chi lo usa non riceve più la richiesta
+    func starSide() {
+        if let u = URL(string: Community.repo) { NSWorkspace.shared.open(u) }
+        UserDefaults.standard.set(true, forKey: "star_done")
     }
 
     /// Avviso temporaneo in basso (l'equivalente del toast dell'app desktop).

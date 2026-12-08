@@ -378,7 +378,54 @@
         file.thumbs = thumbs || [];
         if (M.section === 'files') render();
       });
+      M.store.starLoads = (M.store.starLoads || 0) + 1;
+      persist();
     }
+    maybeAskStar();
+  }
+
+  /* ---------- stella su GitHub: una richiesta sola, dopo qualche progetto ---------- */
+
+  const STAR_AFTER = 5; // file caricati prima di chiedere
+  const STAR_LATER = 10; // con «Più tardi» si richiede dopo altri 10 file
+  function maybeAskStar() {
+    const st = M.store;
+    if (st.starDone || M.gh || M.star) return;
+    if ((st.starLoads || 0) < (st.starAskAt || STAR_AFTER)) return;
+    // dopo che il file è sullo schermo, non sopra il caricamento
+    setTimeout(() => {
+      if (M.gh || M.star || M.store.starDone) return;
+      M.star = true;
+      renderStar();
+    }, 1600);
+  }
+  function renderStar() {
+    const el = $('#starsheet');
+    el.innerHTML = `<div class="ghbox" role="dialog" aria-modal="true" aria-label="${esc(t('starTitle'))}">
+      <div class="ghtalk"><div class="ghnozzy">${Nozzy.svg('happy')}</div><div class="ghsay">${esc(t('starSay'))}</div></div>
+      <div class="ghcard starcard">
+        <div class="ghhead"><span class="ghmark">${BRAND_ICONS.github}</span><div>
+          <div class="ghtitle">${esc(t('starTitle'))}</div></div></div>
+        <p class="ghresult">${esc(t('starText'))}</p>
+        <div class="ghbuttons">
+          <button class="btn linkish" data-act="starNever">${esc(t('starNever'))}</button>
+          <button class="btn" data-act="starLater">${esc(t('starLater'))}</button>
+          <button class="btn primary" data-act="starGo">⭐ ${esc(t('starGo'))}</button>
+        </div>
+      </div></div>`;
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add('on'));
+  }
+  /** chiude la richiesta: `done` = non chiedere più, altrimenti si richiede più avanti */
+  function starClose(done) {
+    if (!M.star) return;
+    M.star = false;
+    if (done) M.store.starDone = true;
+    else M.store.starAskAt = (M.store.starLoads || 0) + STAR_LATER;
+    persist();
+    const el = $('#starsheet');
+    el.classList.remove('on');
+    setTimeout(() => { if (!M.star) el.hidden = true; }, 220);
   }
 
   async function sliceFile(file, fresh = false) {
@@ -1407,6 +1454,7 @@
       <div class="spacer"></div>
       <div class="credits">
         <div class="note">${esc(t('followFree'))}</div>
+        <button class="starbtn" data-act="starSide">⭐ ${esc(t('starBtn'))}</button>
         <div class="crow"><b>${esc(t('madeBy'))} Emanuele</b>
           <button data-open="${AUTHOR.instagram}" title="Instagram">${BRAND_ICONS.instagram}</button>
           <button data-open="${AUTHOR.telegram}" title="Telegram">${BRAND_ICONS.telegram}</button>
@@ -1903,6 +1951,20 @@
           return;
         case 'ghClose':
           return ghClose();
+        case 'starGo':
+          api.open(REPO);
+          starClose(true);
+          return showStage('happy', t('starThanks'), '', 2600);
+        case 'starSide':
+          // chi la lascia dal pulsante non riceve più la richiesta
+          api.open(REPO);
+          M.store.starDone = true;
+          persist();
+          return;
+        case 'starLater':
+          return starClose(false);
+        case 'starNever':
+          return starClose(true);
         case 'proCode':
           return submitPro();
         default:
@@ -2046,6 +2108,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && M.gh) return ghClose();
+      if (e.key === 'Escape' && M.star) return starClose(false);
       if (e.key === 'Enter' && e.target.id === 'proCode') submitPro();
     });
 

@@ -50,6 +50,9 @@ struct RootView: View {
             // contributori: accesso con GitHub in primo piano
             if let g = m.gh {
                 GitHubSheetView(g: g).transition(.opacity)
+            } else if m.starAsk {
+                // stella su GitHub: chiesta una volta, dopo qualche progetto
+                StarSheetView().transition(.opacity)
             }
             // file trascinato sulla finestra: Nozzy si emoziona
             if dragOver {
@@ -96,6 +99,14 @@ struct Sidebar: View {
             // crediti autore + social
             VStack(alignment: .leading, spacing: 7) {
                 Text(m.t("followFree")).font(.system(size: 10.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button { m.starSide() } label: {
+                    Text("⭐ \(m.t("starBtn"))").font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Color(hex: "ffe39a"))
+                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: "ffd55a").opacity(0.1)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: "ffd55a").opacity(0.35)))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
                 HStack(spacing: 8) {
                     Text("\(m.t("madeBy")) \(Author.name)").font(.system(size: 10.5, weight: .semibold))
                     Spacer()
@@ -2020,6 +2031,55 @@ struct NozzyHero: View {
 
 /// In primo piano con l'app sfocata dietro, come NozzyStageView: tre passaggi (copia il
 /// codice, apri GitHub, autorizza) e Nozzy che cambia faccia e frase a ogni passo.
+/// Richiesta della stella su GitHub, nello stile della finestra «Accedi con GitHub»
+struct StarSheetView: View {
+    @EnvironmentObject var m: AppModel
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            Color(hex: "0a0e1e").opacity(0.45)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) {
+                    NozzyView(mood: .happy, size: 128)
+                    Text(m.t("starSay")).font(.system(size: 15, weight: .semibold))
+                        .padding(.horizontal, 16).padding(.vertical, 11)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: "30354b")))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: "454a5f"), lineWidth: 1))
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        brandIcon("github", "star.fill", 30).foregroundStyle(.white)
+                        Text(m.t("starTitle")).font(.system(size: 17, weight: .bold))
+                    }
+                    Text(m.t("starText")).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Button(m.t("starNever")) { m.starClose(done: true) }.buttonStyle(.plain).foregroundStyle(.secondary)
+                        Spacer()
+                        Button(m.t("starLater")) { m.starClose(done: false) }.keyboardShortcut(.cancelAction)
+                        Button("⭐ \(m.t("starGo"))") { m.starGo() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                    }
+                    .controlSize(.large).padding(.top, 4)
+                }
+                .padding(.horizontal, 22).padding(.vertical, 20)
+                .background(RoundedRectangle(cornerRadius: 20).fill(Color(hex: "1b1f33").opacity(0.94)))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color(hex: "ffd55a").opacity(0.45), lineWidth: 1))
+                .shadow(color: .black.opacity(0.45), radius: 25, y: 18)
+            }
+            .frame(width: 480)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.94)
+        }
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .opacity(shown ? 1 : 0)
+        .onAppear {
+            withAnimation(reduceMotion ? .none : .spring(response: 0.35, dampingFraction: 0.7)) { shown = true }
+        }
+    }
+}
+
 struct GitHubSheetView: View {
     @EnvironmentObject var m: AppModel
     var g: AppModel.GhSheet
