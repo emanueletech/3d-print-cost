@@ -5,13 +5,13 @@
 Tutte le modifiche vanno firmate a nome del proprietario del repository:
 
 ```
-emanueletech <281643038+emanueletech@users.noreply.github.com>
+Emanuele Esposito <281643038+emanueletech@users.noreply.github.com>
 ```
 
 Da impostare all'inizio di ogni sessione di lavoro:
 
 ```bash
-git config user.name "emanueletech"
+git config user.name "Emanuele Esposito"
 git config user.email "281643038+emanueletech@users.noreply.github.com"
 git config commit.gpgsign false
 ```

@@ -13,7 +13,7 @@
   },
   "keywords": [],
   "author": {
-    "name": "Emanuele",
+    "name": "Emanuele Esposito",
     "email": "281643038+emanueletech@users.noreply.github.com"
   },
   "license": "ISC",
@@ -122,7 +122,7 @@
       "icon": "build/icon.png",
       "artifactName": "3D-Print-Cost-${version}.${ext}",
       "synopsis": "Tempi, materiali e costo reale delle stampe 3D",
-      "maintainer": "Emanuele <281643038+emanueletech@users.noreply.github.com>",
+      "maintainer": "Emanuele Esposito <281643038+emanueletech@users.noreply.github.com>",
       "syncDesktopName": true
     },
     "deb": {
