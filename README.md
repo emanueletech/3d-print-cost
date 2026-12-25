@@ -174,13 +174,6 @@ Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `
 
 **EN** — The watts of almost every printer are still **estimates**: if you have a smart plug, measure yours during a print and [send me the value](https://github.com/emanueletech/3d-print-cost/issues/new?template=new-printer.yml). Contributors appear by name in the app's **Thanks to** card (Costs & Setup).
 
-<!-- contributors:start -->
-<a href="https://github.com/emanueletech"><img src="https://github.com/emanueletech.png?size=128" width="64" height="64" alt="@emanueletech" title="@emanueletech"></a>
-<a href="https://github.com/anushkasingh-commits"><img src="https://github.com/anushkasingh-commits.png?size=128" width="64" height="64" alt="@anushkasingh-commits" title="@anushkasingh-commits"></a>
-<a href="https://github.com/clmagnani86"><img src="https://github.com/clmagnani86.png?size=128" width="64" height="64" alt="@clmagnani86" title="@clmagnani86"></a>
-<a href="https://github.com/lb1192176991-lab"><img src="https://github.com/lb1192176991-lab.png?size=128" width="64" height="64" alt="@lb1192176991-lab" title="@lb1192176991-lab"></a>
-<!-- contributors:end -->
-
 ## 📐 Come calcola / How it calculates
 
 - I tempi e i grammi vengono letti dal 3mf slicato (`Metadata/slice_info.config`): l'app non slica da sola, chiede a Bambu Studio.
