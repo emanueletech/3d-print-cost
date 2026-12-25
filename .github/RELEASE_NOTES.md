@@ -1,16 +1,16 @@
 ## 🇮🇹 Novità
 
-**Slicing più chiaro e interrompibile.** Mentre Bambu Studio lavora, sotto Nozzy vedi quanti piatti sta slicando e da quanto tempo (es. **13 piatti · ⏱ 4:09**), così sai che sta andando avanti anche sui progetti grandi. Il pulsante **Annulla** ferma subito Bambu Studio e lascia il file com'era.
+**L'app parla tedesco.** 🇩🇪 Tutta l'interfaccia è tradotta: scegli **Deutsch** tra le lingue. Grazie a @lb1192176991-lab!
 
-**Niente più attese infinite.** Ogni tentativo ha un limite di tempo: 10 minuti per un piatto, 2 minuti a piatto per il file intero (almeno 10). Se Bambu Studio ci mette di più, l'app si ferma e ti suggerisce di fare lo slicing in Bambu Studio e caricare il file già slicato. Prima il limite era di 30 minuti per tentativo, e i tentativi potevano essere più di uno.
+**Nuova stampante: Bambu Lab X2D.** Il consumo è quello dichiarato da Bambu Lab: 250 W a regime con il PLA. È un valore prudente: una recensione indipendente ha misurato circa 160 W di media. Se hai una presa smart, puoi mettere il tuo valore nell'app. Grazie a @clmagnani86!
 
 ### Pacchetti
 
 | Sistema | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.14.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.14.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.15.exe` (installer) — oppure `3D-Print-Cost-Portable-1.4.15.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — richiede macOS 26 su Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.14.AppImage` — oppure `3D-Print-Cost-1.4.14.deb` |
+| **Linux** | `3D-Print-Cost-1.4.15.AppImage` — oppure `3D-Print-Cost-1.4.15.deb` |
 
 I pacchetti non hanno una firma digitale a pagamento: al primo avvio i sistemi mostrano un avviso; le istruzioni per superarlo sono nel README.
 
@@ -22,17 +22,17 @@ I dati salvati e la Pro già attivata restano. Dalla **1.4.5** in poi, con l'ins
 
 ## 🇺🇸 What's new
 
-**Clearer slicing you can stop.** While Bambu Studio works, under Nozzy you see how many plates it's slicing and for how long (e.g. **13 plates · ⏱ 4:09**), so you know it's moving even on big projects. The **Cancel** button stops Bambu Studio right away and leaves the file as it was.
+**The app speaks German.** 🇩🇪 The whole interface is translated: pick **Deutsch** from the languages. Thanks to @lb1192176991-lab!
 
-**No more endless waits.** Each attempt has a time limit: 10 minutes for one plate, 2 minutes per plate for the whole file (at least 10). If Bambu Studio takes longer, the app stops and suggests slicing in Bambu Studio and loading the sliced file. Before, the limit was 30 minutes per attempt, and there could be more than one attempt.
+**New printer: Bambu Lab X2D.** The power is the one stated by Bambu Lab: 250 W at steady state with PLA. It's a cautious value: an independent review measured around 160 W on average. If you have a smart plug, you can enter your own value in the app. Thanks to @clmagnani86!
 
 ### Packages
 
 | System | File |
 |---|---|
-| **Windows** | `3D-Print-Cost-Setup-1.4.14.exe` (installer) — or `3D-Print-Cost-Portable-1.4.14.exe` |
+| **Windows** | `3D-Print-Cost-Setup-1.4.15.exe` (installer) — or `3D-Print-Cost-Portable-1.4.15.exe` |
 | **macOS** | `3D-Print-Cost.dmg` — requires macOS 26 on Apple Silicon |
-| **Linux** | `3D-Print-Cost-1.4.14.AppImage` — or `3D-Print-Cost-1.4.14.deb` |
+| **Linux** | `3D-Print-Cost-1.4.15.AppImage` — or `3D-Print-Cost-1.4.15.deb` |
 
 The packages carry no paid code-signing certificate: systems show a warning on first launch; the README explains how to get past it.
 
