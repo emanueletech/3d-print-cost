@@ -1,6 +1,7 @@
 name: Contributori Pro
 
-# Rigenera pro/contributors.json (scripts/contributors.js): gli account GitHub
+# Rigenera pro/contributors.json (scripts/contributors.js) e gli avatar nel README
+# (.github/scripts/readme-contributors.js): gli account GitHub
 # nei crediti di data/. Le app lo leggono da main per dare la versione Pro a chi
 # ha contribuito e accede con GitHub. Se un contributo sparisce da data/, il suo
 # autore perde la Pro al controllo successivo dell'app.
@@ -34,17 +35,18 @@ jobs:
         with:
           node-version: 22
 
-      - name: Rigenera pro/contributors.json
+      - name: Rigenera pro/contributors.json e gli avatar nel README
         run: |
           node scripts/contributors.js
-          if git diff --quiet -- pro/contributors.json; then
+          node .github/scripts/readme-contributors.js
+          if git diff --quiet -- pro/contributors.json README.md; then
             echo "Nessun cambiamento"
             exit 0
           fi
           git config user.name "Emanuele Esposito"
           git config user.email "281643038+emanueletech@users.noreply.github.com"
-          git add pro/contributors.json
-          git commit -m "Contributori Pro aggiornati"
+          git add pro/contributors.json README.md
+          git commit -m "Contributori aggiornati"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep 5

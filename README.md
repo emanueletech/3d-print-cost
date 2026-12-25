@@ -10,7 +10,7 @@
 [![Ultima versione](https://img.shields.io/github/v/release/emanueletech/3d-print-cost?label=versione%20%2F%20version&color=4aa3ff)](https://github.com/emanueletech/3d-print-cost/releases/latest)
 [![Download](https://img.shields.io/github/downloads/emanueletech/3d-print-cost/total?label=download&color=43d17a)](https://github.com/emanueletech/3d-print-cost/releases)
 [![Stelle](https://img.shields.io/github/stars/emanueletech/3d-print-cost?label=stelle%20%2F%20stars&color=ffb347)](https://github.com/emanueletech/3d-print-cost/stargazers)
-[![Lingue](https://img.shields.io/badge/lingue%20%2F%20languages-IT%20·%20EN%20·%20ES%20·%20FR-9b7bff)](data/i18n)
+[![Lingue](https://img.shields.io/badge/lingue%20%2F%20languages-IT%20·%20EN%20·%20ES%20·%20FR%20·%20DE-9b7bff)](data/i18n)
 [![Contributi benvenuti](https://img.shields.io/badge/contributi%20%2F%20contributions-benvenuti%20%2F%20welcome-ff6fa8)](CONTRIBUTING.md)
 
 [![Windows](https://img.shields.io/badge/Windows-download-0078D6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDBoMTEuNHYxMS40SDB6TTEyLjYgMEgyNHYxMS40SDEyLjZ6TTAgMTIuNmgxMS40VjI0SDB6TTEyLjYgMTIuNkgyNFYyNEgxMi42eiIvPjwvc3ZnPg==)](https://github.com/emanueletech/3d-print-cost/releases/latest)
@@ -39,7 +39,7 @@
 | ⇄ | Confronta lo stesso progetto su un'altra stampante | Compare the same project on another printer |
 | 📒 | Storico dei costi con totali mensili ed export CSV | Cost history with monthly totals and CSV export |
 | 🧾 | Preventivo per il cliente in PDF: logo, margine, manodopera, pezzi con sconto, spedizione e IVA | Customer quote as a PDF: logo, margin, labor, quantity discount, shipping and VAT |
-| 🌍 | Italiano, English, Español, Français | Italian, English, Spanish, French |
+| 🌍 | Italiano, English, Español, Français, Deutsch | Italian, English, Spanish, French, German |
 
 <table>
   <tr>
@@ -174,7 +174,12 @@ Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `
 
 **EN** — The watts of almost every printer are still **estimates**: if you have a smart plug, measure yours during a print and [send me the value](https://github.com/emanueletech/3d-print-cost/issues/new?template=new-printer.yml). Contributors appear by name in the app's **Thanks to** card (Costs & Setup).
 
-<a href="https://github.com/emanueletech/3d-print-cost/graphs/contributors"><img src="https://contrib.rocks/image?repo=emanueletech/3d-print-cost" alt="Chi ha contribuito / Contributors"></a>
+<!-- contributors:start -->
+<a href="https://github.com/emanueletech"><img src="https://github.com/emanueletech.png?size=128" width="64" height="64" alt="@emanueletech" title="@emanueletech"></a>
+<a href="https://github.com/anushkasingh-commits"><img src="https://github.com/anushkasingh-commits.png?size=128" width="64" height="64" alt="@anushkasingh-commits" title="@anushkasingh-commits"></a>
+<a href="https://github.com/clmagnani86"><img src="https://github.com/clmagnani86.png?size=128" width="64" height="64" alt="@clmagnani86" title="@clmagnani86"></a>
+<a href="https://github.com/lb1192176991-lab"><img src="https://github.com/lb1192176991-lab.png?size=128" width="64" height="64" alt="@lb1192176991-lab" title="@lb1192176991-lab"></a>
+<!-- contributors:end -->
 
 ## 📐 Come calcola / How it calculates
 
@@ -232,7 +237,7 @@ L'app desktop non richiede né `unzip` né Python: legge e riscrive i `.3mf` in 
 - `data/` — dati letti da entrambe le app, modificabili senza toccare il codice / data read by both apps, editable without touching the code
   - `printers/` — stampanti predefinite, un file JSON ciascuna / built-in printers, one JSON file each
   - `filaments/` — preset dei materiali, un file per marca / material presets, one file per brand
-  - `i18n/` — testi dell'interfaccia, un file per lingua (IT/EN/ES/FR) / interface texts, one file per language
+  - `i18n/` — testi dell'interfaccia, un file per lingua (IT/EN/ES/FR/DE) / interface texts, one file per language
 - `scripts/validate-data.js` — controllo dei file in `data/` (gira in `npm test` e su ogni pull request)
 - `docs/` — roadmap e screenshot
 - `.github/workflows/` — costruzione automatica dei pacchetti (Windows, macOS, Linux) e controlli delle pull request
