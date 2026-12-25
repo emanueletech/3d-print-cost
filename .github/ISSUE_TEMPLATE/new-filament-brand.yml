@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks! Fill in what you know and the maintainer will add them. Comfortable editing a file on GitHub? You can also add the brand yourself in `data/filaments/`: see [Add or fix a filament brand](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-or-fix-a-filament-brand).
+        Thanks! **The best way is a pull request**: you can add the brand right in your browser, no git needed, and your profile appears among the contributors on GitHub. See [the guide](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-or-fix-a-filament-brand). If you can't, fill in what you know below and someone will make the file.
 
         *Puoi scrivere anche in italiano.*
   - type: input

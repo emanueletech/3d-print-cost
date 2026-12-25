@@ -161,18 +161,18 @@ Requirements: **macOS 26 or later** on **Apple Silicon** (the app is built for `
 
 ## 🤝 Contribuire / Contributing
 
-**IT** — Non serve saper programmare: puoi aggiungere la tua stampante (o correggerne i watt con una misura vera), una marca di filamento o una traduzione dal browser, senza git. La guida è in [CONTRIBUTING.md](CONTRIBUTING.md#-italiano); per bug, filamenti e lingue ci sono i [modelli di issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+**IT** — Non serve saper programmare: puoi aggiungere la tua stampante (o correggerne i watt con una misura vera), una marca di filamento o una traduzione dal browser, senza git. La guida è in [CONTRIBUTING.md](CONTRIBUTING.md#-italiano); il tuo contributo arriva come pull request e il tuo profilo compare tra i contributori su GitHub. Per i bug, o se preferisci mandare solo i numeri, ci sono i [modelli di issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
 
-**EN** — No programming needed: you can add your printer (or fix its wattage with a real measurement), a filament brand or a translation from your browser, without git. The guide is in [CONTRIBUTING.md](CONTRIBUTING.md#add-your-printer-in-5-minutes); for bugs, filaments and languages there are [issue templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
+**EN** — No programming needed: you can add your printer (or fix its wattage with a real measurement), a filament brand or a translation from your browser, without git. The guide is in [CONTRIBUTING.md](CONTRIBUTING.md#add-your-printer-in-5-minutes); your contribution arrives as a pull request and your profile appears among the contributors on GitHub. For bugs, or if you'd rather just send the numbers, there are [issue templates](https://github.com/emanueletech/3d-print-cost/issues/new/choose).
 
 | 🖨️ Stampante / Printer | 🧵 Filamento / Filament | 🌍 Lingua / Language |
 |---|---|---|
 | [`data/printers/`](data/printers) | [`data/filaments/`](data/filaments) | [`data/i18n/`](data/i18n) |
 | [Guida / Guide](CONTRIBUTING.md#add-your-printer-in-5-minutes) | [Guida / Guide](CONTRIBUTING.md#add-or-fix-a-filament-brand) | [Guida / Guide](CONTRIBUTING.md#translate-the-app) |
 
-**IT** — I watt di quasi tutte le stampanti sono ancora **stime**: se hai una presa smart, misura la tua durante una stampa e [mandami il valore](https://github.com/emanueletech/3d-print-cost/issues/new?template=new-printer.yml). Chi contribuisce compare con il suo nome nella scheda **Grazie a** dell'app (Costi & Setup).
+**IT** — I watt di quasi tutte le stampanti sono ancora **stime**: se hai una presa smart, misura la tua durante una stampa e [correggi il valore con una pull request](CONTRIBUTING.md#correggere-un-valore-che-cè-già). Chi contribuisce compare con il suo nome nella scheda **Grazie a** dell'app (Costi & Setup).
 
-**EN** — The watts of almost every printer are still **estimates**: if you have a smart plug, measure yours during a print and [send me the value](https://github.com/emanueletech/3d-print-cost/issues/new?template=new-printer.yml). Contributors appear by name in the app's **Thanks to** card (Costs & Setup).
+**EN** — The watts of almost every printer are still **estimates**: if you have a smart plug, measure yours during a print and [fix the value with a pull request](CONTRIBUTING.md#fixing-a-value-thats-already-there). Contributors appear by name in the app's **Thanks to** card (Costs & Setup).
 
 ## 📐 Come calcola / How it calculates
 

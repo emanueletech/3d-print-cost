@@ -238,9 +238,9 @@ footer a { color: var(--dim); }
         <h2 data-t="helpTitle"></h2>
         <p data-t="helpText"></p>
         <div class="dl">
-          <a class="btn" target="_blank" rel="noopener" href="https://github.com/emanueletech/3d-print-cost/issues/new?template=new-printer.yml" data-t="helpPrinter"></a>
-          <a class="btn" target="_blank" rel="noopener" href="https://github.com/emanueletech/3d-print-cost/issues/new?template=new-filament-brand.yml" data-t="helpBrand"></a>
-          <a class="btn" target="_blank" rel="noopener" href="https://github.com/emanueletech/3d-print-cost/issues/new?template=new-language.yml" data-t="helpLang"></a>
+          <a class="btn" target="_blank" rel="noopener" href="https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-your-printer-in-5-minutes" data-guide="0" data-t="helpPrinter"></a>
+          <a class="btn" target="_blank" rel="noopener" href="https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-or-fix-a-filament-brand" data-guide="1" data-t="helpBrand"></a>
+          <a class="btn" target="_blank" rel="noopener" href="https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#translate-the-app" data-guide="2" data-t="helpLang"></a>
         </div>
       </div>
     </div>
@@ -412,6 +412,10 @@ const T = {
   },
 };
 const LANGS = [['it', 'IT'], ['en', 'EN'], ['es', 'ES'], ['fr', 'FR'], ['de', 'DE']];
+const GUIDE = {
+  it: ['aggiungi-la-tua-stampante-in-5-minuti', 'aggiungere-o-correggere-una-marca-di-filamento', 'tradurre-lapp'],
+  en: ['add-your-printer-in-5-minutes', 'add-or-fix-a-filament-brand', 'translate-the-app'],
+};
 const SOCIALS = [
   ['instagram', 'ig', 'https://www.instagram.com/emanuele_tech', 'Instagram'],
   ['telegram', 'tg', 'https://t.me/emanueletech', 'Telegram'],
@@ -448,6 +452,8 @@ function render() {
   document.querySelectorAll('[data-t-html]').forEach((el) => { el.innerHTML = t[el.dataset.tHtml]; });
   document.querySelectorAll('[data-t-alt]').forEach((el) => { el.alt = t[el.dataset.tAlt]; });
   document.getElementById('langs').innerHTML = LANGS.map(([id, l]) => `<button class="${id === lang ? 'on' : ''}" data-lang="${id}" aria-pressed="${id === lang}">${l}</button>`).join('');
+  // la guida per la pull request: sezioni in italiano per chi legge in italiano
+  document.querySelectorAll('[data-guide]').forEach((el) => { el.hash = (GUIDE[lang] || GUIDE.en)[el.dataset.guide]; });
   document.getElementById('dl').innerHTML = downloads(t);
   document.getElementById('eyebrow').textContent = t.eyebrow + (links.version ? ' · v' + links.version : '');
   document.getElementById('dlnote').innerHTML = os === 'mobile' ? t.mobile : t.note;

@@ -58,7 +58,7 @@ Open the printer's file in [data/printers](https://github.com/emanueletech/3d-pr
 
 #### Rather not touch a file?
 
-[Open a "New printer" issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose) with the numbers you have: someone will make the file for you.
+A pull request is the best way: it is merged automatically when the checks pass, and your profile appears among the repository's contributors on GitHub. If you really can't, [open a "New printer" issue](https://github.com/emanueletech/3d-print-cost/issues/new/choose) with the numbers you have: someone will make the file for you. You are still thanked in the app, but GitHub doesn't list you as a contributor.
 
 ### Add or fix a filament brand
 
@@ -200,7 +200,7 @@ Apri il file della stampante in [data/printers](https://github.com/emanueletech/
 
 #### Preferisci non toccare file?
 
-[Apri una issue "New printer"](https://github.com/emanueletech/3d-print-cost/issues/new/choose) con i numeri che hai: qualcuno preparerà il file per te.
+La pull request è la strada migliore: si unisce da sola se passa i controlli e il tuo profilo compare tra i contributori del repository su GitHub. Se proprio non puoi, [apri una issue "New printer"](https://github.com/emanueletech/3d-print-cost/issues/new/choose) con i numeri che hai: qualcuno preparerà il file per te. L'app ti ringrazia comunque, ma GitHub non ti elenca tra i contributori.
 
 ### Aggiungere o correggere una marca di filamento
 

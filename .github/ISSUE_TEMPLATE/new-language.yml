@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks! The app is available in Italian, English, Spanish and French. All texts live in `data/i18n/`, one file per language: you can translate or fix them right on GitHub, see [Translate the app](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#translate-the-app). Open this issue if you'd rather tell us first, or prefer to send the translation another way.
+        Thanks! **The best way is a pull request**: you can add or fix a language right in your browser, no git needed, and your profile appears among the contributors on GitHub. See [the guide](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#translate-the-app). If you can't, fill in what you know below and someone will make the file.
 
         *Puoi scrivere anche in italiano.*
   - type: input

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks! If you're comfortable editing a file on GitHub, you can add the printer yourself in 5 minutes: see [CONTRIBUTING.md](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-your-printer-in-5-minutes). Otherwise fill in what you know below and someone will make the file.
+        Thanks! **The best way is a pull request**: you can add the printer in 5 minutes right in your browser, no git needed, and your profile appears among the contributors on GitHub. See [the guide](https://github.com/emanueletech/3d-print-cost/blob/main/CONTRIBUTING.md#add-your-printer-in-5-minutes). If you can't, fill in what you know below and someone will make the file.
 
         *Puoi scrivere anche in italiano.*
   - type: input
