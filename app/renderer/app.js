@@ -43,13 +43,16 @@
   };
   const AMAZON_TAG = 'emanueleesp-21';
 
-  /* contribuire ai dati: moduli già pronti su GitHub (.github/ISSUE_TEMPLATE) */
+  /* contribuire ai dati con una pull request: le sezioni della guida CONTRIBUTING.md,
+     in italiano per chi usa l'app in italiano (come Community in native/Sources/Community.swift) */
   const REPO = 'https://github.com/emanueletech/3d-print-cost';
-  const FORM = {
-    printer: (name) => `${REPO}/issues/new?template=new-printer.yml${name ? `&name=${encodeURIComponent(name)}` : ''}`,
-    brand: `${REPO}/issues/new?template=new-filament-brand.yml`,
-    lang: `${REPO}/issues/new?template=new-language.yml`,
-    guide: `${REPO}/blob/main/CONTRIBUTING.md`,
+  const guide = (it, en) => `${REPO}/blob/main/CONTRIBUTING.md#${M.lang === 'it' ? it : en}`;
+  const GUIDE = {
+    printer: () => guide('aggiungi-la-tua-stampante-in-5-minuti', 'add-your-printer-in-5-minutes'),
+    watts: () => guide('correggere-un-valore-che-cè-già', 'fixing-a-value-thats-already-there'),
+    brand: () => guide('aggiungere-o-correggere-una-marca-di-filamento', 'add-or-fix-a-filament-brand'),
+    lang: () => guide('tradurre-lapp', 'translate-the-app'),
+    home: () => guide('-italiano', '-english'),
   };
   // chi ha contribuito e quali watt sono misurati (lib/community.js)
   const COMMUNITY = (window.api && window.api.community) || { printers: {}, filaments: {}, languages: {} };
@@ -964,8 +967,8 @@
   function wattsAsk() {
     const p = selectedPrinter();
     const c = COMMUNITY.printers[p.name];
-    if (!c) return askNozzy(t('askCustom'), t('btnAdd'), FORM.printer(), 'wave', 'inline');
-    if (!c.measured) return askNozzy(fmt(t('askMeasure'), p.name), t('btnMeasure'), FORM.printer(p.name), 'wave', 'inline');
+    if (!c) return askNozzy(t('askCustom'), t('btnAdd'), GUIDE.printer(), 'wave', 'inline');
+    if (!c.measured) return askNozzy(fmt(t('askMeasure'), p.name), t('btnMeasure'), GUIDE.watts(), 'wave', 'inline');
     const who = c.contributors.map((u) => '@' + u.replace(/-/g, '\u2011')).join(', '); // trattini che non vanno a capo
     return askNozzy(who ? fmt(t('measuredBy'), p.name, who) : fmt(t('measuredOk'), p.name), '', '', 'happy', 'inline');
   }
@@ -988,7 +991,7 @@
       .join('');
     return card(`<div class="k">♥ ${esc(t('creditsTitle'))}</div>
       ${list ? `<div class="credits-list">${list}</div>` : `<div class="note">${esc(t('creditsEmpty'))}</div>`}
-      <button class="btn small" data-open="${FORM.guide}">${esc(t('creditsHow'))} ↗</button>`);
+      <button class="btn small" data-open="${GUIDE.home()}">${esc(t('creditsHow'))} ↗</button>`);
   }
 
   function statCard({ icon, tint, k, v, d = '', goto = null, pop = null }) {
@@ -1369,7 +1372,7 @@
       <div class="note">${esc(t('offersNote'))}</div>
       <div class="note" style="margin-top:6px">📦 ${esc(t('stockNote'))}</div>
       <div class="note dim">ⓘ ${esc(t('affiliate'))}</div>
-      ${askNozzy(t('askAddBrand'), t('btnAdd'), FORM.brand)}`;
+      ${askNozzy(t('askAddBrand'), t('btnAdd'), GUIDE.brand())}`;
   }
 
   function viewPrinters() {
@@ -1396,7 +1399,7 @@
         <th>${esc(t('pSlicer'))}</th>
         <th class="n">${esc(t('pWatts'))}</th><th class="n">${esc(t('pWear'))}</th>
         <th class="n">${esc(t('pSetup'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>`, 'pad0')}
-      ${askNozzy(t('askAddPrinter'), t('btnAdd'), FORM.printer())}`;
+      ${askNozzy(t('askAddPrinter'), t('btnAdd'), GUIDE.printer())}`;
   }
 
   function viewSetup() {
@@ -1419,7 +1422,7 @@
     <div class="grid2 gap">
       ${card(`
         <div class="field"><span>${esc(t('fLang'))}</span><div class="langs">${langs}</div>
-          <button class="lnk" data-open="${FORM.lang}">${esc(t('askTranslate'))} ↗</button></div>
+          <button class="lnk" data-open="${GUIDE.lang()}">${esc(t('askTranslate'))} ↗</button></div>
         <hr>
         <label class="field"><span>${esc(t('fPrinter'))}</span><select data-act="selPrinter">${printers}</select></label>
         ${wattsAsk()}
@@ -1699,7 +1702,7 @@
       body = `<p class="ghresult">${text}</p>`;
     }
     const buttons = g.step === 'ok' ? `<button class="btn primary" data-act="ghClose">${esc(t('ghClose'))}</button>`
-      : g.step === 'not' ? `<button class="btn" data-open="${esc(FORM.guide)}">${esc(t('ghHowTo'))}</button><button class="btn primary" data-act="ghClose">${esc(t('ghClose'))}</button>`
+      : g.step === 'not' ? `<button class="btn" data-open="${esc(GUIDE.home())}">${esc(t('ghHowTo'))}</button><button class="btn primary" data-act="ghClose">${esc(t('ghClose'))}</button>`
       : g.step === 'fail' ? `<button class="btn" data-act="ghClose">${esc(t('ghClose'))}</button><button class="btn primary" data-act="proGitHub">${esc(t('ghRetry'))}</button>`
       : `<button class="btn" data-act="ghClose">${esc(t('ghCancel'))}</button>`;
     el.innerHTML = `<div class="ghbox" role="dialog" aria-modal="true" aria-label="${esc(t('ghTitle'))}">

@@ -1598,7 +1598,7 @@ struct SetupView: View {
                                     }.buttonStyle(.plain)
                                 }
                             }
-                            Button { NSWorkspace.shared.open(Community.langForm) } label: {
+                            Button { NSWorkspace.shared.open(Community.Guide.lang.url(m.lang)) } label: {
                                 Label(m.t("askTranslate"), systemImage: "arrow.up.right").font(.system(size: 11.5))
                             }.buttonStyle(.link)
                         }
@@ -1854,7 +1854,7 @@ struct MaterialsView: View {
                 Image(systemName: "info.circle").font(.system(size: 10)).foregroundStyle(.tertiary)
                 Text(m.t("affiliate")).font(.system(size: 10.5)).foregroundStyle(.tertiary)
             }
-            NozzyAsk(text: m.t("askAddBrand"), button: m.t("btnAdd"), url: Community.brandForm)
+            NozzyAsk(text: m.t("askAddBrand"), button: m.t("btnAdd"), url: Community.Guide.brand.url(m.lang))
         }
     }
     func openURL(_ s: String) { if let u = URL(string: s) { NSWorkspace.shared.open(u) } }
@@ -1911,7 +1911,7 @@ struct PrintersView: View {
                     }
                 }
             }
-            NozzyAsk(text: m.t("askAddPrinter"), button: m.t("btnAdd"), url: Community.printerForm())
+            NozzyAsk(text: m.t("askAddPrinter"), button: m.t("btnAdd"), url: Community.Guide.printer.url(m.lang))
         }
     }
 }
@@ -2196,7 +2196,7 @@ struct GitHubSheetView: View {
                 case .ok:
                     Button(m.t("ghClose")) { m.ghClose() }.buttonStyle(.borderedProminent).keyboardShortcut(.cancelAction)
                 case .not:
-                    Button(m.t("ghHowTo")) { NSWorkspace.shared.open(Community.guide) }
+                    Button(m.t("ghHowTo")) { NSWorkspace.shared.open(Community.Guide.home.url(m.lang)) }
                     Button(m.t("ghClose")) { m.ghClose() }.buttonStyle(.borderedProminent).keyboardShortcut(.cancelAction)
                 case .fail:
                     Button(m.t("ghClose")) { m.ghClose() }.keyboardShortcut(.cancelAction)

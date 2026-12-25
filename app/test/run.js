@@ -665,6 +665,18 @@ check('due stampanti sugli stessi piatti: cambia solo la parte macchina', () => 
 console.log('contributi automatici');
 const bot = require('../../scripts/auto-merge-data');
 
+check('i pulsanti per contribuire, nelle due app, portano a sezioni vere della guida', () => {
+  const repo = path.join(__dirname, '..', '..');
+  const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
+  // come GitHub: minuscolo, via la punteggiatura e le emoji, spazi → trattini
+  const slug = (h) => h.trim().toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replace(/ /g, '-');
+  const sections = new Set([...read('CONTRIBUTING.md').matchAll(/^#+ (.+)$/gm)].map((m) => slug(m[1])));
+  const js = [...read('app/renderer/app.js').matchAll(/guide\('([^']+)', '([^']+)'\)/g)].map((m) => [m[1], m[2]]);
+  const swift = [...read('native/Sources/Community.swift').matchAll(/section = it \? "([^"]+)" : "([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  assert.strictEqual(js.length, 5);
+  for (const s of js.flat()) assert.ok(sections.has(s), `sezione mancante in CONTRIBUTING.md: ${s}`);
+  assert.deepStrictEqual(js.map(String).sort(), swift.map(String).sort(), 'app Mac e Windows/Linux: stessi link');
+});
 check('si uniscono da soli solo file nuovi in data/printers e data/filaments', () => {
   assert.ok(bot.ALLOWED.test('data/printers/prusa-mk4s.json'));
   assert.ok(bot.ALLOWED.test('data/filaments/sunlu.json'));

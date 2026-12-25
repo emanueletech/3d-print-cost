@@ -9,16 +9,25 @@ enum Community {
     struct PrinterInfo { var measured: Bool; var contributors: [String] }
 
     static let repo = "https://github.com/emanueletech/3d-print-cost"
-    /// moduli già pronti su GitHub (.github/ISSUE_TEMPLATE); il nome della stampante si precompila
-    static func printerForm(_ name: String? = nil) -> URL {
-        var c = URLComponents(string: repo + "/issues/new")!
-        c.queryItems = [URLQueryItem(name: "template", value: "new-printer.yml")]
-        if let name { c.queryItems?.append(URLQueryItem(name: "name", value: name)) }
-        return c.url!
+    /// contribuire con una pull request: le sezioni della guida CONTRIBUTING.md, in italiano
+    /// per chi usa l'app in italiano (come GUIDE in app/renderer/app.js)
+    enum Guide {
+        case home, printer, watts, brand, lang
+        func url(_ l: Lang) -> URL {
+            let it = l.rawValue == "it"
+            let section: String
+            switch self {
+            case .home: section = it ? "-italiano" : "-english"
+            case .printer: section = it ? "aggiungi-la-tua-stampante-in-5-minuti" : "add-your-printer-in-5-minutes"
+            case .watts: section = it ? "correggere-un-valore-che-cè-già" : "fixing-a-value-thats-already-there"
+            case .brand: section = it ? "aggiungere-o-correggere-una-marca-di-filamento" : "add-or-fix-a-filament-brand"
+            case .lang: section = it ? "tradurre-lapp" : "translate-the-app"
+            }
+            var c = URLComponents(string: Community.repo + "/blob/main/CONTRIBUTING.md")!
+            c.fragment = section
+            return c.url!
+        }
     }
-    static let brandForm = URL(string: repo + "/issues/new?template=new-filament-brand.yml")!
-    static let langForm = URL(string: repo + "/issues/new?template=new-language.yml")!
-    static let guide = URL(string: repo + "/blob/main/CONTRIBUTING.md")!
 
     static var printers: [String: PrinterInfo] { loaded.printers }
 
@@ -70,7 +79,7 @@ enum Community {
     }()
 }
 
-/// Nozzy chiede una mano: testo e un pulsante che apre il modulo su GitHub
+/// Nozzy chiede una mano: testo e un pulsante che apre la guida su GitHub
 struct NozzyAsk: View {
     var text: String
     var button: String? = nil
@@ -110,10 +119,10 @@ struct WattsAsk: View {
                          mood: .happy, compact: true)
             } else {
                 NozzyAsk(text: String(format: m.t("askMeasure"), name), button: m.t("btnMeasure"),
-                         url: Community.printerForm(name), compact: true)
+                         url: Community.Guide.watts.url(m.lang), compact: true)
             }
         } else {
-            NozzyAsk(text: m.t("askCustom"), button: m.t("btnAdd"), url: Community.printerForm(), compact: true)
+            NozzyAsk(text: m.t("askCustom"), button: m.t("btnAdd"), url: Community.Guide.printer.url(m.lang), compact: true)
         }
     }
 }
@@ -144,7 +153,7 @@ struct CreditsCard: View {
                         }.buttonStyle(.plain)
                     }
                 }
-                Button { NSWorkspace.shared.open(Community.guide) } label: { Label(m.t("creditsHow"), systemImage: "arrow.up.right") }
+                Button { NSWorkspace.shared.open(Community.Guide.home.url(m.lang)) } label: { Label(m.t("creditsHow"), systemImage: "arrow.up.right") }
                     .buttonStyle(.bordered).controlSize(.small)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
