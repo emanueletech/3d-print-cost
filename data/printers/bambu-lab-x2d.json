@@ -1,0 +1,15 @@
+{
+  "name": "Bambu Lab X2D",
+  "watts": 250,
+  "wearPerHour": 0.12,
+  "setupCost": 0.15,
+  "slicing": {
+    "engine": "bambu",
+    "vendor": "BBL",
+    "machine": "Bambu Lab X2D",
+    "code": "X2D"
+  },
+  "source": "Official Bambu Lab specifications: steady-state power 250 W when printing PLA at 25 °C, both 220 V and 110 V versions (https://bambulab.com/it-it/x2d/specs). For comparison, CNC Kitchen's review measured around 160 W on average with a smart plug (230 V version).",
+  "measured": true,
+  "contributors": ["clmagnani86"]
+}
